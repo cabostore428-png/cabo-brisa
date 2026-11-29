@@ -635,7 +635,46 @@ var CHAVE_PERFIL = 'cb-perfil';
 var CHAVE_CHAT = 'cb-chat';
 var CHAVE_SOM = 'cb-som';
 var CHAVE_BARRA = 'cb-barra-fechada';
+// --- CHAT ---
+function alternarChat() {
+  var janela = document.getElementById('chatJanela');
+  if (!janela) return;
+  janela.style.display = (janela.style.display === 'flex') ? 'none' : 'flex';
+  renderChat();
+}
 
+function renderChat() {
+  var corpo = document.getElementById('chatCorpo');
+  if (!corpo) return;
+  var msgs = [];
+  try { msgs = JSON.parse(localStorage.getItem(CHAVE_CHAT) || '[]'); } catch(e) { msgs = []; }
+  corpo.innerHTML = '';
+  msgs.forEach(function(m) {
+    var div = document.createElement('div');
+    div.textContent = m;
+    div.style.textAlign = 'right';
+    div.style.background = '#dcf8c6';
+    div.style.padding = '8px';
+    div.style.borderRadius = '8px';
+    div.style.margin = '5px 0';
+    corpo.appendChild(div);
+  });
+  corpo.scrollTop = corpo.scrollHeight;
+}
+
+function enviarChat() {
+  var input = document.getElementById('chatTexto');
+  if (!input) return;
+  var texto = input.value.trim();
+  if (!texto) return;
+  var msgs = [];
+  try { msgs = JSON.parse(localStorage.getItem(CHAVE_CHAT) || '[]'); } catch(e) { msgs = []; }
+  msgs.push(texto);
+  localStorage.setItem(CHAVE_CHAT, JSON.stringify(msgs));
+  input.value = '';
+  input.focus();
+  renderChat();
+}
 var MINIMO = 20;
 var GRATIS_ACIMA = 70;
 var MEU_WHATS = '5522981551818';
