@@ -1563,5 +1563,37 @@ document.addEventListener('visibilitychange', function () {
   else if (somLigado) a.play().catch(function () {});
 });
 </script>
+  <script>
+(function(){
+  var KEY = 'cabo_chat_local_msgs';
+  function getMsgs(){ try{ return JSON.parse(localStorage.getItem(KEY) || '[]'); }catch(e){ return []; } }
+  function saveMsgs(m){ try{ localStorage.setItem(KEY, JSON.stringify(m)); }catch(e){} }
+  function render(){
+    var lista = document.getElementById('chatLista');
+    if(!lista) return;
+    lista.innerHTML = '';
+    getMsgs().forEach(function(m){
+      var d = document.createElement('div');
+      d.textContent = m.texto;
+      d.style.cssText = 'background:#dcf8c6;padding:8px 10px;border-radius:10px;margin:6px 0;max-width:85%;margin-left:auto;text-align:right';
+      lista.appendChild(d);
+    });
+    lista.scrollTop = lista.scrollHeight;
+  }
+  window.abrirChat = function(){ render(); };
+  window.enviarChat = function(){
+    var input = document.getElementById('chatTexto');
+    if(!input) return;
+    var texto = input.value.trim();
+    if(!texto) return;
+    var msgs = getMsgs();
+    msgs.push({ texto: texto, ts: Date.now() });
+    saveMsgs(msgs);
+    input.value = '';
+    render();
+  };
+  render();
+})();
+</script>
 </body>
 </html>
