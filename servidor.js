@@ -341,7 +341,16 @@ app.post('/api/chat/abrir', (req, res) => {
 });
 
 app.get('/api/chat/:id', (req, res) => {
-  const id = Number(req.params.id) || 0;
+  let id = Number(req.params.id) || 0;
+  if (!id) {
+    const u = usuarioDaReq(req);
+    const meu = u ? db.prepare('SELECT id FROM chats WHERE usuario_id = ? ORDER BY id DESC').get(u.id) : null;
+    if (meu) { id = meu.id; }
+    else {
+      const r = db.prepare('INSERT INTO chats (usuario_id, criado) VALUES (?, ?)').run(u ? u.id : null, agora());
+      id = r.lastInsertRowid;
+    }
+  }
   const desde = Number(req.query.desde) || 0;
   const lista = db.prepare('SELECT de, texto FROM mensagens WHERE chat_id = ? ORDER BY id LIMIT 200 OFFSET ?')
     .all(id, desde);
@@ -349,7 +358,16 @@ app.get('/api/chat/:id', (req, res) => {
 });
 
 app.post('/api/chat/:id', limite, (req, res) => {
-  const id = Number(req.params.id) || 0;
+  let id = Number(req.params.id) || 0;
+  if (!id) {
+    const u = usuarioDaReq(req);
+    const meu = u ? db.prepare('SELECT id FROM chats WHERE usuario_id = ? ORDER BY id DESC').get(u.id) : null;
+    if (meu) { id = meu.id; }
+    else {
+      const r = db.prepare('INSERT INTO chats (usuario_id, criado) VALUES (?, ?)').run(u ? u.id : null, agora());
+      id = r.lastInsertRowid;
+    }
+  }
   const texto = limpar(req.body.texto, 500);
   if (!texto) return res.status(400).json({ erro: 'Mensagem vazia.' });
   if (!db.prepare('SELECT 1 FROM chats WHERE id = ?').get(id)) return res.status(404).json({ erro: 'Chat não existe.' });
