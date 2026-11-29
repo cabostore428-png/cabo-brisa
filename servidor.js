@@ -1,111 +1,4 @@
-let usuarios = [];
-let chats = [];
-let proximoChatId = 1;
-const http = require('http');
-const fs = require('fs');
-const path = require('path');
-
-const server = http.createServer((req, res) => {
-  if (req.url.startsWith('/api/')) {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    res.setHeader('Content-Type', 'application/json');
-    if (req.method === 'OPTIONS') return res.end('{}');
-    let body = '';
-    req.on('data', c => body += c);
-    req.on('end', () => {
-      let dados = {};
-      try { dados = body ? JSON.parse(body) : {}; } catch(e){}
-      if (req.url.includes('usuarios') || req.url.includes('register') || req.url.includes('criar')) {
-        usuarios.push(dados);
-        return res.end(JSON.stringify({ ok: true, usuario: dados }));
-      }
-      if (req.url.includes('login') || req.url.includes('entrar')) {
-        let achado = usuarios.find(u => u.email === dados.email && u.senha === dados.senha);
-        if (achado) return res.end(JSON.stringify({ ok: true, usuario: achado }));
-        return res.end(JSON.stringify({ ok: false, erro: 'Conta não encontrada. Crie uma conta primeiro.' }));
-      }
-      if (req.url.includes('/api/chat/abrir') && req.method === 'POST') {
-  const novo = { id: proximoChatId++, usuario: dados.usuario, mensagens: [] };
-  chats.push(novo);
-  return res.end(JSON.stringify({ id: novo.id }));
-}
-if (req.url.includes('/api/chat/') && req.method === 'GET') {
-  const id = parseInt(req.url.split('/api/chat/')[1]);
-  const chat = chats.find(c => c.id === id);
-  return res.end(JSON.stringify(chat ? chat.mensagens : []));
-}
-if (req.url.includes('/api/chat/') && req.method === 'POST') {
-  const id = parseInt(req.url.split('/api/chat/')[1]);
-  const chat = chats.find(c => c.id === id);
-  if (chat) {
-    chat.mensagens.push({ texto: dados.texto, autor: dados.autor });
-    return res.end(JSON.stringify(chat.mensagens));
-  }
-  return res.end(JSON.stringify([]));
-}
-return res.end(JSON.stringify([]));
-    });
-    return;
-  }
-  let chats = [];
-let proximoChatId = 1;
-
-  if (req.url.includes('/api/chats') && req.method === 'GET') {
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(chats));
-  return;
-}
-
-if (req.url.includes('/api/chat/abrir') && req.method === 'POST') {
-  let body = '';
-  req.on('data', c => body += c);
-  req.on('end', () => {
-    const dados = JSON.parse(body || '{}');
-    const novo = { id: proximoChatId++, vendedorId: dados.vendedorId, mensagens: [] };
-    chats.push(novo);
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ id: novo.id }));
-  });
-  return;
-}
-
-if (req.url.includes('/api/chat/') && req.method === 'GET' && !req.url.includes('/abrir')) {
-  const id = Number(req.url.split('/api/chat/')[1]);
-  const chat = chats.find(c => c.id === id);
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(chat ? chat.mensagens : []));
-  return;
-}
-
-if (req.url.includes('/api/chat/') && req.method === 'POST') {
-  const id = Number(req.url.split('/api/chat/')[1]);
-  let body = '';
-  req.on('data', c => body += c);
-  req.on('end', () => {
-    const dados = JSON.parse(body || '{}');
-    const chat = chats.find(c => c.id === id);
-    if (chat) chat.mensagens.push({ texto: dados.texto, de: dados.de, para: dados.para });
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true }));
-  });
-  return;
-}
- let caminho = req.url.split('?')[0];
-let file = caminho === '/' ? '/index.html' : caminho;
-  let filePath = path.join(__dirname, file);
-  fs.readFile(filePath, (err, data) => {
-    if (err) { res.writeHead(404); return res.end('nao achado'); }
-    res.writeHead(200);
-    res.end(data);
-  });
-});
-
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log('rodando na porta ' + PORT));
-
-/* ===== Cabo Brisa — script completo v9 ===== */
+/* ===== Cabo Brisa — script completo v10 ===== */
 
 var CHAVE = 'cabo-brisa-carrinho-9';
 var CHAVE_CUPOM = 'cb-cupom';
@@ -117,6 +10,7 @@ var CHAVE_AMOSTRA = 'cb-amostra-usada';
 var CHAVE_PERFIL = 'cb-perfil';
 var CHAVE_CHAT = 'cb-chat';
 var CHAVE_SOM = 'cb-som';
+var CHAVE_BARRA = 'cb-barra-fechada';
 
 var MINIMO = 20;
 var GRATIS_ACIMA = 70;
@@ -126,7 +20,7 @@ var CUPOM_VALOR = 5;
 var INDICACAO_VALOR = 2;
 var NL = String.fromCharCode(10);
 
-var API = '';
+var API = /(^|\.)cabostore\.de$/.test(location.hostname) ? 'https://api.cabostore.de' : '';
 
 var PRODUTOS = {
   maconha: { nome: 'Prensado', desde: 'lote prensado, 5 g no mínimo', precoG: 5, min: 5, passo: 5, foto: 'lote1.jpg' },
@@ -210,6 +104,54 @@ function iniciarAmbiente() {
       if (v >= 0.28) clearInterval(t);
     }, 120);
   }).catch(function () {});
+}
+
+/* ---------- barra de anonimato ---------- */
+
+function ajustarBarra() {
+  var b = document.getElementById('barraAnon');
+  var h = (b && !b.hidden) ? b.offsetHeight : 0;
+  document.body.style.paddingBottom = h ? h + 'px' : '';
+  document.documentElement.style.setProperty('--alt-barra', h + 'px');
+}
+
+function fecharBarra() {
+  var b = document.getElementById('barraAnon');
+  if (!b) return;
+  b.hidden = true;
+  gravar(CHAVE_BARRA, true);
+  ajustarBarra();
+  somClique();
+}
+
+function abrirBarra() {
+  var b = document.getElementById('barraAnon');
+  if (!b) return;
+  b.hidden = false;
+  gravar(CHAVE_BARRA, false);
+  ajustarBarra();
+  somClique();
+}
+
+function irFaq() {
+  var alvo = document.getElementById('faq');
+  if (alvo) alvo.scrollIntoView({ behavior: 'smooth' });
+  somClique();
+}
+
+/* ---------- abas do guia ---------- */
+
+function trocarAba(qual) {
+  var abas = ['pedir', 'ler', 'ficha'];
+  for (var i = 0; i < abas.length; i++) {
+    var b = document.getElementById('aba-' + abas[i]);
+    var p = document.getElementById('painel-' + abas[i]);
+    if (!b || !p) continue;
+    var on = abas[i] === qual;
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    p.hidden = !on;
+  }
+  somClique();
 }
 
 /* ---------- cardápio ---------- */
@@ -433,6 +375,7 @@ function atualizarAmostra() {
   var usada = ler(CHAVE_AMOSTRA, false);
   var check = document.getElementById('amostraCheck');
   var estado = document.getElementById('amostraEstado');
+  if (!check) return;
   if (usada) {
     check.checked = false;
     check.disabled = true;
@@ -451,8 +394,10 @@ function liberarAmostra() {
 /* ---------- baseados ---------- */
 
 function calcularBaseado() {
-  var g = Number(document.getElementById('calcG').value) || 0;
-  document.getElementById('calcSaida').textContent = Math.floor(g / 5);
+  var campo = document.getElementById('calcG');
+  if (!campo) return;
+  var g = Number(campo.value) || 0;
+  document.getElementById('calcSaida').textContent = Math.floor(g * 5);
 }
 
 /* ---------- perfil ---------- */
@@ -913,14 +858,13 @@ function enviarChat() {
 var konami = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 var konamiPos = 0;
 
-if (typeof document !== 'undefined') {
 document.addEventListener('keydown', function (e) {
   if (e.key === konami[konamiPos]) {
     konamiPos++;
     if (konamiPos === konami.length) { konamiPos = 0; abrirEgg(); }
   } else konamiPos = 0;
 });
-}
+
 function abrirEgg() {
   var c = 'EGG' + Math.floor(100 + Math.random() * 900);
   document.getElementById('eggCod').textContent = c;
@@ -948,7 +892,6 @@ function sincronizar() {
 }
 
 /* ---------- início ---------- */
-if (typeof document !== 'undefined') {
 
 document.getElementById('btnWhats').addEventListener('click', cliqueCheckout);
 document.getElementById('btnTelegram').addEventListener('click', cliqueCheckout);
@@ -972,6 +915,13 @@ carregarAval();
 restaurarEspera();
 sincronizar();
 
+if (!ler(CHAVE_BARRA, false)) {
+  var barra = document.getElementById('barraAnon');
+  if (barra) { barra.hidden = false; ajustarBarra(); }
+}
+window.addEventListener('resize', ajustarBarra);
+window.addEventListener('orientationchange', ajustarBarra);
+
 var ref = new URLSearchParams(location.search).get('ref');
 if (ref) document.getElementById('indicacao').value = ref.toUpperCase();
 
@@ -981,4 +931,3 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden) a.pause();
   else if (somLigado) a.play().catch(function () {});
 });
-}

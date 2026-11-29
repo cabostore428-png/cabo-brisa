@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- v9 -->
+<!-- v10 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -15,8 +15,10 @@
   --tinta:#14110d; --areia:#efe6d6; --papel:#fbf7ef; --coral:#d1502e;
   --verde:#3d6b45; --dourado:#b5893a; --linha:rgba(20,17,13,.14);
   --sombra:0 18px 40px rgba(20,17,13,.18);
+  --alt-barra:0px;
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html{scroll-behavior:smooth}
 body{
   margin:0; background:var(--areia); color:var(--tinta);
@@ -117,6 +119,52 @@ section .sub{font-size:13px; opacity:.65; margin-bottom:20px}
 .espera input{flex:1; padding:9px; border:1px solid var(--linha); border-radius:9px; background:#fff}
 .espera .ok{font-size:12px; color:var(--verde)}
 
+/* guia: como pedir, como ler, a ficha */
+.guia{background:var(--tinta); color:var(--areia); border-radius:16px; padding:18px}
+.guia-nav{display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid rgba(239,230,214,.18); padding-bottom:12px; margin-bottom:16px}
+.guia-nav button{
+  background:none; border:1px solid rgba(239,230,214,.25); color:var(--areia);
+  border-radius:999px; padding:7px 13px; font-size:11px; letter-spacing:.1em;
+  text-transform:uppercase; opacity:.6;
+}
+.guia-nav button[aria-selected="true"]{opacity:1; background:var(--areia); color:var(--tinta); border-color:var(--areia); font-weight:700}
+.guia h3{font-size:15px; text-transform:uppercase; letter-spacing:.03em}
+.guia h3 .traco{color:var(--coral); margin-right:6px}
+.guia .lead{font-size:12.5px; opacity:.6; margin:2px 0 16px}
+.guia-bloco{border-left:2px solid var(--coral); padding-left:12px; margin-bottom:14px}
+.guia-bloco .rotulo{font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--dourado); margin-bottom:3px}
+.guia-bloco p{font-size:13.5px; opacity:.88; margin:0}
+.passos{display:grid; gap:12px}
+.passo{display:flex; gap:12px; align-items:flex-start}
+.passo .num{
+  flex:0 0 30px; height:30px; display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--dourado); border-radius:7px; font-size:12px; color:var(--dourado); font-weight:700;
+}
+.passo p{font-size:13.5px; opacity:.88; margin:4px 0 0}
+.ficha div{padding:11px 0; border-bottom:1px solid rgba(239,230,214,.12)}
+.ficha div:first-child{padding-top:0}
+.ficha .rotulo{font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--dourado); margin-bottom:2px}
+.ficha p{font-size:13.5px; opacity:.88; margin:0}
+.nota-lei{border-left:2px solid var(--verde); padding-left:12px; font-size:13px; opacity:.8; margin:16px 0 0}
+
+/* perguntas frequentes */
+.faq{display:grid; gap:8px}
+.faq details{background:var(--papel); border:1px solid var(--linha); border-radius:12px; overflow:hidden}
+.faq summary{
+  list-style:none; cursor:pointer; padding:14px 42px 14px 16px; font-size:14px;
+  font-weight:600; position:relative;
+}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{
+  content:'+'; position:absolute; right:16px; top:50%; transform:translateY(-50%);
+  font-size:19px; font-weight:400; opacity:.45;
+}
+.faq details[open] summary::after{content:'–'}
+.faq details[open] summary{border-bottom:1px solid var(--linha); background:rgba(20,17,13,.03)}
+.faq .resp{padding:13px 16px; font-size:13px; opacity:.8}
+.faq .resp p:last-child{margin-bottom:0}
+.faq .resp b{opacity:1}
+
 .campo{margin-bottom:11px}
 .campo label{display:block; font-size:11px; letter-spacing:.08em; text-transform:uppercase; opacity:.6; margin-bottom:4px}
 .campo input,.campo textarea{
@@ -170,10 +218,11 @@ footer{background:var(--tinta); color:var(--areia); padding:34px 0; text-align:c
 footer blockquote{margin:0 0 6px; font-size:14px; font-style:italic; opacity:.85}
 footer blockquote span{display:block; font-size:11px; font-style:normal; opacity:.5; margin-top:5px}
 footer .ig{font-size:13px; letter-spacing:.06em; text-decoration:none; border-bottom:1px solid rgba(239,230,214,.4)}
+.rodape-link{background:none; border:0; border-bottom:1px solid rgba(239,230,214,.4); color:inherit; font-size:13px; letter-spacing:.06em; padding:0}
 footer .miudo{margin-top:14px; opacity:.4}
 
-.chat-botao{position:fixed; bottom:18px; right:18px; width:52px; height:52px; border-radius:50%; border:0; background:var(--tinta); color:var(--areia); font-size:20px; box-shadow:var(--sombra); z-index:70}
-.chat-janela{position:fixed; bottom:80px; right:18px; width:min(320px,90vw); height:min(420px,70dvh); background:var(--papel); border:1px solid var(--linha); border-radius:15px; box-shadow:var(--sombra); z-index:70; display:none; flex-direction:column; overflow:hidden}
+.chat-botao{position:fixed; bottom:calc(18px + var(--alt-barra)); right:18px; width:52px; height:52px; border-radius:50%; border:0; background:var(--tinta); color:var(--areia); font-size:20px; box-shadow:var(--sombra); z-index:70}
+.chat-janela{position:fixed; bottom:calc(80px + var(--alt-barra)); right:18px; width:min(320px,90vw); height:min(420px,70dvh); background:var(--papel); border:1px solid var(--linha); border-radius:15px; box-shadow:var(--sombra); z-index:70; display:none; flex-direction:column; overflow:hidden}
 .chat-janela.aberta{display:flex}
 .chat-topo{display:flex; justify-content:space-between; align-items:center; padding:11px 14px; background:var(--tinta); color:var(--areia)}
 .chat-topo h4{font-size:13px}
@@ -193,14 +242,43 @@ footer .miudo{margin-top:14px; opacity:.4}
 .egg-caixa p{font-size:13px; opacity:.7}
 .egg-caixa .cod{display:inline-block; font-size:20px; font-weight:800; letter-spacing:.16em; background:var(--areia); padding:6px 14px; border-radius:8px; margin:10px 0}
 
+/* barra fixa de anonimato */
+.barra-anon{
+  position:fixed; left:0; right:0; bottom:0; z-index:65;
+  background:var(--tinta); color:var(--areia);
+  border-top:1px solid rgba(239,230,214,.2);
+  padding:9px 46px 9px 16px;
+  display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; justify-content:center;
+  font-size:12px; line-height:1.4; text-align:center;
+  box-shadow:0 -8px 24px rgba(20,17,13,.18);
+}
+.barra-anon b{color:#f0c98a}
+.barra-anon .saber{
+  background:none; border:0; color:var(--areia); text-decoration:underline;
+  padding:0; font-size:12px; white-space:nowrap; opacity:.85;
+}
+.barra-anon .fechar{
+  position:absolute; right:8px; top:50%; transform:translateY(-50%);
+  background:none; border:0; color:var(--areia); opacity:.55; font-size:15px; line-height:1; padding:6px;
+}
+.barra-anon .fechar:hover{opacity:1}
+
 @media (max-width:600px){
   section{padding:26px 0}
   .marca{font-size:16px}
+  .barra-anon{font-size:11.5px; padding:8px 40px 8px 12px}
 }
 </style>
-</head>
+
+  </head>
 
 <body>
+
+<div class="barra-anon" id="barraAnon" hidden>
+  <span><b>Pedido anônimo:</b> sem cadastro e sem nome na porta. Seu endereço serve só para a entrega e é apagado depois.</span>
+  <button class="saber" onclick="irFaq()">entenda</button>
+  <button class="fechar" onclick="fecharBarra()" aria-label="fechar">✕</button>
+</div>
 
 <header>
   <div class="envolve">
@@ -245,6 +323,65 @@ footer .miudo{margin-top:14px; opacity:.4}
     </div>
   </section>
 
+<section id="guia">
+    <h2>Antes de pedir</h2>
+    <p class="sub">Como funciona, quanto rende e o que vem na entrega.</p>
+    <div class="guia">
+      <div class="guia-nav" role="tablist" aria-label="Guia do pedido">
+        <button role="tab" id="aba-pedir" aria-controls="painel-pedir" aria-selected="true" onclick="trocarAba('pedir')">Como pedir</button>
+        <button role="tab" id="aba-ler" aria-controls="painel-ler" aria-selected="false" onclick="trocarAba('ler')">Como ler o cardápio</button>
+        <button role="tab" id="aba-ficha" aria-controls="painel-ficha" aria-selected="false" onclick="trocarAba('ficha')">A ficha</button>
+      </div>
+
+      <div id="painel-pedir" role="tabpanel" aria-labelledby="aba-pedir">
+        <h3><span class="traco">//</span> Como pedir</h3>
+        <p class="lead">Quatro passos, sem cadastro.</p>
+        <div class="passos">
+          <div class="passo"><span class="num">1</span><p>Escolhe os gramas no cardápio e adiciona ao carrinho.</p></div>
+          <div class="passo"><span class="num">2</span><p>Preenche o CEP e o endereço. A entrega é calculada na hora.</p></div>
+          <div class="passo"><span class="num">3</span><p>Finaliza e recebe o número do pedido. O WhatsApp ou o Telegram abre com o resumo.</p></div>
+          <div class="passo"><span class="num">4</span><p>Paga no Pix e manda o comprovante. A gente chama o motoboy do 99 e te manda nome e placa.</p></div>
+        </div>
+      </div>
+
+      <div id="painel-ler" role="tabpanel" aria-labelledby="aba-ler" hidden>
+        <h3><span class="traco">//</span> Como ler o cardápio</h3>
+        <p class="lead">Não é receita de médico. É o que o lote entrega.</p>
+        <div class="guia-bloco">
+          <p class="rotulo">Dose</p>
+          <p>5 g de maconha dá 1 baseados. 0,5 g de cocaína dá de 5 a 10 carreiras.</p>
+        </div>
+        <div class="guia-bloco">
+          <p class="rotulo">Tempo</p>
+          <p>Maconha bate em 5 a 10 minutos. Cocaína bate em 5 minutos.</p>
+        </div>
+        <div class="guia-bloco">
+          <p class="rotulo">Duração</p>
+          <p>Maconha dura de 2 a 3 horas. Cocaína dura de 30 a 40 minutos.</p>
+        </div>
+        <div class="guia-bloco">
+          <p class="rotulo">Primeira vez</p>
+          <p>Uma tragada ou uma carreira já bastam. Não repita antes de 30 minutos e beba água.</p>
+        </div>
+        <p class="nota-lei">Até 40 g de maconha é o que a lei costuma tratar como uso pessoal. Não é laudo nem receita.</p>
+      </div>
+
+      <div id="painel-ficha" role="tabpanel" aria-labelledby="aba-ficha" hidden>
+        <h3><span class="traco">//</span> A ficha</h3>
+        <p class="lead">Sem enrolação.</p>
+        <div class="ficha">
+          <div><p class="rotulo">Produto</p><p>Maconha prensada e cocaína em pó.</p></div>
+          <div><p class="rotulo">Origem</p><p>Comprada de terceiros e revendida. Não é produção própria.</p></div>
+          <div><p class="rotulo">Embalagem</p><p>Fechada, sem identificação por fora. Peso conferido antes de sair.</p></div>
+          <div><p class="rotulo">Entrega</p><p>Motoboy do 99, chamado por nós depois do Pix. Você recebe nome e placa pelo WhatsApp.</p></div>
+          <div><p class="rotulo">Pagamento</p><p>Pix. O comprovante é obrigatório antes da saída do pedido.</p></div>
+          <div><p class="rotulo">Mínimo</p><p>R$ 20 em produto. Na primeira compra com a amostra grátis, você paga só a entrega.</p></div>
+          <div><p class="rotulo">Amostra</p><p>1 g grátis na primeira compra, uma vez por pessoa.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="ranking">
     <h2>Quem mais compra</h2>
     <p class="sub">Ranking do mês. O primeiro leva um kit de 10 g por conta da casa.</p>
@@ -281,6 +418,80 @@ footer .miudo{margin-top:14px; opacity:.4}
     </div>
   </section>
 
+  <section id="faq">
+    <h2>Perguntas frequentes</h2>
+    <p class="sub">O que todo mundo pergunta antes do primeiro pedido.</p>
+    <div class="faq">
+
+      <details>
+        <summary>Como recebo o pacote anonimamente?</summary>
+        <div class="resp">
+          <p>Você não cria cadastro e não manda documento nenhum. O pedido sai do carrinho, vai para o WhatsApp ou Telegram com o número do pedido e o endereço que você digitou.</p>
+          <p>O motoboy chega, entrega na porta e vai embora. <b>Ninguém na portaria precisa saber o que é.</b></p>
+          <p>Se preferir, você pode digitar só o primeiro nome no perfil. Serve apenas para o entregador te chamar.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Chega em quanto tempo?</summary>
+        <div class="resp">
+          <p>Em Cabo Frio, de <b>30 a 60 minutos</b> depois do Pix confirmado, conforme a fila do dia.</p>
+          <p>Interior e Búzios têm janela maior, combinada no chat antes de sair. A entrega é feita pela própria casa, com horário de funcionamento.</p>
+          <p>Você acompanha o status pelo código do pedido.l</b>.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>É seguro? Meu endereço fica registrado?</summary>
+        <div class="resp">
+          <p>É seguro. O endereço existe só no pedido em aberto, para o entregador chegar. <b>Depois da entrega ele é apagado.</b></p>
+          <p>A loja não guarda seu nome completo, seu CPF nem seu e-mail. o histórico do Whatzapp é deletado depois de 24h chat.</p>
+          <p>Se você comprar de novo daqui a um mês, digita o endereço outra vez. Não fica arquivo de quem mora onde.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Como pago? Aparece meu nome?</summary>
+        <div class="resp">
+          <p>Pix. A chave é mandada no WhatsApp depois que o pedido é conferido, e o comprovante volta pelo mesmo chat.</p>
+          <p>Se a chave for aleatória, não aparece nome nenhum para você. Se aparecer um nome, é só o da conta que recebe — nada fica ligado ao seu endereço.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Dá para confiar no peso?</summary>
+        <div class="resp">
+          <p>Prensado a R$ 5 a grama, mínimo de 5 g. A amostra de 1 g é grátis na primeira compra, você paga só a entrega.</p>
+          <p>O material sai embalado e fechado. Se o peso vier errado, resolve no chat com o mesmo número de pedido.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>A embalagem é discreta?</summary>
+        <div class="resp">
+          <p>Sim. Vai fechada, sem marca e sem cheiro escapando. Cabe na mão, dá para receber na portaria ou na recepção do prédio sem explicação.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>E se ninguém estiver em casa na hora?</summary>
+        <div class="resp">
+          <p>Avisa antes no chat. O entregador espera alguns minutos e, se não tiver ninguém, volta no mesmo dia ou combina outro horário com você.</p>
+          <p>Endereço errado ou incompleto é o motivo mais comum de atraso. Confere rua, número e bairro antes de enviar.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Vocês entregam fora de Cabo Frio?</summary>
+        <div class="resp">
+          <p>Atendemos Cabo Frio, o interior do município e Armação dos Búzios. Calcule pelo CEP no carrinho para ver a taxa.</p>
+          <p>Se o CEP não for aceito, chama no chat que a gente vê caso a caso.</p>
+        </div>
+      </details>
+
+    </div>
+  </section>
+
   <section id="conta">
     <h2>Indique e ganhe</h2>
     <p class="sub">R$ 2 de desconto para quem usa seu código.</p>
@@ -309,7 +520,8 @@ footer .miudo{margin-top:14px; opacity:.4}
 <footer>
   <blockquote>"A maconha não irá te matar, mas o cigarro irá."<span>Elbert Hubbard</span></blockquote>
   <a class="ig" href="https://www.instagram.com/cabobrisa.delivery/" target="_blank" rel="noopener">@cabobrisa.delivery</a>
-  <p class="miudo">maconha e cocaína · +18 · Cabo Frio · v9</p>
+  <p style="margin-top:12px"><button class="rodape-link" onclick="abrirBarra()">como o pedido é anônimo</button></p>
+  <p class="miudo">maconha e cocaína · +18 · Cabo Frio · v10</p>
 </footer>
 
 <button class="chat-botao" onclick="alternarChat()" aria-label="Conversar">✉</button>
@@ -422,6 +634,7 @@ var CHAVE_AMOSTRA = 'cb-amostra-usada';
 var CHAVE_PERFIL = 'cb-perfil';
 var CHAVE_CHAT = 'cb-chat';
 var CHAVE_SOM = 'cb-som';
+var CHAVE_BARRA = 'cb-barra-fechada';
 
 var MINIMO = 20;
 var GRATIS_ACIMA = 70;
@@ -431,7 +644,7 @@ var CUPOM_VALOR = 5;
 var INDICACAO_VALOR = 2;
 var NL = String.fromCharCode(10);
 
-var API = '';
+var API = /(^|\.)cabostore\.de$/.test(location.hostname) ? 'https://api.cabostore.de' : '';
 
 var PRODUTOS = {
   maconha: { nome: 'Prensado', desde: 'lote prensado, 5 g no mínimo', precoG: 5, min: 5, passo: 5, foto: 'lote1.jpg', baseado: true },
@@ -511,6 +724,49 @@ function iniciarAmbiente() {
       if (v >= 0.28) clearInterval(t);
     }, 120);
   }).catch(function () {});
+}
+
+/* ---------- barra de anonimato ---------- */
+
+function ajustarBarra() {
+  var b = document.getElementById('barraAnon');
+  var h = (b && !b.hidden) ? b.offsetHeight : 0;
+  document.body.style.paddingBottom = h ? h + 'px' : '';
+  document.documentElement.style.setProperty('--alt-barra', h + 'px');
+}
+
+function fecharBarra() {
+  var b = document.getElementById('barraAnon');
+  b.hidden = true;
+  gravar(CHAVE_BARRA, true);
+  ajustarBarra();
+  somClique();
+}
+
+function abrirBarra() {
+  var b = document.getElementById('barraAnon');
+  b.hidden = false;
+  gravar(CHAVE_BARRA, false);
+  ajustarBarra();
+  somClique();
+}
+
+function irFaq() {
+  var alvo = document.getElementById('faq');
+  if (alvo) alvo.scrollIntoView({ behavior: 'smooth' });
+  somClique();
+}
+
+function trocarAba(qual) {
+  var abas = ['pedir', 'ler', 'ficha'];
+  for (var i = 0; i < abas.length; i++) {
+    var b = document.getElementById('aba-' + abas[i]);
+    var p = document.getElementById('painel-' + abas[i]);
+    var on = abas[i] === qual;
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    p.hidden = !on;
+  }
+  somClique();
 }
 
 /* ---------- cardápio ---------- */
@@ -1255,6 +1511,13 @@ carregarAval();
 restaurarEspera();
 sincronizar();
 
+if (!ler(CHAVE_BARRA, false)) {
+  document.getElementById('barraAnon').hidden = false;
+  ajustarBarra();
+}
+window.addEventListener('resize', ajustarBarra);
+window.addEventListener('orientationchange', ajustarBarra);
+
 var ref = new URLSearchParams(location.search).get('ref');
 if (ref) document.getElementById('indicacao').value = ref.toUpperCase();
 
@@ -1263,58 +1526,6 @@ document.addEventListener('visibilitychange', function () {
   var a = document.getElementById('ambiente');
   if (document.hidden) a.pause();
   else if (somLigado) a.play().catch(function () {});
-});
-let meuChatId = localStorage.getItem('meuChatId7');
-async function enviarChat() {
-  const input = document.getElementById('chatTexto');
-  const texto = input.value.trim();
-  if (!texto) return;
-
-  if (!meuChatId) {
-    const r = await fetch('/api/chat/abrir', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ vendedorId: 1 })
-    });
-    const dados = await r.json();
-    meuChatId = dados.id;
-    localStorage.setItem('meuChatId7', meuChatId);
-alert(JSON.stringify(dados));
-  }
-
-  await fetch('/api/chat/' + meuChatId, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ texto: texto, de: 'cliente', para: 'loja' })
-  });
-
-  const corpo = document.getElementById('chatCorpo');
-  corpo.innerHTML += '<p><b>Você:</b> ' + texto + '</p>';
-  input.value = '';
-  corpo.scrollTop = corpo.scrollHeight;
-}
-</script>
-<script>
-document.addEventListener('click', async function(e) {
-  const btn = e.target.closest('button');
-  if (!btn) return;
-  if (!btn.textContent.toLowerCase().includes('enviar')) return;
-
-  e.preventDefault();
-  e.stopPropagation();
-  alert('clicou!');
-
-  const input = document.querySelector('input[placeholder*="mensagem"]') || document.querySelector('input[type="text"]') || document.querySelector('input');
-  alert('texto: ' + (input ? input.value : 'sem input'));
-  const texto = input.value.trim();
-  if (!texto) return;
-
-  input.value = '';
-  const p = document.createElement('p');
-  p.textContent = texto;
-  p.style.padding = '10px';
-  document.body.appendChild(p);
-  alert('mostrou na tela!');
 });
 </script>
 </body>
