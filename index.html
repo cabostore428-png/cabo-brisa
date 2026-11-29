@@ -1450,15 +1450,11 @@ function alternarChat() {
 }
 
 function abrirChat() {
-  if (chatId) { buscarChat(); return; }
-  fetch(url('/api/chat/abrir'), { method: 'POST', credentials: 'include' })
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      chatId = d.id;
-      try { localStorage.setItem(CHAVE_CHAT, String(chatId)); } catch (e) {}
-      buscarChat();
-      chatTimer = setInterval(buscarChat, 4000);
-    }).catch(function () {});
+  if (!chatId) {
+    chatId = 'local-' + Date.now();
+    try { localStorage.setItem(CHAVE_CHAT, String(chatId)); } catch (e) {}
+  }
+  buscarChat();
 }
 
 function buscarChat() {
