@@ -1040,44 +1040,12 @@ function sincronizar() {
     }).catch(function () { remoto = false; });
 }
 
-/* ---------- proteção ---------- */
-
-(function proteger() {
-  var trava = document.getElementById('travaInspecao');
-
-  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  document.addEventListener('dragstart', function (e) { e.preventDefault(); });
-
-  function emCampo(t) {
-    return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
-  }
-
-  document.addEventListener('selectstart', function (e) {
-    if (emCampo(e.target)) return;
-    e.preventDefault();
-  });
-
-  document.addEventListener('copy', function (e) {
-    if (emCampo(e.target)) return;
-    e.preventDefault();
-  });
-
-  document.addEventListener('keydown', function (e) {
-    var k = String(e.key || '').toUpperCase();
-    if (e.key === 'F12'
-      || (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].indexOf(k) >= 0)
-      || (e.ctrlKey && k === 'U')) {
-      e.preventDefault();
-    }
-  });
-
-  if (!trava) return;
-  setInterval(function () {
-    var aberto = (window.outerWidth - window.innerWidth > 200)
-      || (window.outerHeight - window.innerHeight > 200);
-    trava.hidden = !aberto;
-  }, 1000);
-})();
+/* ---------- proteção leve ---------- */
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (e.key === 'F12') e.preventDefault();
+  ...
+});
 
 /* ---------- início ---------- */
 
