@@ -1,4 +1,4 @@
-/* ===== Cabo Brisa — script completo v11 ===== */
+/* ===== Cabo Brisa — script.js v11 ===== */
 
 var CHAVE = 'cabo-brisa-carrinho-9';
 var CHAVE_CUPOM = 'cb-cupom';
@@ -23,7 +23,7 @@ var INDICACAO_VALOR = 2;
 var PREMIO_VALOR = 2;
 var NL = String.fromCharCode(10);
 
-var API = (typeof location !== 'undefined' && /(^|\.)cabostore\.de$/.test(location.hostname)) ? 'https://api.cabostore.de' : '';
+var API = /(^|\.)cabostore\.de$/.test(location.hostname) ? 'https://api.cabostore.de' : '';
 
 var PRODUTOS = {
   maconha: { nome: 'Prensado', desde: 'lote prensado, 5 g no mínimo', precoG: 5, min: 5, passo: 5, foto: 'lote1.jpg' },
@@ -300,6 +300,7 @@ function montarKits() {
   }
   alvo.innerHTML = html;
 }
+
 /* ---------- carrinho ---------- */
 
 function carregar() {
@@ -506,7 +507,7 @@ function calcularBaseado() {
   var campo = document.getElementById('calcG');
   if (!campo) return;
   var g = Number(campo.value) || 0;
-  document.getElementById('calcSaida').textContent = Math.floor(g / 5);
+  document.getElementById('calcSaida').textContent = Math.floor(g * 5);
 }
 
 /* ---------- perfil ---------- */
