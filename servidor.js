@@ -23,7 +23,7 @@ var INDICACAO_VALOR = 2;
 var PREMIO_VALOR = 2;
 var NL = String.fromCharCode(10);
 
-var API = /(^|\.)cabostore\.de$/.test(location.hostname) ? 'https://api.cabostore.de' : '';
+var API = (typeof location !== 'undefined' && /(^|\.)cabostore\.de$/.test(location.hostname)) ? 'https://api.cabostore.de' : '';
 
 var PRODUTOS = {
   maconha: { nome: 'Prensado', desde: 'lote prensado, 5 g no mínimo', precoG: 5, min: 5, passo: 5, foto: 'lote1.jpg' },
