@@ -1072,11 +1072,14 @@ function sincronizar() {
   });
 
   if (!trava) return;
+
+  trava.style.pointerEvents = 'none';
+
   setInterval(function () {
-    var aberto = (window.outerWidth - window.innerWidth > 200)
-      || (window.outerHeight - window.innerHeight > 200);
+    var aberto = (window.outerWidth - document.documentElement.clientWidth > 260)
+      || (window.outerHeight - document.documentElement.clientHeight > 260);
     trava.hidden = !aberto;
-  }, 1000);
+  }, 1200);
 })();
 
 /* ---------- início ---------- */
