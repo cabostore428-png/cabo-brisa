@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- v10 -->
+<!-- v11 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -24,7 +24,9 @@ body{
   margin:0; background:var(--areia); color:var(--tinta);
   font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
 }
+img{pointer-events:none; -webkit-user-drag:none}
 h1,h2,h3,h4{margin:0; line-height:1.15; letter-spacing:-.02em}
 p{margin:0 0 10px}
 a{color:inherit}
@@ -97,6 +99,31 @@ section .sub{font-size:13px; opacity:.65; margin-bottom:20px}
 .calc input{width:100px; padding:10px; border-radius:9px; border:1px solid rgba(239,230,214,.3); background:rgba(255,255,255,.08); color:var(--areia); text-align:center}
 .calc .saida{font-size:15px}
 .calc .saida b{font-size:22px}
+
+/* monta seu pedido */
+.quiz{background:var(--tinta); color:var(--areia); border-radius:16px; padding:20px; margin-top:14px}
+.quiz .conta{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--dourado); margin-bottom:10px}
+.quiz h3{font-size:16px; margin-bottom:14px}
+.quiz-barra{display:flex; gap:5px; margin-bottom:14px}
+.quiz-barra i{flex:1; height:3px; border-radius:2px; background:rgba(239,230,214,.2)}
+.quiz-barra i.on{background:var(--dourado)}
+.quiz-opcoes{display:grid; gap:8px}
+.quiz-opcoes button{
+  background:transparent; border:1px solid rgba(239,230,214,.28); color:var(--areia);
+  border-radius:11px; padding:12px 14px; text-align:left; font-size:13.5px;
+}
+.quiz-opcoes button:hover{background:rgba(239,230,214,.12); border-color:var(--areia)}
+.quiz-resultado .g{display:block; font-size:32px; font-weight:800; letter-spacing:-.02em}
+.quiz-resultado p{font-size:13px; opacity:.75}
+.quiz-resultado .acoes{display:grid; gap:8px; margin-top:14px}
+.quiz-resultado .botao{background:var(--areia); color:var(--tinta)}
+.quiz-resultado .refazer{background:none; border:0; color:var(--areia); opacity:.6; font-size:12px; text-decoration:underline; padding:4px; justify-self:center}
+
+/* prêmio da avaliação */
+.premio{margin-top:12px; background:#fff; border:1px dashed var(--dourado); border-radius:12px; padding:14px}
+.premio .cod{display:inline-block; font-size:19px; font-weight:800; letter-spacing:.16em; background:var(--areia); padding:5px 12px; border-radius:8px; margin:6px 0}
+.premio p{font-size:12.5px; opacity:.75}
+.premio .botao{margin-top:6px; padding:10px; font-size:11px}
 
 .rank{display:grid; gap:8px}
 .rank-item{display:flex; gap:12px; align-items:center; background:var(--papel); border:1px solid var(--linha); border-radius:11px; padding:11px 14px; font-size:13px}
@@ -231,6 +258,7 @@ footer .miudo{margin-top:14px; opacity:.4}
 .chat-msg{max-width:82%; padding:8px 11px; border-radius:12px; font-size:13px}
 .chat-msg.cliente{align-self:flex-end; background:var(--tinta); color:var(--areia)}
 .chat-msg.loja{align-self:flex-start; background:#e6ddcd}
+.chat-msg a{text-decoration:underline}
 .chat-pe{display:flex; gap:6px; padding:9px; border-top:1px solid var(--linha)}
 .chat-pe input{flex:1; padding:9px; border:1px solid var(--linha); border-radius:9px; background:#fff}
 .chat-pe button{border:0; background:var(--tinta); color:var(--areia); border-radius:9px; padding:0 13px; font-size:12px}
@@ -263,6 +291,15 @@ footer .miudo{margin-top:14px; opacity:.4}
 }
 .barra-anon .fechar:hover{opacity:1}
 
+/* camada de inspeção bloqueada */
+.trava{
+  position:fixed; inset:0; z-index:200; background:var(--tinta); color:var(--areia);
+  display:flex; flex-direction:column; gap:6px; align-items:center; justify-content:center;
+  text-align:center; padding:24px; letter-spacing:.05em;
+}
+.trava b{font-size:17px}
+.trava span{font-size:12px; opacity:.6}
+
 @media (max-width:600px){
   section{padding:26px 0}
   .marca{font-size:16px}
@@ -270,7 +307,7 @@ footer .miudo{margin-top:14px; opacity:.4}
 }
 </style>
 
-  </head>
+</head>
 
 <body>
 
@@ -321,9 +358,15 @@ footer .miudo{margin-top:14px; opacity:.4}
       </div>
       <p class="saida">Dá para <b id="calcSaida">1</b> baseado(s).</p>
     </div>
+
+    <div class="quiz" id="quiz">
+      <div class="conta" id="quizConta">Monta seu pedido · 1 de 4</div>
+      <div class="quiz-barra" id="quizBarra"></div>
+      <div id="quizCorpo"></div>
+    </div>
   </section>
 
-<section id="guia">
+  <section id="guia">
     <h2>Antes de pedir</h2>
     <p class="sub">Como funciona, quanto rende e o que vem na entrega.</p>
     <div class="guia">
@@ -349,7 +392,7 @@ footer .miudo{margin-top:14px; opacity:.4}
         <p class="lead">Não é receita de médico. É o que o lote entrega.</p>
         <div class="guia-bloco">
           <p class="rotulo">Dose</p>
-          <p>5 g de maconha dá 1 baseados. 0,5 g de cocaína dá de 5 a 10 carreiras.</p>
+          <p>5 g de maconha dá 1 baseado. 0,5 g de cocaína dá de 5 a 10 carreiras.</p>
         </div>
         <div class="guia-bloco">
           <p class="rotulo">Tempo</p>
@@ -384,7 +427,7 @@ footer .miudo{margin-top:14px; opacity:.4}
 
   <section id="ranking">
     <h2>Quem mais compra</h2>
-    <p class="sub">Ranking do mês. O primeiro leva um kit de 10 g por conta da casa.</p>
+    <p class="sub">Ranking do mês. O primeiro leva uma caneca personalizada da Cabo Brisa, com a logo e a frase "melhor cliente do mês".</p>
     <div class="rank" id="listaRanking"></div>
   </section>
 
@@ -396,7 +439,7 @@ footer .miudo{margin-top:14px; opacity:.4}
 
   <section id="avaliacoes">
     <h2>Quem já pediu</h2>
-    <p class="sub">Só avalia quem tem número de pedido.</p>
+    <p class="sub">Só avalia quem tem número de pedido. Avaliação rende R$ 2 de desconto na próxima compra.</p>
     <div id="listaAval"></div>
 
     <div class="aval">
@@ -415,6 +458,13 @@ footer .miudo{margin-top:14px; opacity:.4}
         <input id="pedidoAval" maxlength="8">
       </div>
       <button class="botao secundario" onclick="enviarAval()">Enviar</button>
+
+      <div class="premio" id="caixaPremio" hidden>
+        <p class="miudo" style="opacity:.6">Sua recompensa</p>
+        <span class="cod" id="premioCod">—</span>
+        <p>R$ 2 de desconto. Vale uma vez, na próxima compra. Cola no campo de cupom do carrinho.</p>
+        <button class="botao secundario" onclick="copiarPremio()">Copiar e usar</button>
+      </div>
     </div>
   </section>
 
@@ -437,7 +487,7 @@ footer .miudo{margin-top:14px; opacity:.4}
         <div class="resp">
           <p>Em Cabo Frio, de <b>30 a 60 minutos</b> depois do Pix confirmado, conforme a fila do dia.</p>
           <p>Interior e Búzios têm janela maior, combinada no chat antes de sair. A entrega é feita pela própria casa, com horário de funcionamento.</p>
-          <p>Você acompanha o status pelo código do pedido.l</b>.</p>
+          <p>Você acompanha o status pelo código do pedido.</p>
         </div>
       </details>
 
@@ -445,7 +495,7 @@ footer .miudo{margin-top:14px; opacity:.4}
         <summary>É seguro? Meu endereço fica registrado?</summary>
         <div class="resp">
           <p>É seguro. O endereço existe só no pedido em aberto, para o entregador chegar. <b>Depois da entrega ele é apagado.</b></p>
-          <p>A loja não guarda seu nome completo, seu CPF nem seu e-mail. o histórico do Whatzapp é deletado depois de 24h chat.</p>
+          <p>A loja não guarda seu nome completo, seu CPF nem seu e-mail. O histórico do WhatsApp é apagado depois de 24h.</p>
           <p>Se você comprar de novo daqui a um mês, digita o endereço outra vez. Não fica arquivo de quem mora onde.</p>
         </div>
       </details>
@@ -521,7 +571,7 @@ footer .miudo{margin-top:14px; opacity:.4}
   <blockquote>"A maconha não irá te matar, mas o cigarro irá."<span>Elbert Hubbard</span></blockquote>
   <a class="ig" href="https://www.instagram.com/cabobrisa.delivery/" target="_blank" rel="noopener">@cabobrisa.delivery</a>
   <p style="margin-top:12px"><button class="rodape-link" onclick="abrirBarra()">como o pedido é anônimo</button></p>
-  <p class="miudo">maconha e cocaína · +18 · Cabo Frio · v10</p>
+  <p class="miudo">maconha e cocaína · +18 · Cabo Frio · v11</p>
 </footer>
 
 <button class="chat-botao" onclick="alternarChat()" aria-label="Conversar">✉</button>
@@ -534,7 +584,7 @@ footer .miudo{margin-top:14px; opacity:.4}
   <div class="chat-corpo" id="chatCorpo"></div>
   <div class="chat-pe">
     <input id="chatTexto" maxlength="500" placeholder="Escreva aqui" onkeydown="if(event.key==='Enter')enviarChat()">
-    <button type="button" onclick="enviarChat()">Enviar</button>
+    <button onclick="enviarChat()">Enviar</button>
   </div>
 </div>
 
@@ -623,6 +673,11 @@ footer .miudo{margin-top:14px; opacity:.4}
 
 <audio id="ambiente" src="ambiente.mp3" loop preload="none"></audio>
 
+<div class="trava" id="travaInspecao" hidden>
+  <b>Inspeção bloqueada</b>
+  <span>Feche o painel de ferramentas para voltar ao site.</span>
+</div>
+
 <script>
 var CHAVE = 'cabo-brisa-carrinho-9';
 var CHAVE_CUPOM = 'cb-cupom';
@@ -635,55 +690,19 @@ var CHAVE_PERFIL = 'cb-perfil';
 var CHAVE_CHAT = 'cb-chat';
 var CHAVE_SOM = 'cb-som';
 var CHAVE_BARRA = 'cb-barra-fechada';
-// --- CHAT ---
-function alternarChat() {
-  var janela = document.getElementById('chatJanela');
-  if (!janela) return;
-  janela.style.display = (janela.style.display === 'flex') ? 'none' : 'flex';
-  renderChat();
-}
+var CHAVE_PREMIO = 'cb-premio-aval';
+var CHAVE_PREMIO_USADO = 'cb-premio-usado';
 
-function renderChat() {
-  var corpo = document.getElementById('chatCorpo');
-  if (!corpo) return;
-  var msgs = [];
-  try { msgs = JSON.parse(localStorage.getItem(CHAVE_CHAT) || '[]'); } catch(e) { msgs = []; }
-  corpo.innerHTML = '';
-  msgs.forEach(function(m) {
-    var div = document.createElement('div');
-    div.textContent = m;
-    div.style.textAlign = 'right';
-    div.style.background = '#dcf8c6';
-    div.style.padding = '8px';
-    div.style.borderRadius = '8px';
-    div.style.margin = '5px 0';
-    corpo.appendChild(div);
-  });
-  corpo.scrollTop = corpo.scrollHeight;
-}
-
-function enviarChat() {
-  var input = document.getElementById('chatTexto');
-  if (!input) return;
-  var texto = input.value.trim();
-  if (!texto) return;
-  var msgs = [];
-  try { msgs = JSON.parse(localStorage.getItem(CHAVE_CHAT) || '[]'); } catch(e) { msgs = []; }
-  msgs.push(texto);
-  localStorage.setItem(CHAVE_CHAT, JSON.stringify(msgs));
-  input.value = '';
-  input.focus();
-  renderChat();
-}
 var MINIMO = 20;
 var GRATIS_ACIMA = 70;
 var MEU_WHATS = '5522981551818';
 var MEU_TELEGRAM = 'cabobrisa';
 var CUPOM_VALOR = 5;
 var INDICACAO_VALOR = 2;
+var PREMIO_VALOR = 2;
 var NL = String.fromCharCode(10);
 
-var API = '';
+var API = /(^|\.)cabostore\.de$/.test(location.hostname) ? 'https://api.cabostore.de' : '';
 
 var PRODUTOS = {
   maconha: { nome: 'Prensado', desde: 'lote prensado, 5 g no mínimo', precoG: 5, min: 5, passo: 5, foto: 'lote1.jpg', baseado: true },
@@ -712,6 +731,8 @@ var chatUltimo = 0;
 var chatTimer = null;
 var somLigado = true;
 var audioCtx = null;
+var quizPasso = 0;
+var quizFator = 1;
 
 function url(p) { return API + p; }
 function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -806,6 +827,101 @@ function trocarAba(qual) {
     p.hidden = !on;
   }
   somClique();
+}
+
+/* ---------- monta seu pedido ---------- */
+
+var QUIZ = [
+  { p: 'Você já usou alguma vez?', o: [
+    { t: 'Primeira vez', f: 0.8 },
+    { t: 'Já usei algumas vezes', f: 1 },
+    { t: 'Uso sempre', f: 1.2 }
+  ]},
+  { p: 'Quantas pessoas vão usar?', o: [
+    { t: 'Só eu', f: 1 },
+    { t: 'Duas pessoas', f: 2 },
+    { t: 'Três pessoas', f: 3 },
+    { t: 'Grupo, quatro ou mais', f: 4 }
+  ]},
+  { p: 'É pra durar quanto tempo?', o: [
+    { t: 'Só hoje', f: 1 },
+    { t: 'O fim de semana', f: 2 },
+    { t: 'A semana toda', f: 4 },
+    { t: 'O mês todo', f: 8 }
+  ]},
+  { p: 'Que tipo de baseado você fuma?', o: [
+    { t: 'Fino, econômico', f: 0.8 },
+    { t: 'Normal', f: 1 },
+    { t: 'Forte, bem cheio', f: 1.3 }
+  ]}
+];
+
+function montarQuiz() {
+  var conta = document.getElementById('quizConta');
+  var barra = document.getElementById('quizBarra');
+  var corpo = document.getElementById('quizCorpo');
+  if (!corpo) return;
+
+  if (quizPasso >= QUIZ.length) { resultadoQuiz(); return; }
+
+  var marcadores = '';
+  for (var i = 0; i < QUIZ.length; i++) marcadores += '<i class="' + (i <= quizPasso ? 'on' : '') + '"></i>';
+  barra.innerHTML = marcadores;
+  conta.textContent = 'Monta seu pedido · ' + (quizPasso + 1) + ' de ' + QUIZ.length;
+
+  var q = QUIZ[quizPasso];
+  var html = '<h3>' + esc(q.p) + '</h3><div class="quiz-opcoes">';
+  for (var j = 0; j < q.o.length; j++) {
+    html += '<button onclick="quizEscolher(' + j + ')">' + esc(q.o[j].t) + '</button>';
+  }
+  html += '</div>';
+  corpo.innerHTML = html;
+}
+
+function quizEscolher(i) {
+  quizFator *= QUIZ[quizPasso].o[i].f;
+  quizPasso++;
+  somClique();
+  montarQuiz();
+}
+
+function quizRefazer() {
+  quizPasso = 0;
+  quizFator = 1;
+  somClique();
+  montarQuiz();
+}
+
+function resultadoQuiz() {
+  var baseados = Math.max(1, Math.round(quizFator));
+  var gramas = Math.min(40, Math.max(5, baseados * 5));
+  var preco = gramas * PRODUTOS.maconha.precoG;
+
+  document.getElementById('quizConta').textContent = 'Monta seu pedido · resultado';
+  document.getElementById('quizBarra').innerHTML = '';
+  document.getElementById('quizCorpo').innerHTML =
+    '<div class="quiz-resultado">'
+    + '<h3>Pelas suas respostas</h3>'
+    + '<span class="g">' + gramas + ' g</span>'
+    + '<p>Dá por volta de ' + baseados + ' baseado(s), na régua da casa. Sai por ' + formatar(preco) + '.</p>'
+    + '<p>' + (gramas >= 40
+      ? 'É bastante, mas ainda dentro do que a lei costuma tratar como uso pessoal.'
+      : 'Dá para começar por aí e ajustar no carrinho se precisar.') + '</p>'
+    + '<div class="acoes">'
+    + '<button class="botao" onclick="quizAdicionar(' + gramas + ')">Adicionar ' + gramas + ' g ao carrinho</button>'
+    + '<button class="refazer" onclick="quizRefazer()">refazer as perguntas</button>'
+    + '</div></div>';
+  tocar(820, 0.16);
+}
+
+function quizAdicionar(g) {
+  for (var i = 0; i < cart.length; i++) {
+    if (cart[i].id === 'maconha' && !cart[i].brinde && !cart[i].kit) {
+      cart[i].g += g; somAdicionar(); salvar(); render(); return;
+    }
+  }
+  cart.push({ id: 'maconha', g: g });
+  somAdicionar(); salvar(); render();
 }
 
 /* ---------- cardápio ---------- */
@@ -982,6 +1098,16 @@ function aplicarCupom() {
 
   if (v === meuCodigo()) { somErro(); return; }
 
+  var premio = premioAval();
+  if (premio && v === premio) {
+    if (ler(CHAVE_PREMIO_USADO, false)) { somErro(); return; }
+    descontoCupom = PREMIO_VALOR;
+    gravar(CHAVE_PREMIO_USADO, true);
+    tocar(900, 0.14);
+    render();
+    return;
+  }
+
   fetch(url('/api/cupom/' + encodeURIComponent(v)), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) {
@@ -1126,6 +1252,30 @@ function enviarAval() {
   notaAtual = 0;
   tocar(800, 0.14);
   carregarAval();
+  liberarPremio();
+}
+
+function premioAval() { return ler(CHAVE_PREMIO, ''); }
+
+function liberarPremio() {
+  var caixa = document.getElementById('caixaPremio');
+  if (!caixa) return;
+  var codigo = premioAval();
+  if (!codigo) {
+    codigo = 'AV' + Math.floor(1000 + Math.random() * 9000);
+    gravar(CHAVE_PREMIO, codigo);
+  }
+  document.getElementById('premioCod').textContent = codigo;
+  caixa.hidden = false;
+  tocar(900, 0.16);
+}
+
+function copiarPremio() {
+  var c = premioAval();
+  if (!c) return;
+  document.getElementById('cupom').value = c;
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).catch(function () {});
+  somClique();
 }
 
 function pintarAval(lista) {
@@ -1450,19 +1600,35 @@ function alternarChat() {
 }
 
 function abrirChat() {
-  if (!chatId) {
-    chatId = 'local-' + Date.now();
-    try { localStorage.setItem(CHAVE_CHAT, String(chatId)); } catch (e) {}
-  }
-  buscarChat();
+  if (chatId) { buscarChat(); return; }
+  fetch(url('/api/chat/abrir'), { method: 'POST', credentials: 'include' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      if (!d || !d.id) { chatFora(); return; }
+      chatId = Number(d.id);
+      try { localStorage.setItem(CHAVE_CHAT, String(chatId)); } catch (e) {}
+      buscarChat();
+      clearInterval(chatTimer);
+      chatTimer = setInterval(buscarChat, 4000);
+    }).catch(function () { chatFora(); });
+}
+
+function chatFora() {
+  var corpo = document.getElementById('chatCorpo');
+  if (!corpo || corpo.getAttribute('data-fora') === '1') return;
+  corpo.setAttribute('data-fora', '1');
+  corpo.innerHTML = '<div class="chat-msg loja">Chat fora do ar agora. '
+    + '<a href="https://wa.me/' + MEU_WHATS + '" target="_blank" rel="noopener">Fala no WhatsApp</a> que resolve na hora.</div>';
 }
 
 function buscarChat() {
   if (!chatId) return;
   fetch(url('/api/chat/' + chatId + '?desde=' + chatUltimo), { cache: 'no-store' })
-    .then(function (r) { return r.json(); })
+    .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (lista) {
+      if (!Array.isArray(lista)) { chatId = 0; return; }
       var corpo = document.getElementById('chatCorpo');
+      if (!corpo) return;
       for (var i = 0; i < lista.length; i++) {
         var d = document.createElement('div');
         d.className = 'chat-msg ' + (lista[i].de === 'loja' ? 'loja' : 'cliente');
@@ -1477,7 +1643,8 @@ function buscarChat() {
 function enviarChat() {
   var campo = document.getElementById('chatTexto');
   var texto = campo.value.trim();
-  if (!texto || !chatId) return;
+  if (!texto) return;
+  if (!chatId) { abrirChat(); return; }
   campo.value = '';
   fetch(url('/api/chat/' + chatId), {
     method: 'POST', credentials: 'include',
@@ -1527,15 +1694,57 @@ function sincronizar() {
     }).catch(function () { remoto = false; });
 }
 
+/* ---------- proteção ---------- */
+
+(function proteger() {
+  var trava = document.getElementById('travaInspecao');
+
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+  function emCampo(t) {
+    return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
+  }
+
+  document.addEventListener('selectstart', function (e) {
+    if (emCampo(e.target)) return;
+    e.preventDefault();
+  });
+
+  document.addEventListener('copy', function (e) {
+    if (emCampo(e.target)) return;
+    e.preventDefault();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var k = String(e.key || '').toUpperCase();
+    if (e.key === 'F12'
+      || (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].indexOf(k) >= 0)
+      || (e.ctrlKey && k === 'U')) {
+      e.preventDefault();
+    }
+  });
+
+  if (!trava) return;
+  setInterval(function () {
+    var aberto = (window.outerWidth - window.innerWidth > 200)
+      || (window.outerHeight - window.innerHeight > 200);
+    trava.hidden = !aberto;
+  }, 1000);
+})();
+
 /* ---------- início ---------- */
 
 document.getElementById('btnWhats').addEventListener('click', cliqueCheckout);
 document.getElementById('btnTelegram').addEventListener('click', cliqueCheckout);
 document.getElementById('btnComprovante').addEventListener('click', function () {});
 
+chatId = Number(ler(CHAVE_CHAT, 0)) || 0;
+
 carregar();
 montarCards();
 montarKits();
+montarQuiz();
 montarPerfil();
 atualizarAmostra();
 calcularBaseado();
