@@ -29,7 +29,7 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
   res.setHeader('Content-Security-Policy',
     "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; " +
-    "script-src 'self'; media-src 'self'; connect-src 'self'; " +
+    "script-src 'self' 'unsafe-inline'; media-src 'self'; connect-src 'self'; " +
     "frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
   if (PRODUCAO) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   next();
@@ -51,134 +51,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   papel TEXT NOT NULL DEFAULT 'user',
   criado INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS sessoes (
-  token TEXT PRIMARY KEY,
-  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
-  expira INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS estoque (
-  id INTEGER PRIMARY KEY CHECK (id = 1),
-  maconha INTEGER NOT NULL DEFAULT 0,
-  cocaina INTEGER NOT NULL DEFAULT 0
-);
-CREATE TABLE IF NOT EXISTS cupons (
-  codigo TEXT PRIMARY KEY,
-  valor REAL NOT NULL DEFAULT 5,
-  usado INTEGER NOT NULL DEFAULT 0,
-  criado INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS pedidos (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  codigo TEXT NOT NULL,
-  usuario_id INTEGER,
-  maconha REAL NOT NULL DEFAULT 0,
-  cocaina REAL NOT NULL DEFAULT 0,
-  amostra INTEGER NOT NULL DEFAULT 0,
-  endereco TEXT NOT NULL,
-  cep TEXT,
-  total REAL NOT NULL DEFAULT 0,
-  status TEXT NOT NULL DEFAULT 'novo',
-  criado INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS avaliacoes (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  nome TEXT,
-  nota INTEGER NOT NULL,
-  texto TEXT NOT NULL,
-  pedido TEXT,
-  verificado INTEGER NOT NULL DEFAULT 0,
-  criado INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS diario (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  texto TEXT NOT NULL,
-  criado INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS chats (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  usuario_id INTEGER,
-  criado INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS mensagens (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  chat_id INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
-  de TEXT NOT NULL,
-  texto TEXT NOT NULL,
-  criado INTEGER NOT NULL
-);
-`);
-
-db.prepare('INSERT OR IGNORE INTO estoque (id, maconha, cocaina) VALUES (1, 200, 100)').run();
-
-if (!db.prepare("SELECT 1 FROM usuarios WHERE papel = 'owner'").get()) {
-  const senha = process.env.SENHA_OWNER || 'trocar123';
-  db.prepare('INSERT INTO usuarios (email, senha, nome, papel, criado) VALUES (?, ?, ?, ?, ?)')
-    .run('dono@cabostore.de', bcrypt.hashSync(senha, 10), 'Dono', 'owner', Date.now());
-  console.log('Owner criado: dono@cabostore.de / senha:', senha);
-}
-
-/* ---------- utilidades ---------- */
-
-const agora = () => Date.now();
-const limpar = (t, max) => String(t == null ? '' : t).trim().slice(0, max || 500);
-const numero = (v) => {
-  const n = Number(v);
-  return Number.isFinite(n) && n > 0 ? n : 0;
-};
-
-function criarSessao(res, usuarioId) {
-  const token = crypto.randomBytes(32).toString('hex');
-  db.prepare('INSERT INTO sessoes (token, usuario_id, expira) VALUES (?, ?, ?)')
-    .run(token, usuarioId, agora() + DIAS_SESSAO * 86400000);
-  res.cookie(COOKIE, token, {
-    httpOnly: true, sameSite: 'lax', secure: PRODUCAO,
-    maxAge: DIAS_SESSAO * 86400000, path: '/'
-  });
-}
-
-function usuarioDaReq(req) {
-  const token = req.cookies[COOKIE];
-  if (!token) return null;
-  const s = db.prepare('SELECT usuario_id, expira FROM sessoes WHERE token = ?').get(token);
-  if (!s || s.expira < agora()) return null;
-  return db.prepare('SELECT id, email, nome, zap, papel FROM usuarios WHERE id = ?').get(s.usuario_id) || null;
-}
-
-function exigirLogin(req, res, next) {
-  const u = usuarioDaReq(req);
-  if (!u) return res.status(401).json({ erro: 'Entre na conta.' });
-  if (u.papel === 'blocked') return res.status(403).json({ erro: 'Conta bloqueada.' });
-  req.usuario = u;
-  next();
-}
-
-function exigirPapel(...papeis) {
-  return (req, res, next) => {
-    if (!req.usuario || !papeis.includes(req.usuario.papel)) {
-      return res.status(403).json({ erro: 'Sem permissão.' });
-    }
-    next();
-  };
-}
-
-const balde = new Map();
-function limite(req, res, next) {
-  const chave = req.ip + ':' + req.path;
-  const janela = 60000;
-  const teto = 40;
-  const agoraMs = agora();
-  const b = balde.get(chave) || { n: 0, t: agoraMs };
-  if (agoraMs - b.t > janela) { b.n = 0; b.t = agoraMs; }
-  b.n++;
-  balde.set(chave, b);
-  if (b.n > teto) return res.status(429).json({ erro: 'Muitas tentativas. Espere um minuto.' });
-  next();
-}
-
-/* ---------- estáticos ---------- */
-
-app.use(express.static(__dirname, { extensions: ['html'], maxAge: PRODUCAO ? '1h' : 0 }));
-app.get('/dados.db', (req, res) => res.download(DB_PATH));
+CREATE TABLE IF NOT EXISTS sesso
 
 /* ---------- estado, ranking, diário, avaliações ---------- */
 
