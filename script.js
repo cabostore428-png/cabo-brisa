@@ -318,7 +318,7 @@ function alternarCarrinho() {
 function adicionar(id) {
   var p = PRODUTOS[id];
   var campo = document.getElementById('q-' + id);
-  var g = Math.max(p.min, Number(campo.value) || p.min);
+var g = campo ? Math.max(p.min, Number(campo.value) || p.min) : p.min;
 
   for (var i = 0; i < cart.length; i++) {
     if (cart[i].id === id && !cart[i].brinde && !cart[i].kit) {
