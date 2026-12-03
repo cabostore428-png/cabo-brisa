@@ -507,7 +507,7 @@ function calcularBaseado() {
   var campo = document.getElementById('calcG');
   if (!campo) return;
   var g = Number(campo.value) || 0;
-  document.getElementById('calcSaida').textContent = Math.floor(g * 5);
+  document.getElementById('calcSaida').textContent = Math.floor(g / 5);
 }
 
 /* ---------- perfil ---------- */
