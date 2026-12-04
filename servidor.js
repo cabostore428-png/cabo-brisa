@@ -1,4 +1,4 @@
-/* ===== Cabo Brisa — servidor v9 ===== */
+/* ===== Cabo Brisa — servidor v10 ===== */
 
 const express = require('express');
 const Database = require('better-sqlite3');
@@ -8,7 +8,8 @@ const crypto = require('crypto');
 const path = require('path');
 
 const app = express();
-const db = new Database(path.join(__dirname, 'cabo.db'));
+const CAMINHO_DB = process.env.DB_PATH || path.join(__dirname, 'cabo.db');
+const db = new Database(CAMINHO_DB);
 const NL = String.fromCharCode(10);
 
 const ADMIN = process.env.ADMIN || '';
@@ -35,6 +36,17 @@ app.use((req, res, next) => {
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
+
+/* ---------- arquivos estáticos ---------- */
+
+app.use((req, res, next) => {
+  if (/\.db$|^\/(server|index)\.js$|^\/package(-lock)?\.json$|^\/node_modules\//.test(req.path)) {
+    return res.status(404).send('Não encontrado');
+  }
+  next();
+});
+
+app.use(express.static(__dirname, { dotfiles: 'ignore', extensions: ['html'] }));
 
 /* ---------- schema ---------- */
 
@@ -164,6 +176,8 @@ app.get('/api/eu', (req, res) => {
 });
 
 /* ---------- estado ---------- */
+
+app.get('/api', (req, res) => res.json({ ok: true, servico: 'cabo brisa' }));
 
 app.get('/api/estado', (req, res) => {
   const e = db.prepare('SELECT maconha, cocaina FROM estoque WHERE id = 1').get();
@@ -399,6 +413,6 @@ app.post('/api/admin/cupom', (req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/', (req, res) => res.json({ ok: true, servico: 'cabo brisa' }));
+app.use((req, res) => res.status(404).send('Não encontrado'));
 
 app.listen(PORT, () => console.log('no ar na porta ' + PORT));
