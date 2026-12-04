@@ -1,14 +1,12 @@
 {
   "name": "cabo-brisa",
-  "version": "1.1.0",
-  "private": true,
+  "version": "9.0.0",
   "main": "servidor.js",
   "scripts": { "start": "node servidor.js" },
-  "engines": { "node": ">=20" },
   "dependencies": {
+    "express": "^4.19.2",
+    "better-sqlite3": "^11.0.0",
     "bcryptjs": "^2.4.3",
-    "better-sqlite3": "^11.3.0",
-    "cookie-parser": "^1.4.6",
-    "express": "^4.19.2"
+    "cookie-parser": "^1.4.6"
   }
 }
