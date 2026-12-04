@@ -1,17 +1,27 @@
-/* ===== Cabo Brisa — servidor v10 ===== */
+/* ===== Cabo Brisa — servidor v11 (PostgreSQL) ===== */
 
 const express = require('express');
-const Database = require('better-sqlite3');
+const { Pool, types } = require('pg');
 const bcrypt = require('bcryptjs');
 const cookie = require('cookie-parser');
 const crypto = require('crypto');
-const path = require('path');
+
+// devolve int8 e numeric como número, não como string
+types.setTypeParser(20, v => Number(v));
+types.setTypeParser(1700, v => parseFloat(v));
 
 const app = express();
-const CAMINHO_DB = process.env.DB_PATH || path.join(__dirname, 'cabo.db');
-const db = new Database(CAMINHO_DB);
-const NL = String.fromCharCode(10);
 
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.includes('sslmode')
+    ? undefined
+    : { rejectUnauthorized: false },
+  max: 5,
+  idleTimeoutMillis: 30000
+});
+
+const NL = String.fromCharCode(10);
 const ADMIN = process.env.ADMIN || '';
 const PORT = process.env.PORT || 3000;
 
@@ -20,6 +30,12 @@ const PERMITIDAS = [
   'https://www.cabostore.de',
   'https://api.cabostore.de'
 ];
+
+// embrulha handler async para não derrubar o processo
+const ah = fn => (req, res) => fn(req, res).catch(e => {
+  console.error(e);
+  if (!res.headersSent) res.status(500).json({ erro: 'servidor' });
+});
 
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '64kb' }));
@@ -50,49 +66,51 @@ app.use(express.static(__dirname, { dotfiles: 'ignore', extensions: ['html'] }))
 
 /* ---------- schema ---------- */
 
-db.exec(`
+const SCHEMA = `
 CREATE TABLE IF NOT EXISTS usuarios (
-  id INTEGER PRIMARY KEY, nome TEXT NOT NULL, zap TEXT, email TEXT UNIQUE NOT NULL,
-  senha TEXT NOT NULL, indicado_por TEXT, criado_em INTEGER NOT NULL);
+  id SERIAL PRIMARY KEY, nome TEXT NOT NULL, zap TEXT, email TEXT UNIQUE NOT NULL,
+  senha TEXT NOT NULL, indicado_por TEXT, criado_em BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS sessoes (
-  token TEXT PRIMARY KEY, usuario_id INTEGER NOT NULL, criado_em INTEGER NOT NULL);
+  token TEXT PRIMARY KEY, usuario_id INTEGER NOT NULL, criado_em BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS pedidos (
-  id INTEGER PRIMARY KEY, codigo TEXT NOT NULL, senha TEXT NOT NULL,
-  usuario_id INTEGER, maconha REAL DEFAULT 0, cocaina REAL DEFAULT 0,
+  id SERIAL PRIMARY KEY, codigo TEXT NOT NULL, senha TEXT NOT NULL,
+  usuario_id INTEGER, maconha NUMERIC(10,2) DEFAULT 0, cocaina NUMERIC(10,2) DEFAULT 0,
   amostra INTEGER DEFAULT 0, endereco TEXT, cep TEXT, cupom TEXT,
-  indicacao TEXT, total REAL DEFAULT 0, status TEXT NOT NULL, criado_em INTEGER NOT NULL);
+  indicacao TEXT, total NUMERIC(10,2) DEFAULT 0, status TEXT NOT NULL, criado_em BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS avaliacoes (
-  id INTEGER PRIMARY KEY, usuario_id INTEGER, nome TEXT, nota INTEGER NOT NULL,
-  texto TEXT, pedido TEXT, verificado INTEGER DEFAULT 0, criado_em INTEGER NOT NULL);
+  id SERIAL PRIMARY KEY, usuario_id INTEGER, nome TEXT, nota INTEGER NOT NULL,
+  texto TEXT, pedido TEXT, verificado INTEGER DEFAULT 0, criado_em BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS conversas (
-  id INTEGER PRIMARY KEY, usuario_id INTEGER, aberta_em INTEGER NOT NULL);
+  id SERIAL PRIMARY KEY, usuario_id INTEGER, aberta_em BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS mensagens (
-  id INTEGER PRIMARY KEY, conversa_id INTEGER NOT NULL, de TEXT NOT NULL,
-  texto TEXT NOT NULL, criado_em INTEGER NOT NULL);
+  id SERIAL PRIMARY KEY, conversa_id INTEGER NOT NULL, de TEXT NOT NULL,
+  texto TEXT NOT NULL, criado_em BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS estoque (
-  id INTEGER PRIMARY KEY, maconha REAL NOT NULL, cocaina REAL NOT NULL);
+  id SERIAL PRIMARY KEY, maconha NUMERIC(10,2) NOT NULL, cocaina NUMERIC(10,2) NOT NULL);
 CREATE TABLE IF NOT EXISTS cupons (
   codigo TEXT PRIMARY KEY, usos INTEGER DEFAULT 0, limite INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS diario (
-  id INTEGER PRIMARY KEY, texto TEXT NOT NULL, quando TEXT, criado_em INTEGER NOT NULL);
+  id SERIAL PRIMARY KEY, texto TEXT NOT NULL, quando TEXT, criado_em BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS lotes (
-  id INTEGER PRIMARY KEY, titulo TEXT, foto TEXT, texto TEXT, preco_g REAL,
-  criado_em INTEGER NOT NULL);
+  id SERIAL PRIMARY KEY, titulo TEXT, foto TEXT, texto TEXT, preco_g NUMERIC(10,2),
+  criado_em BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS destaques (
-  id INTEGER PRIMARY KEY, nome TEXT NOT NULL, g INTEGER DEFAULT 0, criado_em INTEGER NOT NULL);
+  id SERIAL PRIMARY KEY, nome TEXT NOT NULL, g INTEGER DEFAULT 0, criado_em BIGINT NOT NULL);
 CREATE INDEX IF NOT EXISTS ix_pedidos_codigo ON pedidos (codigo);
 CREATE INDEX IF NOT EXISTS ix_mensagens_conversa ON mensagens (conversa_id);
-`);
+`;
 
-if (!db.prepare('SELECT id FROM estoque WHERE id = 1').get()) {
-  db.prepare('INSERT INTO estoque (id, maconha, cocaina) VALUES (1, 1000, 200)').run();
-}
-if (!db.prepare('SELECT id FROM diario LIMIT 1').get()) {
+async function iniciarBanco() {
+  await pool.query(SCHEMA);
+  await pool.query('INSERT INTO estoque (id, maconha, cocaina) VALUES (1, 1000, 200) ON CONFLICT (id) DO NOTHING');
+
   const agora = Date.now();
-  db.prepare('INSERT INTO diario (texto, quando, criado_em) VALUES (?, ?, ?)')
-    .run('Lote novo entrou, prensado a R$ 5 o grama.', 'hoje', agora);
-  db.prepare('INSERT INTO diario (texto, quando, criado_em) VALUES (?, ?, ?)')
-    .run('Primeira compra agora tem 1 g de amostra grátis.', 'esta semana', agora);
+  await pool.query(`INSERT INTO diario (texto, quando, criado_em)
+    SELECT $1, $2, $3 WHERE NOT EXISTS (SELECT 1 FROM diario)`,
+    ['Lote novo entrou, prensado a R$ 5 o grama.', 'hoje', agora]);
+  await pool.query(`INSERT INTO diario (texto, quando, criado_em)
+    SELECT $1, $2, $3 WHERE (SELECT COUNT(*) FROM diario) < 2`,
+    ['Primeira compra agora tem 1 g de amostra grátis.', 'esta semana', agora]);
 }
 
 /* ---------- helpers ---------- */
@@ -109,12 +127,12 @@ function avisarTelegram(texto) {
     .catch(e => console.log('tg', e.message));
 }
 
-function usuarioDoReq(req) {
+async function usuarioDoReq(req) {
   const t = req.cookies && req.cookies.cb;
   if (!t) return null;
-  const s = db.prepare('SELECT usuario_id FROM sessoes WHERE token = ?').get(t);
+  const s = (await pool.query('SELECT usuario_id FROM sessoes WHERE token = $1', [t])).rows[0];
   if (!s) return null;
-  return db.prepare('SELECT id, nome, zap, email, indicado_por FROM usuarios WHERE id = ?').get(s.usuario_id) || null;
+  return (await pool.query('SELECT id, nome, zap, email, indicado_por FROM usuarios WHERE id = $1', [s.usuario_id])).rows[0] || null;
 }
 
 function exigirAdmin(req, res) {
@@ -134,157 +152,177 @@ function senhaPedido() { return crypto.randomBytes(2).toString('hex'); }
 
 /* ---------- contas ---------- */
 
-app.post('/api/cadastro', (req, res) => {
+app.post('/api/cadastro', ah(async (req, res) => {
   const { nome, zap, email, senha, indicacao } = req.body || {};
   if (!nome || !email || !senha || senha.length < 6) return res.status(400).json({ erro: 'dados' });
 
-  const existe = db.prepare('SELECT id FROM usuarios WHERE email = ?').get(String(email).toLowerCase());
+  const existe = (await pool.query('SELECT id FROM usuarios WHERE email = $1', [String(email).toLowerCase()])).rows[0];
   if (existe) return res.status(409).json({ erro: 'e-mail já cadastrado' });
 
   const hash = bcrypt.hashSync(senha, 10);
-  const r = db.prepare('INSERT INTO usuarios (nome, zap, email, senha, indicado_por, criado_em) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(String(nome).slice(0, 40), String(zap || '').slice(0, 16), String(email).toLowerCase(), hash,
-      indicacao ? String(indicacao).toUpperCase().slice(0, 8) : null, Date.now());
+  const r = await pool.query(`INSERT INTO usuarios (nome, zap, email, senha, indicado_por, criado_em)
+    VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [String(nome).slice(0, 40), String(zap || '').slice(0, 16), String(email).toLowerCase(), hash,
+      indicacao ? String(indicacao).toUpperCase().slice(0, 8) : null, Date.now()]);
 
   const token = crypto.randomBytes(24).toString('hex');
-  db.prepare('INSERT INTO sessoes (token, usuario_id, criado_em) VALUES (?, ?, ?)').run(token, r.lastInsertRowid, Date.now());
+  await pool.query('INSERT INTO sessoes (token, usuario_id, criado_em) VALUES ($1, $2, $3)',
+    [token, r.rows[0].id, Date.now()]);
   res.cookie('cb', token, { httpOnly: true, sameSite: 'lax', secure: true, maxAge: 1000 * 60 * 60 * 24 * 60 });
   res.json({ usuario: { nome: nome.split(' ')[0] } });
-});
+}));
 
-app.post('/api/entrar', (req, res) => {
+app.post('/api/entrar', ah(async (req, res) => {
   const { email, senha } = req.body || {};
-  const u = db.prepare('SELECT * FROM usuarios WHERE email = ?').get(String(email || '').toLowerCase());
+  const u = (await pool.query('SELECT * FROM usuarios WHERE email = $1', [String(email || '').toLowerCase()])).rows[0];
   if (!u || !bcrypt.compareSync(String(senha || ''), u.senha)) return res.status(401).json({ erro: 'e-mail ou senha' });
 
   const token = crypto.randomBytes(24).toString('hex');
-  db.prepare('INSERT INTO sessoes (token, usuario_id, criado_em) VALUES (?, ?, ?)').run(token, u.id, Date.now());
+  await pool.query('INSERT INTO sessoes (token, usuario_id, criado_em) VALUES ($1, $2, $3)',
+    [token, u.id, Date.now()]);
   res.cookie('cb', token, { httpOnly: true, sameSite: 'lax', secure: true, maxAge: 1000 * 60 * 60 * 24 * 60 });
   res.json({ usuario: { nome: u.nome.split(' ')[0] } });
-});
+}));
 
-app.post('/api/sair', (req, res) => {
+app.post('/api/sair', ah(async (req, res) => {
   const t = req.cookies && req.cookies.cb;
-  if (t) db.prepare('DELETE FROM sessoes WHERE token = ?').run(t);
+  if (t) await pool.query('DELETE FROM sessoes WHERE token = $1', [t]);
   res.clearCookie('cb');
   res.json({ ok: true });
-});
+}));
 
-app.get('/api/eu', (req, res) => {
-  const u = usuarioDoReq(req);
+app.get('/api/eu', ah(async (req, res) => {
+  const u = await usuarioDoReq(req);
   res.json({ usuario: u ? { nome: u.nome.split(' ')[0], zap: u.zap } : null });
-});
+}));
 
 /* ---------- estado ---------- */
 
 app.get('/api', (req, res) => res.json({ ok: true, servico: 'cabo brisa' }));
 
-app.get('/api/estado', (req, res) => {
-  const e = db.prepare('SELECT maconha, cocaina FROM estoque WHERE id = 1').get();
-  const u = usuarioDoReq(req);
+app.get('/api/estado', ah(async (req, res) => {
+  const e = (await pool.query('SELECT maconha, cocaina FROM estoque WHERE id = 1')).rows[0];
+  const u = await usuarioDoReq(req);
   res.json({ estoque: { maconha: e.maconha, cocaina: e.cocaina }, usuario: u ? { nome: u.nome.split(' ')[0] } : null });
-});
+}));
 
 /* ---------- ranking ---------- */
 
-app.get('/api/ranking', (req, res) => {
+app.get('/api/ranking', ah(async (req, res) => {
   const inicio = new Date();
   inicio.setDate(1);
   inicio.setHours(0, 0, 0, 0);
 
-  const lista = db.prepare(`
+  const lista = (await pool.query(`
     SELECT u.nome, SUM(p.maconha + p.cocaina) AS g
     FROM pedidos p JOIN usuarios u ON u.id = p.usuario_id
-    WHERE p.status IN ('pix confirmado', 'entregue') AND p.criado_em >= ?
+    WHERE p.status IN ('pix confirmado', 'entregue') AND p.criado_em >= $1
     GROUP BY u.id ORDER BY g DESC LIMIT 10
-  `).all(inicio.getTime());
+  `, [inicio.getTime()])).rows;
 
   if (lista.length < 3) {
-    const d = db.prepare('SELECT nome, g FROM destaques ORDER BY g DESC LIMIT 3').all();
+    const d = (await pool.query('SELECT nome, g FROM destaques ORDER BY g DESC LIMIT 3')).rows;
     for (const x of d) if (!lista.some(y => y.nome === x.nome)) lista.push(x);
   }
   res.json(lista);
-});
+}));
 
-app.post('/api/ranking/destaque', (req, res) => {
+app.post('/api/ranking/destaque', ah(async (req, res) => {
   if (!exigirAdmin(req, res)) return;
   const { nome, g } = req.body || {};
   if (!nome) return res.status(400).json({ erro: 'nome' });
-  db.prepare('INSERT INTO destaques (nome, g, criado_em) VALUES (?, ?, ?)')
-    .run(String(nome).slice(0, 20), Number(g) || 0, Date.now());
+  await pool.query('INSERT INTO destaques (nome, g, criado_em) VALUES ($1, $2, $3)',
+    [String(nome).slice(0, 20), Number(g) || 0, Date.now()]);
   res.json({ ok: true });
-});
+}));
 
 /* ---------- diário e lotes ---------- */
 
-app.get('/api/diario', (req, res) => {
-  res.json(db.prepare('SELECT texto, quando FROM diario ORDER BY id DESC LIMIT 20').all());
-});
+app.get('/api/diario', ah(async (req, res) => {
+  res.json((await pool.query('SELECT texto, quando FROM diario ORDER BY id DESC LIMIT 20')).rows);
+}));
 
-app.get('/api/lotes', (req, res) => {
-  res.json(db.prepare('SELECT id, titulo, foto, preco_g FROM lotes ORDER BY id DESC LIMIT 20').all());
-});
+app.get('/api/lotes', ah(async (req, res) => {
+  res.json((await pool.query('SELECT id, titulo, foto, preco_g FROM lotes ORDER BY id DESC LIMIT 20')).rows);
+}));
 
-app.get('/api/lote/:id', (req, res) => {
-  const l = db.prepare('SELECT * FROM lotes WHERE id = ?').get(req.params.id);
+app.get('/api/lote/:id', ah(async (req, res) => {
+  const l = (await pool.query('SELECT * FROM lotes WHERE id = $1', [req.params.id])).rows[0];
   if (!l) return res.status(404).json({ erro: 'não achei' });
   res.json(l);
-});
+}));
 
 /* ---------- cupom ---------- */
 
-app.get('/api/cupom/:codigo', (req, res) => {
-  const c = db.prepare('SELECT * FROM cupons WHERE codigo = ?').get(String(req.params.codigo).toUpperCase());
+app.get('/api/cupom/:codigo', ah(async (req, res) => {
+  const c = (await pool.query('SELECT * FROM cupons WHERE codigo = $1',
+    [String(req.params.codigo).toUpperCase()])).rows[0];
   const valido = !!c && (c.limite === 0 || c.usos < c.limite);
   res.json({ valido });
-});
+}));
 
-app.post('/api/cupom/usar', (req, res) => {
+app.post('/api/cupom/usar', ah(async (req, res) => {
   const { codigo } = req.body || {};
-  if (codigo) db.prepare('UPDATE cupons SET usos = usos + 1 WHERE codigo = ?').run(String(codigo).toUpperCase());
+  if (codigo) await pool.query('UPDATE cupons SET usos = usos + 1 WHERE codigo = $1',
+    [String(codigo).toUpperCase()]);
   res.json({ ok: true });
-});
+}));
 
 /* ---------- pedido ---------- */
 
-app.post('/api/pedido', (req, res) => {
+app.post('/api/pedido', ah(async (req, res) => {
   const b = req.body || {};
   const maconha = Number(b.maconha) || 0;
   const cocaina = Number(b.cocaina) || 0;
-  const e = db.prepare('SELECT maconha, cocaina FROM estoque WHERE id = 1').get();
 
-  if (maconha > e.maconha || cocaina > e.cocaina) {
-    return res.status(409).json({ maconha: e.maconha, cocaina: e.cocaina });
+  const cli = await pool.connect();
+  try {
+    await cli.query('BEGIN');
+
+    const e = (await cli.query('SELECT maconha, cocaina FROM estoque WHERE id = 1 FOR UPDATE')).rows[0];
+    if (maconha > e.maconha || cocaina > e.cocaina) {
+      await cli.query('ROLLBACK');
+      return res.status(409).json({ maconha: e.maconha, cocaina: e.cocaina });
+    }
+
+    const u = await usuarioDoReq(req);
+    const codigo = codigoPedido();
+    const senha = senhaPedido();
+
+    await cli.query(`INSERT INTO pedidos
+      (codigo, senha, usuario_id, maconha, cocaina, amostra, endereco, cep, cupom, indicacao, total, status, criado_em)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+      [codigo, senha, u ? u.id : null, maconha, cocaina, b.amostra ? 1 : 0,
+        String(b.endereco || '').slice(0, 160), String(b.cep || '').slice(0, 9),
+        b.cupom ? String(b.cupom).toUpperCase() : null, b.indicacao ? String(b.indicacao).toUpperCase() : null,
+        Number(b.total) || 0, 'aguardando pix', Date.now()]);
+
+    await cli.query('UPDATE estoque SET maconha = maconha - $1, cocaina = cocaina - $2 WHERE id = 1',
+      [maconha, cocaina]);
+
+    await cli.query('COMMIT');
+
+    avisarTelegram('PEDIDO NOVO ' + codigo + NL +
+      'Total: R$ ' + (Number(b.total) || 0).toFixed(2) + NL +
+      'Endereço: ' + (b.endereco || '') + NL +
+      (b.amostra ? 'Com amostra grátis' : '') + NL +
+      'Abrir: https://cabostore.de/admin.html');
+
+    res.json({ codigo, senha });
+  } catch (e) {
+    await cli.query('ROLLBACK');
+    throw e;
+  } finally {
+    cli.release();
   }
+}));
 
-  const u = usuarioDoReq(req);
-  const codigo = codigoPedido();
-  const senha = senhaPedido();
-
-  db.prepare(`INSERT INTO pedidos
-    (codigo, senha, usuario_id, maconha, cocaina, amostra, endereco, cep, cupom, indicacao, total, status, criado_em)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    .run(codigo, senha, u ? u.id : null, maconha, cocaina, b.amostra ? 1 : 0,
-      String(b.endereco || '').slice(0, 160), String(b.cep || '').slice(0, 9),
-      b.cupom ? String(b.cupom).toUpperCase() : null, b.indicacao ? String(b.indicacao).toUpperCase() : null,
-      Number(b.total) || 0, 'aguardando pix', Date.now());
-
-  db.prepare('UPDATE estoque SET maconha = maconha - ?, cocaina = cocaina - ? WHERE id = 1').run(maconha, cocaina);
-
-  avisarTelegram('PEDIDO NOVO ' + codigo + NL +
-    'Total: R$ ' + (Number(b.total) || 0).toFixed(2) + NL +
-    'Endereço: ' + (b.endereco || '') + NL +
-    (b.amostra ? 'Com amostra grátis' : '') + NL +
-    'Abrir: https://cabostore.de/admin.html');
-
-  res.json({ codigo, senha });
-});
-
-app.get('/api/pedido/:codigo', (req, res) => {
-  const p = db.prepare('SELECT * FROM pedidos WHERE codigo = ?').get(String(req.params.codigo).toUpperCase());
+app.get('/api/pedido/:codigo', ah(async (req, res) => {
+  const p = (await pool.query('SELECT * FROM pedidos WHERE codigo = $1',
+    [String(req.params.codigo).toUpperCase()])).rows[0];
   if (!p) return res.status(404).json({ erro: 'não achei' });
 
-  const u = usuarioDoReq(req);
+  const u = await usuarioDoReq(req);
   const dono = u && p.usuario_id === u.id;
   if (!dono && req.query.s !== p.senha) return res.status(403).json({ erro: 'sem acesso' });
 
@@ -292,127 +330,150 @@ app.get('/api/pedido/:codigo', (req, res) => {
     codigo: p.codigo, status: p.status, total: p.total, endereco: p.endereco,
     maconha: p.maconha, cocaina: p.cocaina, amostra: !!p.amostra, criado_em: p.criado_em
   });
-});
+}));
 
 /* ---------- avaliações ---------- */
 
-app.get('/api/avaliacoes', (req, res) => {
-  res.json(db.prepare('SELECT nome, nota, texto, verificado FROM avaliacoes ORDER BY id DESC LIMIT 20').all());
-});
+app.get('/api/avaliacoes', ah(async (req, res) => {
+  res.json((await pool.query('SELECT nome, nota, texto, verificado FROM avaliacoes ORDER BY id DESC LIMIT 20')).rows);
+}));
 
-app.post('/api/avaliacoes', (req, res) => {
+app.post('/api/avaliacoes', ah(async (req, res) => {
   const { nota, texto, pedido } = req.body || {};
   if (!nota || !texto) return res.status(400).json({ erro: 'dados' });
 
-  const u = usuarioDoReq(req);
-  const p = pedido ? db.prepare('SELECT * FROM pedidos WHERE codigo = ?').get(String(pedido).toUpperCase()) : null;
+  const u = await usuarioDoReq(req);
+  const p = pedido
+    ? (await pool.query('SELECT status FROM pedidos WHERE codigo = $1', [String(pedido).toUpperCase()])).rows[0]
+    : null;
   const verificado = !!(p && (p.status === 'entregue' || p.status === 'pix confirmado'));
 
-  db.prepare('INSERT INTO avaliacoes (usuario_id, nome, nota, texto, pedido, verificado, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .run(u ? u.id : null, u ? u.nome.split(' ')[0] : null, Number(nota), String(texto).slice(0, 240),
-      pedido ? String(pedido).toUpperCase() : null, verificado ? 1 : 0, Date.now());
+  await pool.query(`INSERT INTO avaliacoes (usuario_id, nome, nota, texto, pedido, verificado, criado_em)
+    VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+    [u ? u.id : null, u ? u.nome.split(' ')[0] : null, Number(nota), String(texto).slice(0, 240),
+      pedido ? String(pedido).toUpperCase() : null, verificado ? 1 : 0, Date.now()]);
 
   res.json({ ok: true, verificado });
-});
+}));
 
 /* ---------- chat ---------- */
 
-app.post('/api/chat/abrir', (req, res) => {
-  const u = usuarioDoReq(req);
+app.post('/api/chat/abrir', ah(async (req, res) => {
+  const u = await usuarioDoReq(req);
   if (u) {
-    const aberta = db.prepare('SELECT id FROM conversas WHERE usuario_id = ? ORDER BY id DESC LIMIT 1').get(u.id);
+    const aberta = (await pool.query('SELECT id FROM conversas WHERE usuario_id = $1 ORDER BY id DESC LIMIT 1',
+      [u.id])).rows[0];
     if (aberta) return res.json({ id: aberta.id });
   }
-  const r = db.prepare('INSERT INTO conversas (usuario_id, aberta_em) VALUES (?, ?)').run(u ? u.id : null, Date.now());
-  res.json({ id: r.lastInsertRowid });
-});
+  const r = await pool.query('INSERT INTO conversas (usuario_id, aberta_em) VALUES ($1, $2) RETURNING id',
+    [u ? u.id : null, Date.now()]);
+  res.json({ id: r.rows[0].id });
+}));
 
-app.get('/api/chat/:id', (req, res) => {
-  res.json(db.prepare('SELECT de, texto, criado_em FROM mensagens WHERE conversa_id = ? AND id > ? ORDER BY id')
-    .all(req.params.id, Number(req.query.desde) || 0));
-});
+app.get('/api/chat/:id', ah(async (req, res) => {
+  res.json((await pool.query('SELECT de, texto, criado_em FROM mensagens WHERE conversa_id = $1 AND id > $2 ORDER BY id',
+    [req.params.id, Number(req.query.desde) || 0])).rows);
+}));
 
-app.post('/api/chat/:id', (req, res) => {
+app.post('/api/chat/:id', ah(async (req, res) => {
   const { texto, de } = req.body || {};
   if (!texto) return res.status(400).json({ erro: 'vazio' });
 
-  const r = db.prepare('INSERT INTO mensagens (conversa_id, de, texto, criado_em) VALUES (?, ?, ?, ?)')
-    .run(req.params.id, de === 'loja' ? 'loja' : 'cliente', String(texto).slice(0, 500), Date.now());
+  const r = await pool.query('INSERT INTO mensagens (conversa_id, de, texto, criado_em) VALUES ($1,$2,$3,$4) RETURNING id',
+    [req.params.id, de === 'loja' ? 'loja' : 'cliente', String(texto).slice(0, 500), Date.now()]);
 
   if (de !== 'loja') {
-    const u = usuarioDoReq(req);
+    const u = await usuarioDoReq(req);
     avisarTelegram('CHAT NOVO — conversa ' + req.params.id + NL +
       (u ? u.nome + ' (' + u.zap + ')' : 'visitante sem conta') + NL + '---' + NL +
       String(texto).slice(0, 300) + NL + '---' + NL + 'Responder: https://cabostore.de/admin.html');
   }
-  res.json({ id: r.lastInsertRowid });
-});
+  res.json({ id: r.rows[0].id });
+}));
 
-app.get('/api/chat', (req, res) => {
+app.get('/api/chat', ah(async (req, res) => {
   if (!exigirAdmin(req, res)) return;
-  res.json(db.prepare(`SELECT c.id, c.aberta_em,
+  res.json((await pool.query(`SELECT c.id, c.aberta_em,
     (SELECT texto FROM mensagens WHERE conversa_id = c.id ORDER BY id DESC LIMIT 1) AS ultima
-    FROM conversas c ORDER BY c.id DESC LIMIT 50`).all());
-});
+    FROM conversas c ORDER BY c.id DESC LIMIT 50`)).rows);
+}));
 
 /* ---------- admin ---------- */
 
-app.get('/api/admin/pedidos', (req, res) => {
+app.get('/api/admin/pedidos', ah(async (req, res) => {
   if (!exigirAdmin(req, res)) return;
-  res.json(db.prepare('SELECT codigo, endereco, total, status, criado_em FROM pedidos ORDER BY id DESC LIMIT 60').all());
-});
+  res.json((await pool.query('SELECT codigo, endereco, total, status, criado_em FROM pedidos ORDER BY id DESC LIMIT 60')).rows);
+}));
 
-app.post('/api/admin/status', (req, res) => {
+app.post('/api/admin/status', ah(async (req, res) => {
   if (!exigirAdmin(req, res)) return;
   const { codigo, status } = req.body || {};
   const validos = ['aguardando pix', 'pix confirmado', 'entregue', 'cancelado'];
   if (validos.indexOf(status) < 0) return res.status(400).json({ erro: 'status' });
 
-  db.prepare('UPDATE pedidos SET status = ? WHERE codigo = ?').run(status, String(codigo || '').toUpperCase());
+  await pool.query('UPDATE pedidos SET status = $1 WHERE codigo = $2',
+    [status, String(codigo || '').toUpperCase()]);
   res.json({ ok: true });
-});
+}));
 
-app.post('/api/admin/cancelar', (req, res) => {
+app.post('/api/admin/cancelar', ah(async (req, res) => {
   if (!exigirAdmin(req, res)) return;
-  const p = db.prepare('SELECT * FROM pedidos WHERE codigo = ?').get(String(req.body.codigo || '').toUpperCase());
-  if (!p) return res.status(404).json({ erro: 'não achei' });
-  if (p.status === 'cancelado') return res.json({ ok: true });
 
-  db.prepare("UPDATE pedidos SET status = 'cancelado' WHERE id = ?").run(p.id);
-  if (p.status === 'aguardando pix') {
-    db.prepare('UPDATE estoque SET maconha = maconha + ?, cocaina = cocaina + ? WHERE id = 1')
-      .run(p.maconha || 0, p.cocaina || 0);
+  const cli = await pool.connect();
+  try {
+    await cli.query('BEGIN');
+
+    const p = (await cli.query('SELECT * FROM pedidos WHERE codigo = $1 FOR UPDATE',
+      [String(req.body.codigo || '').toUpperCase()])).rows[0];
+    if (!p) { await cli.query('ROLLBACK'); return res.status(404).json({ erro: 'não achei' }); }
+    if (p.status === 'cancelado') { await cli.query('ROLLBACK'); return res.json({ ok: true }); }
+
+    await cli.query("UPDATE pedidos SET status = 'cancelado' WHERE id = $1", [p.id]);
+    if (p.status === 'aguardando pix') {
+      await cli.query('UPDATE estoque SET maconha = maconha + $1, cocaina = cocaina + $2 WHERE id = 1',
+        [p.maconha || 0, p.cocaina || 0]);
+    }
+
+    await cli.query('COMMIT');
+    avisarTelegram('PEDIDO CANCELADO ' + p.codigo);
+    res.json({ ok: true });
+  } catch (e) {
+    await cli.query('ROLLBACK');
+    throw e;
+  } finally {
+    cli.release();
   }
-  avisarTelegram('PEDIDO CANCELADO ' + p.codigo);
-  res.json({ ok: true });
-});
+}));
 
-app.post('/api/admin/estoque', (req, res) => {
+app.post('/api/admin/estoque', ah(async (req, res) => {
   if (!exigirAdmin(req, res)) return;
   const { maconha, cocaina } = req.body || {};
-  db.prepare('UPDATE estoque SET maconha = ?, cocaina = ? WHERE id = 1')
-    .run(Number(maconha) || 0, Number(cocaina) || 0);
+  await pool.query('UPDATE estoque SET maconha = $1, cocaina = $2 WHERE id = 1',
+    [Number(maconha) || 0, Number(cocaina) || 0]);
   res.json({ ok: true });
-});
+}));
 
-app.post('/api/admin/diario', (req, res) => {
+app.post('/api/admin/diario', ah(async (req, res) => {
   if (!exigirAdmin(req, res)) return;
   const { texto, quando } = req.body || {};
   if (!texto) return res.status(400).json({ erro: 'texto' });
-  db.prepare('INSERT INTO diario (texto, quando, criado_em) VALUES (?, ?, ?)')
-    .run(String(texto).slice(0, 200), String(quando || 'hoje').slice(0, 20), Date.now());
+  await pool.query('INSERT INTO diario (texto, quando, criado_em) VALUES ($1, $2, $3)',
+    [String(texto).slice(0, 200), String(quando || 'hoje').slice(0, 20), Date.now()]);
   res.json({ ok: true });
-});
+}));
 
-app.post('/api/admin/cupom', (req, res) => {
+app.post('/api/admin/cupom', ah(async (req, res) => {
   if (!exigirAdmin(req, res)) return;
   const { codigo, limite } = req.body || {};
   if (!codigo) return res.status(400).json({ erro: 'codigo' });
-  db.prepare('INSERT OR REPLACE INTO cupons (codigo, usos, limite) VALUES (?, 0, ?)')
-    .run(String(codigo).toUpperCase(), Number(limite) || 0);
+  await pool.query(`INSERT INTO cupons (codigo, usos, limite) VALUES ($1, 0, $2)
+    ON CONFLICT (codigo) DO UPDATE SET limite = EXCLUDED.limite`,
+    [String(codigo).toUpperCase(), Number(limite) || 0]);
   res.json({ ok: true });
-});
+}));
 
 app.use((req, res) => res.status(404).send('Não encontrado'));
 
-app.listen(PORT, () => console.log('no ar na porta ' + PORT));
+iniciarBanco()
+  .then(() => app.listen(PORT, () => console.log('no ar na porta ' + PORT)))
+  .catch(e => { console.error('falha ao iniciar banco', e); process.exit(1); });
