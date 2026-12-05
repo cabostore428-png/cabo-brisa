@@ -1,4 +1,4 @@
-/* ===== Cabo Brisa — servidor v11 (PostgreSQL) ===== */
+/* ===== Cabo Brisa — servidor v12 (PostgreSQL) ===== */
 
 const express = require('express');
 const { Pool, types } = require('pg');
@@ -22,13 +22,18 @@ const pool = new Pool({
 });
 
 const NL = String.fromCharCode(10);
-const ADMIN = process.env.ADMIN || '';
+const ADMIN = process.env.ADMIN || process.env.ADMIN_TOKEN || '';
 const PORT = process.env.PORT || 3000;
 
 const PERMITIDAS = [
   'https://cabostore.de',
   'https://www.cabostore.de',
   'https://api.cabostore.de'
+];
+
+const STATUS_VALIDOS = [
+  'aguardando pix', 'pix confirmado', 'motoboy chamado',
+  'a caminho', 'entregue', 'cancelado'
 ];
 
 // embrulha handler async para não derrubar o processo
@@ -46,7 +51,7 @@ app.use((req, res, next) => {
   if (origem && PERMITIDAS.indexOf(origem) >= 0) {
     res.setHeader('Access-Control-Allow-Origin', origem);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-admin-token');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   }
   if (req.method === 'OPTIONS') return res.sendStatus(204);
@@ -135,8 +140,15 @@ async function usuarioDoReq(req) {
   return (await pool.query('SELECT id, nome, zap, email, indicado_por FROM usuarios WHERE id = $1', [s.usuario_id])).rows[0] || null;
 }
 
+function tokenAdmin(req) {
+  return req.query.admin || req.headers['x-admin-token'] || '';
+}
+
 function exigirAdmin(req, res) {
-  if (!ADMIN || req.query.admin !== ADMIN) { res.status(403).json({ erro: 'sem acesso' }); return false; }
+  if (!ADMIN || tokenAdmin(req) !== ADMIN) {
+    res.status(403).json({ erro: 'sem acesso' });
+    return false;
+  }
   return true;
 }
 
@@ -407,12 +419,16 @@ app.get('/api/admin/pedidos', ah(async (req, res) => {
 
 app.post('/api/admin/status', ah(async (req, res) => {
   if (!exigirAdmin(req, res)) return;
-  const { codigo, status } = req.body || {};
-  const validos = ['aguardando pix', 'pix confirmado', 'entregue', 'cancelado'];
-  if (validos.indexOf(status) < 0) return res.status(400).json({ erro: 'status' });
 
-  await pool.query('UPDATE pedidos SET status = $1 WHERE codigo = $2',
-    [status, String(codigo || '').toUpperCase()]);
+  const { codigo, status } = req.body || {};
+  if (!codigo || STATUS_VALIDOS.indexOf(status) < 0) {
+    return res.status(400).json({ erro: 'dados inválidos' });
+  }
+
+  const r = await pool.query('UPDATE pedidos SET status = $1 WHERE codigo = $2',
+    [status, String(codigo).toUpperCase()]);
+
+  if (!r.rowCount) return res.status(404).json({ erro: 'pedido não existe' });
   res.json({ ok: true });
 }));
 
