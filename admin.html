@@ -32,6 +32,7 @@ button.sec{background:transparent;color:var(--neon);border:1px solid var(--neon)
 .cartao .atraso{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--coral);margin-bottom:8px}
 .cartao .btn-cancelar{background:transparent;border:1px solid var(--coral);color:var(--coral);border-radius:3px;padding:7px 11px;font-size:10px;margin-left:8px}
 .cartao .btn-cancelar:hover{background:var(--coral);color:#07090E}
+.cartao .btn-pix{background:var(--neon);color:#05060C;border:0;padding:10px 14px;font-weight:700;border-radius:6px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;width:100%}
 .chat{border:1px solid var(--roxo-3);background:#0B0C16;padding:14px;margin-bottom:10px}
 .chat .cab{display:flex;justify-content:space-between;margin-bottom:8px;font-family:var(--mono);font-size:11px;color:var(--suave)}
 .msgs{display:grid;gap:6px;margin-bottom:10px;max-height:220px;overflow-y:auto}
@@ -76,7 +77,7 @@ var token = localStorage.getItem('cb-admin') || '';
 var PARADO_MIN = 40;
 
 function esc(t) {
-  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 function data(ts) {
   var d = new Date(ts);
@@ -99,8 +100,9 @@ async function carregar() {
   carregarConversas();
   try {
     var e = await (await fetch(API + '/api/estado', { cache: 'no-store' })).json();
-    document.getElementById('estMaconha').value = e.maconha;
-    document.getElementById('estCocaina').value = e.cocaina;
+    var est = e.estoque || e;
+    document.getElementById('estMaconha').value = est.maconha || 0;
+    document.getElementById('estCocaina').value = est.cocaina || 0;
   } catch (err) {}
 }
 
@@ -139,17 +141,20 @@ async function carregarPedidos() {
   var html = '';
   for (var i = 0; i < lista.length; i++) {
     var p = lista[i];
-    var end = {};
-    try { end = JSON.parse(p.endereco); } catch (e) {}
-
     var min = Math.floor((Date.now() - p.criado_em) / 60000);
     var velho = p.status === 'aguardando pix' && min >= PARADO_MIN;
+    var podePix = p.status === 'aguardando pix';
 
     html += '<div class="cartao' + (velho ? ' velho' : '') + '"><div class="cab"><span class="cod">' + esc(p.codigo) + '</span>'
       + '<span>R$ ' + Number(p.total).toFixed(2).replace('.', ',') + ' · ' + data(p.criado_em) + '</span></div>'
       + (velho ? '<div class="atraso">parado há ' + min + ' min</div>' : '')
-      + '<div class="end">' + esc(end.endereco || '—') + '</div>'
-      + '<select onchange="mudarStatus(this, \'' + esc(p.codigo) + '\')">';
+      + '<div class="end">' + esc(p.endereco || '—') + '</div>';
+
+    if (podePix) {
+      html += '<button class="btn-pix" onclick="pixConfirmado(\'' + esc(p.codigo) + '\')">✅ Pix Confirmado</button>';
+    }
+
+    html += '<select onchange="mudarStatus(this, \'' + esc(p.codigo) + '\')">';
     var ops = ['aguardando pix', 'pix confirmado', 'motoboy chamado', 'a caminho', 'entregue', 'cancelado'];
     for (var j = 0; j < ops.length; j++) {
       html += '<option value="' + ops[j] + '"' + (ops[j] === p.status ? ' selected' : '') + '>' + ops[j] + '</option>';
@@ -159,6 +164,20 @@ async function carregarPedidos() {
       + '</div>';
   }
   alvo.innerHTML = html;
+}
+
+async function pixConfirmado(codigo) {
+  if (!token) { aviso('Informe o token.'); return; }
+  if (!confirm('Confirmar o Pix do pedido ' + codigo + '?')) return;
+
+  var r = await fetch(API + '/api/admin/status?admin=' + encodeURIComponent(token), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ codigo: codigo, status: 'pix confirmado' })
+  });
+
+  aviso(r.ok ? 'Pix de ' + codigo + ' confirmado.' : 'Não deu.');
+  if (r.ok) carregarPedidos();
 }
 
 async function mudarStatus(sel, codigo) {
