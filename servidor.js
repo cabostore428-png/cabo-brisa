@@ -1,4 +1,4 @@
-/* ===== Cabo Brisa — servidor v12 (PostgreSQL) ===== */
+/* ===== Cabo Brisa — servidor v13 (PostgreSQL) ===== */
 
 const express = require('express');
 const { Pool, types } = require('pg');
@@ -6,7 +6,6 @@ const bcrypt = require('bcryptjs');
 const cookie = require('cookie-parser');
 const crypto = require('crypto');
 
-// devolve int8 e numeric como número, não como string
 types.setTypeParser(20, v => Number(v));
 types.setTypeParser(1700, v => parseFloat(v));
 
@@ -36,7 +35,6 @@ const STATUS_VALIDOS = [
   'a caminho', 'entregue', 'cancelado'
 ];
 
-// embrulha handler async para não derrubar o processo
 const ah = fn => (req, res) => fn(req, res).catch(e => {
   console.error(e);
   if (!res.headersSent) res.status(500).json({ erro: 'servidor' });
@@ -107,6 +105,9 @@ CREATE INDEX IF NOT EXISTS ix_mensagens_conversa ON mensagens (conversa_id);
 
 async function iniciarBanco() {
   await pool.query(SCHEMA);
+  await pool.query('ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS nome TEXT');
+  await pool.query('ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS zap TEXT');
+  await pool.query('ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS itens TEXT');
   await pool.query('INSERT INTO estoque (id, maconha, cocaina) VALUES (1, 1000, 200) ON CONFLICT (id) DO NOTHING');
 
   const agora = Date.now();
@@ -301,24 +302,43 @@ app.post('/api/pedido', ah(async (req, res) => {
     const codigo = codigoPedido();
     const senha = senhaPedido();
 
+    const nomeCli = ((u && u.nome) || String(b.nome || '')).slice(0, 40) || null;
+    const zapCli = ((u && u.zap) || String(b.zap || '')).slice(0, 16) || null;
+    const itensTxt = Array.isArray(b.itens)
+      ? b.itens.slice(0, 12).map(x => String(x).slice(0, 60)).join(NL)
+      : null;
+
     await cli.query(`INSERT INTO pedidos
-      (codigo, senha, usuario_id, maconha, cocaina, amostra, endereco, cep, cupom, indicacao, total, status, criado_em)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+      (codigo, senha, usuario_id, maconha, cocaina, amostra, endereco, cep, cupom, indicacao, total, status, criado_em, nome, zap, itens)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
       [codigo, senha, u ? u.id : null, maconha, cocaina, b.amostra ? 1 : 0,
         String(b.endereco || '').slice(0, 160), String(b.cep || '').slice(0, 9),
         b.cupom ? String(b.cupom).toUpperCase() : null, b.indicacao ? String(b.indicacao).toUpperCase() : null,
-        Number(b.total) || 0, 'aguardando pix', Date.now()]);
+        Number(b.total) || 0, 'aguardando pix', Date.now(), nomeCli, zapCli, itensTxt]);
 
     await cli.query('UPDATE estoque SET maconha = maconha - $1, cocaina = cocaina - $2 WHERE id = 1',
       [maconha, cocaina]);
 
     await cli.query('COMMIT');
 
-    avisarTelegram('PEDIDO NOVO ' + codigo + NL +
+    const soDigitos = String(zapCli || '').replace(/\D/g, '');
+
+    avisarTelegram(
+      'PEDIDO NOVO ' + codigo + NL + NL +
+      'Cliente: ' + (nomeCli || 'sem nome') + NL +
+      'Telefone: ' + (zapCli || 'não informado') + NL +
+      (soDigitos.length >= 10 ? 'Falar: https://wa.me/55' + soDigitos + NL : '') +
+      '---' + NL +
+      (itensTxt || '—') + NL +
+      '---' + NL +
       'Total: R$ ' + (Number(b.total) || 0).toFixed(2) + NL +
-      'Endereço: ' + (b.endereco || '') + NL +
-      (b.amostra ? 'Com amostra grátis' : '') + NL +
-      'Abrir: https://cabostore.de/admin.html');
+      'Pagamento: Pix (comprovante no WhatsApp)' + NL +
+      'CEP: ' + (b.cep || '—') + NL +
+      'Endereço: ' + (b.endereco || '—') + NL +
+      (b.amostra ? 'Com amostra grátis' + NL : '') +
+      (b.indicacao ? 'Indicado por: ' + b.indicacao + NL : '') +
+      NL + 'Abrir: https://cabostore.de/admin.html'
+    );
 
     res.json({ codigo, senha });
   } catch (e) {
@@ -414,7 +434,7 @@ app.get('/api/chat', ah(async (req, res) => {
 
 app.get('/api/admin/pedidos', ah(async (req, res) => {
   if (!exigirAdmin(req, res)) return;
-  res.json((await pool.query('SELECT codigo, endereco, total, status, criado_em FROM pedidos ORDER BY id DESC LIMIT 60')).rows);
+  res.json((await pool.query('SELECT codigo, nome, zap, endereco, total, status, criado_em FROM pedidos ORDER BY id DESC LIMIT 60')).rows);
 }));
 
 app.post('/api/admin/status', ah(async (req, res) => {
