@@ -1,7 +1,8 @@
-/* ===== Cabo Brisa — script.js v11 ===== */
+/* ===== Cabo Brisa — script v12 ===== */
 
 var CHAVE = 'cabo-brisa-carrinho-9';
 var CHAVE_CUPOM = 'cb-cupom';
+var CHAVE_PREMIO = 'cb-premio';
 var CHAVE_MEU = 'cb-meu-codigo';
 var CHAVE_AVAL = 'cb-avaliacoes';
 var CHAVE_AVAL_TRAVA = 'cb-aval-trava';
@@ -10,9 +11,7 @@ var CHAVE_AMOSTRA = 'cb-amostra-usada';
 var CHAVE_PERFIL = 'cb-perfil';
 var CHAVE_CHAT = 'cb-chat';
 var CHAVE_SOM = 'cb-som';
-var CHAVE_BARRA = 'cb-barra-fechada';
-var CHAVE_PREMIO = 'cb-premio-aval';
-var CHAVE_PREMIO_USADO = 'cb-premio-usado';
+var CHAVE_BARRA = 'cb-barra-vista';
 
 var MINIMO = 20;
 var GRATIS_ACIMA = 70;
@@ -20,7 +19,6 @@ var MEU_WHATS = '5522981551818';
 var MEU_TELEGRAM = 'cabobrisa';
 var CUPOM_VALOR = 5;
 var INDICACAO_VALOR = 2;
-var PREMIO_VALOR = 2;
 var NL = String.fromCharCode(10);
 
 var API = /(^|\.)cabostore\.de$/.test(location.hostname) ? 'https://api.cabostore.de' : '';
@@ -34,6 +32,12 @@ var KITS = {
   kit1: { nome: 'Kit 10 g', g: 10, preco: 45 },
   kit2: { nome: 'Kit 20 g', g: 20, preco: 80 }
 };
+
+var DESTAQUES = [
+  { nome: 'Rafa', g: 120 },
+  { nome: 'Bia', g: 95 },
+  { nome: 'Dudu', g: 70 }
+];
 
 var ESTOQUE = { maconha: 0, cocaina: 0 };
 
@@ -56,11 +60,9 @@ var somLigado = true;
 var audioCtx = null;
 var codigoPendente = '';
 var navegando = false;
-var quizPasso = 0;
-var quizFator = 1;
 
 function url(p) { return API + p; }
-function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function numero(n) { return String(n).replace('.', ','); }
 function formatar(v) { return 'R$ ' + Number(v || 0).toFixed(2).replace('.', ','); }
 function ler(c, padrao) { try { var v = JSON.parse(localStorage.getItem(c)); return v == null ? padrao : v; } catch (e) { return padrao; } }
@@ -109,149 +111,6 @@ function iniciarAmbiente() {
       if (v >= 0.28) clearInterval(t);
     }, 120);
   }).catch(function () {});
-}
-
-/* ---------- barra de anonimato ---------- */
-
-function ajustarBarra() {
-  var b = document.getElementById('barraAnon');
-  var h = (b && !b.hidden) ? b.offsetHeight : 0;
-  document.body.style.paddingBottom = h ? h + 'px' : '';
-  document.documentElement.style.setProperty('--alt-barra', h + 'px');
-}
-
-function fecharBarra() {
-  var b = document.getElementById('barraAnon');
-  if (!b) return;
-  b.hidden = true;
-  gravar(CHAVE_BARRA, true);
-  ajustarBarra();
-  somClique();
-}
-
-function abrirBarra() {
-  var b = document.getElementById('barraAnon');
-  if (!b) return;
-  b.hidden = false;
-  gravar(CHAVE_BARRA, false);
-  ajustarBarra();
-  somClique();
-}
-
-function irFaq() {
-  var alvo = document.getElementById('faq');
-  if (alvo) alvo.scrollIntoView({ behavior: 'smooth' });
-  somClique();
-}
-
-/* ---------- abas do guia ---------- */
-
-function trocarAba(qual) {
-  var abas = ['pedir', 'ler', 'ficha'];
-  for (var i = 0; i < abas.length; i++) {
-    var b = document.getElementById('aba-' + abas[i]);
-    var p = document.getElementById('painel-' + abas[i]);
-    if (!b || !p) continue;
-    var on = abas[i] === qual;
-    b.setAttribute('aria-selected', on ? 'true' : 'false');
-    p.hidden = !on;
-  }
-  somClique();
-}
-
-/* ---------- monta seu pedido ---------- */
-
-var QUIZ = [
-  { p: 'Você já usou alguma vez?', o: [
-    { t: 'Primeira vez', f: 0.8 },
-    { t: 'Já usei algumas vezes', f: 1 },
-    { t: 'Uso sempre', f: 1.2 }
-  ]},
-  { p: 'Quantas pessoas vão usar?', o: [
-    { t: 'Só eu', f: 1 },
-    { t: 'Duas pessoas', f: 2 },
-    { t: 'Três pessoas', f: 3 },
-    { t: 'Grupo, quatro ou mais', f: 4 }
-  ]},
-  { p: 'É pra durar quanto tempo?', o: [
-    { t: 'Só hoje', f: 1 },
-    { t: 'O fim de semana', f: 2 },
-    { t: 'A semana toda', f: 4 },
-    { t: 'O mês todo', f: 8 }
-  ]},
-  { p: 'Que tipo de baseado você fuma?', o: [
-    { t: 'Fino, econômico', f: 0.8 },
-    { t: 'Normal', f: 1 },
-    { t: 'Forte, bem cheio', f: 1.3 }
-  ]}
-];
-
-function montarQuiz() {
-  var conta = document.getElementById('quizConta');
-  var barra = document.getElementById('quizBarra');
-  var corpo = document.getElementById('quizCorpo');
-  if (!corpo) return;
-
-  if (quizPasso >= QUIZ.length) { resultadoQuiz(); return; }
-
-  var marcadores = '';
-  for (var i = 0; i < QUIZ.length; i++) marcadores += '<i class="' + (i <= quizPasso ? 'on' : '') + '"></i>';
-  barra.innerHTML = marcadores;
-  conta.textContent = 'Monta seu pedido · ' + (quizPasso + 1) + ' de ' + QUIZ.length;
-
-  var q = QUIZ[quizPasso];
-  var html = '<h3>' + esc(q.p) + '</h3><div class="quiz-opcoes">';
-  for (var j = 0; j < q.o.length; j++) {
-    html += '<button onclick="quizEscolher(' + j + ')">' + esc(q.o[j].t) + '</button>';
-  }
-  html += '</div>';
-  corpo.innerHTML = html;
-}
-
-function quizEscolher(i) {
-  quizFator *= QUIZ[quizPasso].o[i].f;
-  quizPasso++;
-  somClique();
-  montarQuiz();
-}
-
-function quizRefazer() {
-  quizPasso = 0;
-  quizFator = 1;
-  somClique();
-  montarQuiz();
-}
-
-function resultadoQuiz() {
-  var baseados = Math.max(1, Math.round(quizFator));
-  var gramas = Math.min(40, Math.max(5, baseados * 5));
-  var preco = gramas * PRODUTOS.maconha.precoG;
-
-  document.getElementById('quizConta').textContent = 'Monta seu pedido · resultado';
-  document.getElementById('quizBarra').innerHTML = '';
-  document.getElementById('quizCorpo').innerHTML =
-    '<div class="quiz-resultado">'
-    + '<h3>Pelas suas respostas</h3>'
-    + '<span class="g">' + gramas + ' g</span>'
-    + '<p>Dá por volta de ' + baseados + ' baseado(s), na régua da casa. Sai por ' + formatar(preco) + '.</p>'
-    + '<p>' + (gramas >= 40
-      ? 'É bastante, mas ainda dentro do que a lei costuma tratar como uso pessoal.'
-      : 'Dá para começar por aí e ajustar no carrinho se precisar.') + '</p>'
-    + '<div class="acoes">'
-    + '<button class="botao" onclick="quizAdicionar(' + gramas + ')">Adicionar ' + gramas + ' g ao carrinho</button>'
-    + '<button class="refazer" onclick="quizRefazer()">refazer as perguntas</button>'
-    + '</div></div>';
-  tocar(820, 0.16);
-}
-
-function quizAdicionar(g) {
-  for (var i = 0; i < cart.length; i++) {
-    if (cart[i].id === 'maconha' && !cart[i].brinde && !cart[i].kit) {
-      cart[i].g += g; somAdicionar(); salvar(); render(); return;
-    }
-  }
-  cart.push({ id: 'maconha', g: g });
-  somAdicionar(); salvar(); render();
 }
 
 /* ---------- cardápio ---------- */
@@ -326,6 +185,18 @@ function adicionar(id) {
     }
   }
   cart.push({ id: id, g: g });
+  somAdicionar(); salvar(); render();
+}
+
+function adicionarGramas(id, g) {
+  var p = PRODUTOS[id];
+  var q = Math.max(p.min, Math.round(g / p.passo) * p.passo);
+  for (var i = 0; i < cart.length; i++) {
+    if (cart[i].id === id && !cart[i].brinde && !cart[i].kit) {
+      cart[i].g += q; somAdicionar(); salvar(); render(); return;
+    }
+  }
+  cart.push({ id: id, g: q });
   somAdicionar(); salvar(); render();
 }
 
@@ -435,14 +306,8 @@ function aplicarCupom() {
 
   if (v === meuCodigo()) { somErro(); return; }
 
-  var premio = premioAval();
-  if (premio && v === premio) {
-    if (ler(CHAVE_PREMIO_USADO, false)) { somErro(); return; }
-    descontoCupom = PREMIO_VALOR;
-    gravar(CHAVE_PREMIO_USADO, true);
-    tocar(900, 0.14);
-    render();
-    return;
+  if (v === ler(CHAVE_PREMIO, '')) {
+    descontoCupom = INDICACAO_VALOR; tocar(760, 0.12); render(); return;
   }
 
   fetch(url('/api/cupom/' + encodeURIComponent(v)), { cache: 'no-store' })
@@ -485,7 +350,6 @@ function atualizarAmostra() {
   var usada = ler(CHAVE_AMOSTRA, false);
   var check = document.getElementById('amostraCheck');
   var estado = document.getElementById('amostraEstado');
-  if (!check) return;
   if (usada) {
     check.checked = false;
     check.disabled = true;
@@ -508,6 +372,129 @@ function calcularBaseado() {
   if (!campo) return;
   var g = Number(campo.value) || 0;
   document.getElementById('calcSaida').textContent = Math.floor(g / 5);
+}
+
+/* ---------- quiz ---------- */
+
+var quizPasso = 0;
+var quizPeso = { freq: 1, vez: 1, divisao: 1 };
+
+var QUIZ = [
+  {
+    pergunta: 'Com que frequência você fuma?',
+    opcoes: [
+      ['Todo dia', 1.4], ['Algumas vezes na semana', 1], ['Só no fim de semana', 0.7], ['É a primeira vez', 0.5]
+    ]
+  },
+  {
+    pergunta: 'Quanto você fuma por vez?',
+    opcoes: [
+      ['Uma tragada', 0.5], ['Meio baseado', 2], ['Um baseado inteiro', 5], ['Mais de um', 8]
+    ]
+  },
+  {
+    pergunta: 'Fuma sozinho?',
+    opcoes: [
+      ['Sozinho', 1], ['Divido com uma pessoa', 1.6], ['Divido com duas ou mais', 2.2]
+    ]
+  },
+  {
+    pergunta: 'Quanto quer gastar hoje?',
+    opcoes: [
+      ['Até R$ 25', 5], ['Até R$ 45', 10], ['Até R$ 80', 20], ['Tanto faz', 15]
+    ]
+  }
+];
+
+function montarQuiz() {
+  var corpo = document.getElementById('quizCorpo');
+  var barra = document.getElementById('quizBarra');
+  document.getElementById('quizConta').textContent = 'Monta seu pedido · ' + (quizPasso + 1) + ' de ' + QUIZ.length;
+
+  var b = '';
+  for (var i = 0; i < QUIZ.length; i++) b += '<i class="' + (i <= quizPasso ? 'on' : '') + '"></i>';
+  barra.innerHTML = b;
+
+  var passo = QUIZ[quizPasso];
+  var html = '<h3>' + esc(passo.pergunta) + '</h3><div class="quiz-opcoes">';
+  for (var j = 0; j < passo.opcoes.length; j++) {
+    html += '<button onclick="responderQuiz(' + j + ')">' + esc(passo.opcoes[j][0]) + '</button>';
+  }
+  html += '</div>';
+  corpo.innerHTML = html;
+}
+
+function responderQuiz(i) {
+  var valor = QUIZ[quizPasso].opcoes[i][1];
+  if (quizPasso === 0) quizPeso.freq = valor;
+  else if (quizPasso === 1) quizPeso.vez = valor;
+  else if (quizPasso === 2) quizPeso.divisao = valor;
+  else quizPeso.teto = valor;
+
+  somClique();
+  quizPasso++;
+
+  if (quizPasso < QUIZ.length) { montarQuiz(); return; }
+
+  var bruto = quizPeso.vez * quizPeso.freq * quizPeso.divisao;
+  var g = Math.round(bruto / 5) * 5;
+  if (g < 5) g = 5;
+  if (quizPeso.teto && g > quizPeso.teto) g = quizPeso.teto;
+  if (g > 20) g = 20;
+
+  document.getElementById('quizConta').textContent = 'Sua sugestão';
+  document.getElementById('quizBarra').innerHTML = '';
+  document.getElementById('quizCorpo').innerHTML =
+    '<div class="quiz-resultado">'
+    + '<span class="g">' + g + ' g</span>'
+    + '<p>Dá ' + Math.floor(g / 5) + ' baseado(s) e sai por ' + formatar(g * PRODUTOS.maconha.precoG) + '.</p>'
+    + '<div class="acoes">'
+    + '<button class="botao" onclick="adicionarGramas(\'maconha\', ' + g + ')">Adicionar ' + g + ' g</button>'
+    + '<button class="refazer" onclick="refazerQuiz()">refazer</button>'
+    + '</div></div>';
+  tocar(760, 0.14);
+}
+
+function refazerQuiz() {
+  quizPasso = 0;
+  quizPeso = { freq: 1, vez: 1, divisao: 1 };
+  montarQuiz();
+}
+
+/* ---------- guia ---------- */
+
+function trocarAba(nome) {
+  var abas = ['pedir', 'ler', 'ficha'];
+  for (var i = 0; i < abas.length; i++) {
+    var a = document.getElementById('aba-' + abas[i]);
+    var p = document.getElementById('painel-' + abas[i]);
+    var on = abas[i] === nome;
+    a.setAttribute('aria-selected', on ? 'true' : 'false');
+    if (on) p.removeAttribute('hidden'); else p.setAttribute('hidden', '');
+  }
+  somClique();
+}
+
+/* ---------- barra de anonimato ---------- */
+
+function abrirBarra() {
+  var b = document.getElementById('barraAnon');
+  b.removeAttribute('hidden');
+  document.documentElement.style.setProperty('--alt-barra', b.offsetHeight + 'px');
+}
+
+function fecharBarra() {
+  document.getElementById('barraAnon').setAttribute('hidden', '');
+  document.documentElement.style.setProperty('--alt-barra', '0px');
+  gravar(CHAVE_BARRA, true);
+}
+
+function irFaq() {
+  var faq = document.getElementById('faq');
+  if (faq) faq.scrollIntoView({ behavior: 'smooth' });
+  var primeiro = document.querySelector('#faq details');
+  if (primeiro) primeiro.open = true;
+  fecharBarra();
 }
 
 /* ---------- perfil ---------- */
@@ -540,12 +527,16 @@ function carregarRanking() {
   fetch(url('/api/ranking'), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : []; })
     .then(function (lista) {
+      if (!Array.isArray(lista)) lista = [];
+      for (var i = 0; i < DESTAQUES.length && lista.length < 3; i++) {
+        if (!lista.some(function (x) { return x.nome === DESTAQUES[i].nome; })) lista.push(DESTAQUES[i]);
+      }
       var alvo = document.getElementById('listaRanking');
-      if (!Array.isArray(lista) || !lista.length) { alvo.innerHTML = '<p class="rank-vazio">Ninguém no ranking ainda.</p>'; return; }
+      if (!lista.length) { alvo.innerHTML = '<p class="rank-vazio">Ninguém no ranking ainda.</p>'; return; }
       var html = '';
-      for (var i = 0; i < lista.length; i++) {
-        html += '<div class="rank-item"><span class="pos">' + (i + 1) + '</span>'
-          + '<span>' + esc(lista[i].nome) + '</span><span class="g">' + lista[i].g + ' g</span></div>';
+      for (var j = 0; j < lista.length; j++) {
+        html += '<div class="rank-item"><span class="pos">' + (j + 1) + '</span>'
+          + '<span>' + esc(lista[j].nome) + '</span><span class="g">' + lista[j].g + ' g</span></div>';
       }
       alvo.innerHTML = html;
     }).catch(function () {});
@@ -604,32 +595,26 @@ function enviarAval() {
   nota(0);
   tocar(800, 0.14);
   carregarAval();
-  liberarPremio();
+  darPremio();
 }
 
-/* ---------- prêmio da avaliação ---------- */
-
-function premioAval() { return ler(CHAVE_PREMIO, ''); }
-
-function liberarPremio() {
-  var caixa = document.getElementById('caixaPremio');
-  if (!caixa) return;
-  var codigo = premioAval();
-  if (!codigo) {
-    codigo = 'AV' + Math.floor(1000 + Math.random() * 9000);
-    gravar(CHAVE_PREMIO, codigo);
-  }
-  document.getElementById('premioCod').textContent = codigo;
-  caixa.hidden = false;
-  tocar(900, 0.16);
+function darPremio() {
+  var cod = 'AVAL' + Math.floor(100 + Math.random() * 900);
+  gravar(CHAVE_PREMIO, cod);
+  document.getElementById('premioCod').textContent = cod;
+  document.getElementById('caixaPremio').removeAttribute('hidden');
 }
 
 function copiarPremio() {
-  var c = premioAval();
-  if (!c) return;
-  document.getElementById('cupom').value = c;
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).catch(function () {});
-  somClique();
+  var cod = document.getElementById('premioCod').textContent;
+  var campo = document.getElementById('cupom');
+  if (campo) { campo.value = cod; descontoCupom = INDICACAO_VALOR; render(); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(cod).then(function () {
+      document.getElementById('confMsg').textContent = '';
+    }).catch(function () {});
+  }
+  tocar(760, 0.12);
 }
 
 function pintarAval(lista) {
@@ -799,6 +784,9 @@ function confirmarPedido() {
   var indicador = codigoIndicador;
   var cepUsado = document.getElementById('cep').value;
   var totalFinal = subtotalAtual();
+  var itensTexto = cart.map(linhaItem);
+  var nomeCliente = document.getElementById('pNome').value.trim();
+  var zapCliente = document.getElementById('pZap').value.trim();
 
   codigoAtual = codigo;
   enderecoAtual = endereco;
@@ -833,7 +821,8 @@ function confirmarPedido() {
       body: JSON.stringify({
         maconha: cons.maconha, cocaina: cons.cocaina, amostra: temAmostra,
         endereco: endereco, cep: cepUsado, cupom: cupomUsado,
-        indicacao: indicador, total: totalFinal
+        indicacao: indicador, total: totalFinal,
+        nome: nomeCliente, zap: zapCliente, itens: itensTexto, pagamento: 'Pix'
       })
     }).then(function (r) {
       if (r.status === 409) {
@@ -871,6 +860,7 @@ function meuCodigo() {
   if (c) return c;
   var n = 'CB' + Math.floor(1000 + Math.random() * 9000);
   gravar(CHAVE_MEU, n);
+  document.getElementById('meuCodigo').textContent = n;
   return n;
 }
 
@@ -950,33 +940,21 @@ function alternarChat() {
 function abrirChat() {
   if (chatId) { buscarChat(); return; }
   fetch(url('/api/chat/abrir'), { method: 'POST', credentials: 'include' })
-    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (r) { return r.json(); })
     .then(function (d) {
-      if (!d || !d.id) { chatFora(); return; }
-      chatId = Number(d.id);
+      chatId = d.id;
       try { localStorage.setItem(CHAVE_CHAT, String(chatId)); } catch (e) {}
       buscarChat();
-      clearInterval(chatTimer);
       chatTimer = setInterval(buscarChat, 4000);
-    }).catch(function () { chatFora(); });
-}
-
-function chatFora() {
-  var corpo = document.getElementById('chatCorpo');
-  if (!corpo || corpo.getAttribute('data-fora') === '1') return;
-  corpo.setAttribute('data-fora', '1');
-  corpo.innerHTML = '<div class="chat-msg loja">Chat fora do ar agora. '
-    + '<a href="https://wa.me/' + MEU_WHATS + '" target="_blank" rel="noopener">Fala no WhatsApp</a> que resolve na hora.</div>';
+    }).catch(function () {});
 }
 
 function buscarChat() {
   if (!chatId) return;
   fetch(url('/api/chat/' + chatId + '?desde=' + chatUltimo), { cache: 'no-store' })
-    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (r) { return r.json(); })
     .then(function (lista) {
-      if (!Array.isArray(lista)) { chatId = 0; return; }
       var corpo = document.getElementById('chatCorpo');
-      if (!corpo) return;
       for (var i = 0; i < lista.length; i++) {
         var d = document.createElement('div');
         d.className = 'chat-msg ' + (lista[i].de === 'loja' ? 'loja' : 'cliente');
@@ -991,8 +969,7 @@ function buscarChat() {
 function enviarChat() {
   var campo = document.getElementById('chatTexto');
   var texto = campo.value.trim();
-  if (!texto) return;
-  if (!chatId) { abrirChat(); return; }
+  if (!texto || !chatId) return;
   campo.value = '';
   fetch(url('/api/chat/' + chatId), {
     method: 'POST', credentials: 'include',
@@ -1040,55 +1017,25 @@ function sincronizar() {
     }).catch(function () { remoto = false; });
 }
 
-/* ---------- proteção ---------- */
+/* ---------- trava de inspeção ---------- */
 
-(function proteger() {
-  var trava = document.getElementById('travaInspecao');
-
-  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  document.addEventListener('dragstart', function (e) { e.preventDefault(); });
-
-  function emCampo(t) {
-    return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
-  }
-
-  document.addEventListener('selectstart', function (e) {
-    if (emCampo(e.target)) return;
-    e.preventDefault();
-  });
-
-  document.addEventListener('copy', function (e) {
-    if (emCampo(e.target)) return;
-    e.preventDefault();
-  });
-
-  document.addEventListener('keydown', function (e) {
-    var k = String(e.key || '').toUpperCase();
-    if (e.key === 'F12'
-      || (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].indexOf(k) >= 0)
-      || (e.ctrlKey && k === 'U')) {
-      e.preventDefault();
-    }
-  });
-
-  if (!trava) return;
-
-  trava.style.pointerEvents = 'none';
-
+function vigiarInspecao() {
+  var alvo = document.getElementById('travaInspecao');
+  if (!alvo) return;
   setInterval(function () {
-    var aberto = (window.outerWidth - document.documentElement.clientWidth > 260)
-      || (window.outerHeight - document.documentElement.clientHeight > 260);
-    trava.hidden = !aberto;
-  }, 1200);
-})();
+    var largura = window.outerWidth - window.innerWidth;
+    var altura = window.outerHeight - window.innerHeight;
+    var aberto = largura > 160 || altura > 200;
+    if (aberto) alvo.style.setProperty('display', 'flex', 'important');
+    else alvo.style.removeProperty('display');
+  }, 900);
+}
 
 /* ---------- início ---------- */
 
 document.getElementById('btnWhats').addEventListener('click', cliqueCheckout);
 document.getElementById('btnTelegram').addEventListener('click', cliqueCheckout);
 document.getElementById('cZap').addEventListener('input', function () { mascaraZap(this); });
-
-chatId = Number(ler(CHAVE_CHAT, 0)) || 0;
 
 if (ler(CHAVE_SOM, true) === false) {
   somLigado = false;
@@ -1098,26 +1045,25 @@ if (ler(CHAVE_SOM, true) === false) {
 carregar();
 montarCards();
 montarKits();
-montarQuiz();
 montarPerfil();
 atualizarAmostra();
 calcularBaseado();
+montarQuiz();
+meuCodigo();
 render();
 carregarRanking();
 carregarDiario();
 carregarAval();
 restaurarEspera();
 sincronizar();
-
-if (!ler(CHAVE_BARRA, false)) {
-  var barra = document.getElementById('barraAnon');
-  if (barra) { barra.hidden = false; ajustarBarra(); }
-}
-window.addEventListener('resize', ajustarBarra);
-window.addEventListener('orientationchange', ajustarBarra);
+vigiarInspecao();
 
 var ref = new URLSearchParams(location.search).get('ref');
 if (ref) document.getElementById('indicacao').value = ref.toUpperCase();
+
+setTimeout(function () {
+  if (!ler(CHAVE_BARRA, false)) abrirBarra();
+}, 6000);
 
 document.addEventListener('click', function () { if (!audioCtx) iniciarAmbiente(); }, { once: true });
 document.addEventListener('visibilitychange', function () {
