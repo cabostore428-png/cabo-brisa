@@ -1,306 +1,686 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#05060C">
-<title>Painel — Cabo Brisa</title>
-<meta name="robots" content="noindex">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- v12 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Cabo Brisa — entrega em Cabo Frio</title>
+<meta name="description" content="Prensado e cocaína com entrega na porta em Cabo Frio. Primeira compra com 1 g de amostra grátis.">
+<meta name="theme-color" content="#14110d">
 <style>
-:root{--fundo:#05060C;--roxo-3:#2A2A45;--neon:#B8F04A;--texto:#DCE7F2;--suave:#93A5B8;--coral:#FF6A45;--ciano:#4BE7F0;--linha:rgba(255,106,69,.5);
---display:"Anton",Impact,sans-serif;--mono:ui-monospace,"Courier New",monospace;--corpo:"Space Grotesk",system-ui,sans-serif}
+:root{
+  --tinta:#14110d; --areia:#efe6d6; --papel:#fbf7ef; --coral:#d1502e;
+  --verde:#3d6b45; --dourado:#b5893a; --linha:rgba(20,17,13,.14);
+  --sombra:0 18px 40px rgba(20,17,13,.18);
+  --alt-barra:0px;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--fundo);color:var(--texto);font-family:var(--corpo);line-height:1.5;padding:22px 16px 70px}
-h1{font-family:var(--display);font-size:26px;text-transform:uppercase;color:var(--neon);letter-spacing:.04em;margin:0 0 18px}
-h2{font-family:var(--display);font-size:17px;text-transform:uppercase;color:var(--ciano);letter-spacing:.06em;margin:34px 0 12px}
-.bloco{max-width:820px;margin:0 auto}
-input,select,textarea,button{font-family:inherit;font-size:14px}
-input,select,textarea{background:#0B0C16;border:1px solid var(--roxo-3);border-radius:3px;color:var(--texto);padding:10px 12px;width:100%}
-input:focus,select:focus,textarea:focus{border-color:var(--neon);outline:none}
-button{background:var(--neon);color:#07090E;border:none;border-radius:3px;font-family:var(--mono);font-size:10px;
-letter-spacing:.12em;text-transform:uppercase;padding:10px 16px;cursor:pointer}
-button.sec{background:transparent;color:var(--neon);border:1px solid var(--neon)}
-.linha{display:flex;gap:8px;align-items:center}
-.linha input{flex:1}
-.cartao{border:1px solid var(--roxo-3);background:#0B0C16;padding:14px;margin-bottom:10px;font-family:var(--mono);font-size:12px}
-.cartao .cab{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-.cartao .cod{font-size:15px;color:var(--neon);letter-spacing:.12em}
-.cartao .end{color:var(--suave);font-size:11px;margin-bottom:8px}
-.cartao select{width:auto;font-family:var(--mono);font-size:11px;padding:7px 10px}
-.cartao.velho{border-color:var(--linha);background:rgba(255,106,69,.07)}
-.cartao .atraso{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--coral);margin-bottom:8px}
-.cartao .btn-cancelar{background:transparent;border:1px solid var(--coral);color:var(--coral);border-radius:3px;padding:7px 11px;font-size:10px;margin-left:8px}
-.cartao .btn-cancelar:hover{background:var(--coral);color:#07090E}
-.cartao .btn-pix{background:var(--neon);color:#05060C;border:0;padding:10px 14px;font-weight:700;border-radius:6px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;width:100%}
-.chat{border:1px solid var(--roxo-3);background:#0B0C16;padding:14px;margin-bottom:10px}
-.chat .cab{display:flex;justify-content:space-between;margin-bottom:8px;font-family:var(--mono);font-size:11px;color:var(--suave)}
-.msgs{display:grid;gap:6px;margin-bottom:10px;max-height:220px;overflow-y:auto}
-.msg{font-size:13px;padding:7px 10px;border-radius:3px;max-width:88%}
-.msg.loja{background:rgba(75,231,240,.1);border:1px solid rgba(75,231,240,.35);justify-self:start}
-.msg.cliente{background:rgba(184,240,74,.14);border:1px solid rgba(184,240,74,.4);justify-self:end}
-.aviso{font-family:var(--mono);font-size:11px;color:var(--coral);min-height:16px;margin-top:8px}
-.perigo{border:1px solid var(--coral);border-radius:4px;padding:16px;background:rgba(255,106,69,.06);margin-top:8px}
-.perigo h3{font-family:var(--display);color:var(--coral);font-size:15px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 6px}
-.perigo p{font-size:12px;color:var(--suave);margin:0 0 10px}
-.perigo .conf{font-family:var(--mono);font-size:12px;color:var(--coral);margin:10px 0 6px}
-.perigo input{font-family:var(--mono)}
-.perigo .botoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.btn-destruir{background:var(--coral);color:#07090E}
-.btn-destruir:hover{background:#ff8564}
+[hidden]{display:none !important}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--areia); color:var(--tinta);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+img{pointer-events:none; -webkit-user-drag:none}
+h1,h2,h3,h4{margin:0; line-height:1.15; letter-spacing:-.02em}
+p{margin:0 0 10px}
+a{color:inherit}
+button,input,select,textarea{font:inherit; color:inherit}
+button{cursor:pointer}
+.miudo{font-size:11px; letter-spacing:.08em; text-transform:uppercase; opacity:.6}
+.envolve{max-width:1080px; margin:0 auto; padding:0 18px}
+
+header{background:var(--tinta); color:var(--areia); padding:16px 0 14px}
+header .envolve{display:flex; align-items:center; justify-content:space-between; gap:14px}
+.marca{font-size:19px; font-weight:800; letter-spacing:.14em; text-transform:uppercase}
+.marca small{display:block; font-size:9px; font-weight:400; letter-spacing:.28em; opacity:.55}
+.topo-acoes{display:flex; gap:8px; align-items:center}
+.topo-acoes button{
+  background:transparent; border:1px solid rgba(239,230,214,.3); color:var(--areia);
+  border-radius:999px; padding:7px 13px; font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+}
+.topo-acoes button:hover{background:rgba(239,230,214,.12)}
+
+.faixa{background:var(--coral); color:#fff; padding:9px 0; font-size:12px; text-align:center; letter-spacing:.05em}
+.faixa b{text-decoration:underline}
+
+section{padding:34px 0}
+section h2{font-size:23px; margin-bottom:6px}
+section .sub{font-size:13px; opacity:.65; margin-bottom:20px}
+
+.cards{display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--papel); border:1px solid var(--linha); border-radius:16px; overflow:hidden}
+.card .foto{aspect-ratio:16/10; background:var(--tinta); overflow:hidden}
+.card .foto img{width:100%; height:100%; object-fit:cover; display:block}
+.card .corpo{padding:15px}
+.card h3{font-size:17px}
+.card .desde{font-size:12px; opacity:.6; margin:2px 0 10px}
+.card .preco{font-size:20px; font-weight:700}
+.card .preco span{font-size:12px; font-weight:400; opacity:.6}
+.controles{display:flex; gap:8px; align-items:center; margin:12px 0 4px}
+.controles input{
+  width:74px; padding:9px; border:1px solid var(--linha); border-radius:9px; background:#fff; text-align:center;
+}
+.controles .un{font-size:12px; opacity:.6}
+
+.botao{
+  display:block; width:100%; border:0; border-radius:11px; padding:13px 18px;
+  background:var(--tinta); color:var(--areia); font-weight:600; font-size:13px;
+  letter-spacing:.06em; text-transform:uppercase; text-align:center; text-decoration:none;
+}
+.botao:hover{background:#000}
+.botao.secundario{background:transparent; color:var(--tinta); border:1px solid var(--linha)}
+.botao.secundario:hover{background:rgba(20,17,13,.05)}
+.botao:disabled{opacity:.4; cursor:not-allowed}
+
+.kits{display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); margin-top:6px}
+.kit{background:var(--papel); border:1px dashed var(--dourado); border-radius:14px; padding:15px}
+.kit .nome{font-weight:700}
+.kit .valor{font-size:17px; color:var(--verde); font-weight:700; margin:4px 0 2px}
+.kit .eco{font-size:11px; opacity:.6; margin-bottom:10px}
+
+.amostra{background:#fff; border:1px solid var(--verde); border-radius:14px; padding:16px; margin-top:18px}
+.amostra h3{font-size:16px; color:var(--verde)}
+.amostra p{font-size:13px; opacity:.75}
+.amostra label{display:flex; gap:9px; align-items:flex-start; font-size:13px; margin-top:8px}
+.amostra input{margin-top:3px}
+.amostra .usada{font-size:12px; color:var(--coral); margin-top:8px}
+.amostra .liberar{background:none; border:0; padding:0; font-size:12px; text-decoration:underline; opacity:.7}
+
+.calc{background:var(--tinta); color:var(--areia); border-radius:16px; padding:20px; margin-top:18px}
+.calc h3{font-size:16px; margin-bottom:4px}
+.calc p{font-size:13px; opacity:.7}
+.calc .linha{display:flex; gap:10px; align-items:center; margin:14px 0 8px}
+.calc input{width:100px; padding:10px; border-radius:9px; border:1px solid rgba(239,230,214,.3); background:rgba(255,255,255,.08); color:var(--areia); text-align:center}
+.calc .saida{font-size:15px}
+.calc .saida b{font-size:22px}
+
+/* monta seu pedido */
+.quiz{background:var(--tinta); color:var(--areia); border-radius:16px; padding:20px; margin-top:14px}
+.quiz .conta{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--dourado); margin-bottom:10px}
+.quiz h3{font-size:16px; margin-bottom:14px}
+.quiz-barra{display:flex; gap:5px; margin-bottom:14px}
+.quiz-barra i{flex:1; height:3px; border-radius:2px; background:rgba(239,230,214,.2)}
+.quiz-barra i.on{background:var(--dourado)}
+.quiz-opcoes{display:grid; gap:8px}
+.quiz-opcoes button{
+  background:transparent; border:1px solid rgba(239,230,214,.28); color:var(--areia);
+  border-radius:11px; padding:12px 14px; text-align:left; font-size:13.5px;
+}
+.quiz-opcoes button:hover{background:rgba(239,230,214,.12); border-color:var(--areia)}
+.quiz-resultado .g{display:block; font-size:32px; font-weight:800; letter-spacing:-.02em}
+.quiz-resultado p{font-size:13px; opacity:.75}
+.quiz-resultado .acoes{display:grid; gap:8px; margin-top:14px}
+.quiz-resultado .botao{background:var(--areia); color:var(--tinta)}
+.quiz-resultado .refazer{background:none; border:0; color:var(--areia); opacity:.6; font-size:12px; text-decoration:underline; padding:4px; justify-self:center}
+
+/* prêmio da avaliação */
+.premio{margin-top:12px; background:#fff; border:1px dashed var(--dourado); border-radius:12px; padding:14px}
+.premio .cod{display:inline-block; font-size:19px; font-weight:800; letter-spacing:.16em; background:var(--areia); padding:5px 12px; border-radius:8px; margin:6px 0; user-select:text; -webkit-user-select:text}
+.premio p{font-size:12.5px; opacity:.75}
+.premio .botao{margin-top:6px; padding:10px; font-size:11px}
+
+.rank{display:grid; gap:8px}
+.rank-item{display:flex; gap:12px; align-items:center; background:var(--papel); border:1px solid var(--linha); border-radius:11px; padding:11px 14px; font-size:13px}
+.rank-item .pos{font-weight:800; opacity:.4; width:22px}
+.rank-item .g{font-weight:700; margin-left:auto}
+.rank-vazio{font-size:13px; opacity:.55}
+
+.diario-item{background:var(--papel); border-left:3px solid var(--dourado); border-radius:0 10px 10px 0; padding:11px 14px; margin-bottom:8px; font-size:13px}
+.diario-item .quando{display:block; font-size:10px; letter-spacing:.1em; text-transform:uppercase; opacity:.5; margin-bottom:3px}
+
+.aval{background:var(--papel); border:1px solid var(--linha); border-radius:13px; padding:14px; margin-bottom:10px}
+.aval .quem{font-size:12px; font-weight:700}
+.aval .selo{font-size:10px; color:var(--verde); letter-spacing:.08em; text-transform:uppercase}
+.aval p{font-size:13px; margin:6px 0 0}
+.estrelas{display:flex; gap:4px; margin:8px 0}
+.estrelas button{background:none; border:0; font-size:22px; padding:0; opacity:.25; color:var(--dourado)}
+.estrelas button.on{opacity:1}
+
+.espera{display:flex; gap:8px; align-items:center; margin-top:10px}
+.espera input{flex:1; padding:9px; border:1px solid var(--linha); border-radius:9px; background:#fff}
+.espera .ok{font-size:12px; color:var(--verde)}
+
+/* guia: como pedir, como ler, a ficha */
+.guia{background:var(--tinta); color:var(--areia); border-radius:16px; padding:18px}
+.guia-nav{display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid rgba(239,230,214,.18); padding-bottom:12px; margin-bottom:16px}
+.guia-nav button{
+  background:none; border:1px solid rgba(239,230,214,.25); color:var(--areia);
+  border-radius:999px; padding:7px 13px; font-size:11px; letter-spacing:.1em;
+  text-transform:uppercase; opacity:.6;
+}
+.guia-nav button[aria-selected="true"]{opacity:1; background:var(--areia); color:var(--tinta); border-color:var(--areia); font-weight:700}
+.guia h3{font-size:15px; text-transform:uppercase; letter-spacing:.03em}
+.guia h3 .traco{color:var(--coral); margin-right:6px}
+.guia .lead{font-size:12.5px; opacity:.6; margin:2px 0 16px}
+.guia-bloco{border-left:2px solid var(--coral); padding-left:12px; margin-bottom:14px}
+.guia-bloco .rotulo{font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--dourado); margin-bottom:3px}
+.guia-bloco p{font-size:13.5px; opacity:.88; margin:0}
+.passos{display:grid; gap:12px}
+.passo{display:flex; gap:12px; align-items:flex-start}
+.passo .num{
+  flex:0 0 30px; height:30px; display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--dourado); border-radius:7px; font-size:12px; color:var(--dourado); font-weight:700;
+}
+.passo p{font-size:13.5px; opacity:.88; margin:4px 0 0}
+.ficha div{padding:11px 0; border-bottom:1px solid rgba(239,230,214,.12)}
+.ficha div:first-child{padding-top:0}
+.ficha .rotulo{font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--dourado); margin-bottom:2px}
+.ficha p{font-size:13.5px; opacity:.88; margin:0}
+.nota-lei{border-left:2px solid var(--verde); padding-left:12px; font-size:13px; opacity:.8; margin:16px 0 0}
+
+/* perguntas frequentes */
+.faq{display:grid; gap:8px}
+.faq details{background:var(--papel); border:1px solid var(--linha); border-radius:12px; overflow:hidden}
+.faq summary{
+  list-style:none; cursor:pointer; padding:14px 42px 14px 16px; font-size:14px;
+  font-weight:600; position:relative;
+}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{
+  content:'+'; position:absolute; right:16px; top:50%; transform:translateY(-50%);
+  font-size:19px; font-weight:400; opacity:.45;
+}
+.faq details[open] summary::after{content:'–'}
+.faq details[open] summary{border-bottom:1px solid var(--linha); background:rgba(20,17,13,.03)}
+.faq .resp{padding:13px 16px; font-size:13px; opacity:.8}
+.faq .resp p:last-child{margin-bottom:0}
+.faq .resp b{opacity:1}
+
+.campo{margin-bottom:11px}
+.campo label{display:block; font-size:11px; letter-spacing:.08em; text-transform:uppercase; opacity:.6; margin-bottom:4px}
+.campo input,.campo textarea{
+  width:100%; padding:11px; border:1px solid var(--linha); border-radius:9px; background:#fff;
+}
+
+aside.carrinho{
+  position:fixed; top:0; right:0; width:min(380px,92vw); height:100dvh; background:var(--papel);
+  border-left:1px solid var(--linha); box-shadow:var(--sombra); z-index:60;
+  display:flex; flex-direction:column; transform:translateX(102%); transition:transform .25s ease;
+}
+aside.carrinho.aberta{transform:none}
+.carrinho-topo{display:flex; justify-content:space-between; align-items:center; padding:15px 18px; border-bottom:1px solid var(--linha)}
+.carrinho-topo h3{font-size:15px}
+.carrinho-topo button{background:none; border:0; font-size:19px; line-height:1}
+.carrinho-corpo{flex:1; overflow-y:auto; padding:14px 18px}
+.item{display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid var(--linha); font-size:13px}
+.item .nome{flex:1}
+.item .preco{font-weight:700}
+.item button{background:none; border:0; opacity:.5; font-size:15px}
+.vazio{font-size:13px; opacity:.55; padding:14px 0}
+.perfil{border:1px solid var(--linha); border-radius:11px; padding:12px; margin-bottom:14px; display:none}
+.perfil.mostrar{display:block}
+.perfil h4{font-size:12px; letter-spacing:.08em; text-transform:uppercase; opacity:.6; margin-bottom:8px}
+.rodape-carrinho{border-top:1px solid var(--linha); padding:14px 18px 18px; background:var(--papel)}
+.totais{font-size:13px; margin-bottom:11px}
+.totais div{display:flex; justify-content:space-between; padding:3px 0}
+.totais .grande{font-size:17px; font-weight:800; border-top:1px solid var(--linha); margin-top:5px; padding-top:7px}
+.acoes-checkout{display:grid; gap:8px}
+.acoes-checkout .botao,
+#btnComprovante{display:block; text-align:center; text-decoration:none}
+.aviso-conferir{font-size:11px; text-align:center; opacity:.55; margin:8px 0 0}
+
+.confirmacao{display:none; background:var(--verde); color:#fff; border-radius:15px; padding:20px; margin:26px 0}
+.confirmacao.mostrar{display:block}
+.confirmacao h3{font-size:18px; margin-bottom:6px}
+.confirmacao p{font-size:13px; opacity:.9}
+.confirmacao .cod{display:inline-block; font-size:22px; font-weight:800; letter-spacing:.16em; background:rgba(0,0,0,.25); padding:5px 13px; border-radius:8px; margin:8px 0; user-select:text; -webkit-user-select:text}
+.confirmacao .acoes{display:grid; gap:8px; margin-top:12px}
+.confirmacao .botao{background:#fff; color:var(--verde)}
+.confirmacao .botao.secundario{background:transparent; color:#fff; border-color:rgba(255,255,255,.5)}
+.conf-msg{font-size:12px; margin-top:8px; opacity:.85}
+
+.modal{position:fixed; inset:0; background:rgba(20,17,13,.6); display:none; align-items:center; justify-content:center; z-index:80; padding:18px}
+.modal.aberto{display:flex}
+.modal-caixa{background:var(--papel); border-radius:16px; padding:22px; width:min(380px,100%); max-height:90dvh; overflow-y:auto}
+.modal-caixa h3{font-size:18px; margin-bottom:4px}
+.modal-caixa p{font-size:13px; opacity:.65; margin-bottom:14px}
+.modal-caixa .troca{font-size:12px; text-align:center; margin-top:10px}
+.modal-caixa .troca button{background:none; border:0; text-decoration:underline; padding:0; font-size:12px}
+
+footer{background:var(--tinta); color:var(--areia); padding:34px 0; text-align:center; margin-top:34px}
+footer blockquote{margin:0 0 6px; font-size:14px; font-style:italic; opacity:.85}
+footer blockquote span{display:block; font-size:11px; font-style:normal; opacity:.5; margin-top:5px}
+footer .ig{font-size:13px; letter-spacing:.06em; text-decoration:none; border-bottom:1px solid rgba(239,230,214,.4)}
+.rodape-link{background:none; border:0; border-bottom:1px solid rgba(239,230,214,.4); color:inherit; font-size:13px; letter-spacing:.06em; padding:0}
+footer .miudo{margin-top:14px; opacity:.4}
+
+.chat-botao{position:fixed; bottom:calc(18px + var(--alt-barra)); right:18px; width:52px; height:52px; border-radius:50%; border:0; background:var(--tinta); color:var(--areia); font-size:20px; box-shadow:var(--sombra); z-index:70}
+.chat-janela{position:fixed; bottom:calc(80px + var(--alt-barra)); right:18px; width:min(320px,90vw); height:min(420px,70dvh); background:var(--papel); border:1px solid var(--linha); border-radius:15px; box-shadow:var(--sombra); z-index:70; display:none; flex-direction:column; overflow:hidden}
+.chat-janela.aberta{display:flex}
+.chat-topo{display:flex; justify-content:space-between; align-items:center; padding:11px 14px; background:var(--tinta); color:var(--areia)}
+.chat-topo h4{font-size:13px}
+.chat-topo button{background:none; border:0; color:inherit; font-size:15px}
+.chat-corpo{flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:7px}
+.chat-msg{max-width:82%; padding:8px 11px; border-radius:12px; font-size:13px}
+.chat-msg.cliente{align-self:flex-end; background:var(--tinta); color:var(--areia)}
+.chat-msg.loja{align-self:flex-start; background:#e6ddcd}
+.chat-msg a{text-decoration:underline}
+.chat-pe{display:flex; gap:6px; padding:9px; border-top:1px solid var(--linha)}
+.chat-pe input{flex:1; padding:9px; border:1px solid var(--linha); border-radius:9px; background:#fff}
+.chat-pe button{border:0; background:var(--tinta); color:var(--areia); border-radius:9px; padding:0 13px; font-size:12px}
+
+.egg{position:fixed; inset:0; background:rgba(20,17,13,.7); display:none; align-items:center; justify-content:center; z-index:90; padding:18px}
+.egg.aberto{display:flex}
+.egg-caixa{background:var(--papel); border-radius:16px; padding:24px; text-align:center; width:min(320px,100%)}
+.egg-caixa h3{font-size:17px; margin-bottom:6px}
+.egg-caixa p{font-size:13px; opacity:.7}
+.egg-caixa .cod{display:inline-block; font-size:20px; font-weight:800; letter-spacing:.16em; background:var(--areia); padding:6px 14px; border-radius:8px; margin:10px 0; user-select:text; -webkit-user-select:text}
+
+/* barra fixa de anonimato */
+.barra-anon{
+  position:fixed; left:0; right:0; bottom:0; z-index:65;
+  background:var(--tinta); color:var(--areia);
+  border-top:1px solid rgba(239,230,214,.2);
+  padding:9px 46px 9px 16px;
+  display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; justify-content:center;
+  font-size:12px; line-height:1.4; text-align:center;
+  box-shadow:0 -8px 24px rgba(20,17,13,.18);
+}
+.barra-anon b{color:#f0c98a}
+.barra-anon .saber{
+  background:none; border:0; color:var(--areia); text-decoration:underline;
+  padding:0; font-size:12px; white-space:nowrap; opacity:.85;
+}
+.barra-anon .fechar{
+  position:absolute; right:8px; top:50%; transform:translateY(-50%);
+  background:none; border:0; color:var(--areia); opacity:.55; font-size:15px; line-height:1; padding:6px;
+}
+.barra-anon .fechar:hover{opacity:1}
+
+/* camada de inspeção bloqueada */
+.trava{
+  position:fixed; inset:0; z-index:200; background:var(--tinta); color:var(--areia);
+  display:flex; flex-direction:column; gap:6px; align-items:center; justify-content:center;
+  text-align:center; padding:24px; letter-spacing:.05em;
+}
+.trava{ display:none !important; }
+.trava b{font-size:17px}
+.trava span{font-size:12px; opacity:.6}
+
+@media (max-width:600px){
+  section{padding:26px 0}
+  .marca{font-size:16px}
+  .barra-anon{font-size:11.5px; padding:8px 40px 8px 12px}
+}
 </style>
+
 </head>
+
 <body>
 
-<div class="bloco">
-  <h1>Painel</h1>
+<div class="barra-anon" id="barraAnon" hidden>
+  <span><b>Pedido anônimo:</b> sem cadastro e sem nome na porta. Seu endereço serve só para a entrega e é apagado depois.</span>
+  <button class="saber" onclick="irFaq()">entenda</button>
+  <button class="fechar" onclick="fecharBarra()" aria-label="fechar">✕</button>
+</div>
 
-  <div class="linha">
-    <input id="token" placeholder="Token de admin">
-    <button onclick="salvarToken()">Entrar</button>
-  </div>
-  <p class="aviso" id="msg"></p>
-
-  <h2>Estoque</h2>
-  <div class="linha">
-    <input id="estMaconha" type="number" min="0" step="1" placeholder="gramas de maconha">
-    <input id="estCocaina" type="number" min="0" step="0.5" placeholder="gramas de cocaína">
-    <button onclick="salvarEstoque()">Salvar</button>
-  </div>
-
-  <h2>Diário</h2>
-  <textarea id="diarioTexto" rows="2" maxlength="300" placeholder="chegou lote novo, chuva atrasou as entregas…"></textarea>
-  <button style="margin-top:8px" onclick="postarDiario()">Publicar</button>
-
-  <h2>Pedidos</h2>
-  <div id="pedidos"></div>
-
-  <h2>Conversas</h2>
-  <div id="conversas"></div>
-
-  <h2>Autodestruição</h2>
-  <div class="perigo">
-    <h3>Apagar tudo</h3>
-    <p>Apaga contas, pedidos, chat, avaliações, estoque e cupons, e tira o site do ar. Não tem volta sem backup.</p>
-    <button class="sec" onclick="baixarBackup()">Baixar backup agora</button>
-    <p class="conf">Digite APAGAR TUDO para liberar</p>
-    <input id="frase" placeholder="APAGAR TUDO" autocomplete="off">
-    <div class="botoes">
-      <button class="btn-destruir" onclick="destruir()">Autodestruir</button>
-      <button class="sec" onclick="religar()">Religar o site</button>
+<header>
+  <div class="envolve">
+    <div class="marca">Cabo Brisa<small>entrega em Cabo Frio</small></div>
+    <div class="topo-acoes">
+      <button onclick="abrirConta()" id="btnConta">Entrar</button>
+      <button onclick="alternarSom()" id="btnSom" aria-label="som">Som</button>
+      <button onclick="alternarCarrinho()" aria-label="carrinho">Carrinho (<span id="contador">0</span>)</button>
     </div>
+  </div>
+</header>
+
+<div class="faixa">
+  Primeira compra? <b>1 g de amostra grátis</b> — você paga só a entrega.
+</div>
+
+<main class="envolve">
+
+  <section id="menu">
+    <h2>O cardápio</h2>
+    <p class="sub">Preço por grama, mínimo de 5 g. Entrega grátis acima de R$ 70.</p>
+    <div class="cards" id="cards"></div>
+
+    <div class="kits" id="kits"></div>
+
+    <div class="amostra" id="amostraCaixa">
+      <h3>Amostra grátis de 1 g</h3>
+      <p>Só na primeira compra. O produto é por conta da casa, você paga apenas a entrega.</p>
+      <label><input type="checkbox" id="amostraCheck" onchange="marcarAmostra(this.checked)">
+        <span>Quero receber a amostra grátis</span></label>
+      <div id="amostraEstado"></div>
+    </div>
+
+    <div class="calc">
+      <h3>Quantos baseados dá?</h3>
+      <p>5 g por baseado, na régua da casa.</p>
+      <div class="linha">
+        <input id="calcG" type="number" min="0" step="1" value="5" oninput="calcularBaseado()">
+        <span class="un">gramas</span>
+      </div>
+      <p class="saida">Dá para <b id="calcSaida">1</b> baseado(s).</p>
+    </div>
+
+    <div class="quiz" id="quiz">
+      <div class="conta" id="quizConta">Monta seu pedido · 1 de 4</div>
+      <div class="quiz-barra" id="quizBarra"></div>
+      <div id="quizCorpo"></div>
+    </div>
+  </section>
+
+  <section id="guia">
+    <h2>Antes de pedir</h2>
+    <p class="sub">Como funciona, quanto rende e o que vem na entrega.</p>
+    <div class="guia">
+      <div class="guia-nav" role="tablist" aria-label="Guia do pedido">
+        <button role="tab" id="aba-pedir" aria-controls="painel-pedir" aria-selected="true" onclick="trocarAba('pedir')">Como pedir</button>
+        <button role="tab" id="aba-ler" aria-controls="painel-ler" aria-selected="false" onclick="trocarAba('ler')">Como ler o cardápio</button>
+        <button role="tab" id="aba-ficha" aria-controls="painel-ficha" aria-selected="false" onclick="trocarAba('ficha')">A ficha</button>
+      </div>
+
+      <div id="painel-pedir" role="tabpanel" aria-labelledby="aba-pedir">
+        <h3><span class="traco">//</span> Como pedir</h3>
+        <p class="lead">Quatro passos, sem cadastro.</p>
+        <div class="passos">
+          <div class="passo"><span class="num">1</span><p>Escolhe os gramas no cardápio e adiciona ao carrinho.</p></div>
+          <div class="passo"><span class="num">2</span><p>Preenche o CEP e o endereço. A entrega é calculada na hora.</p></div>
+          <div class="passo"><span class="num">3</span><p>Finaliza e recebe o número do pedido. O WhatsApp ou o Telegram abre com o resumo.</p></div>
+          <div class="passo"><span class="num">4</span><p>Paga no Pix e manda o comprovante. A gente chama o motoboy do 99 e te manda nome e placa.</p></div>
+        </div>
+      </div>
+
+      <div id="painel-ler" role="tabpanel" aria-labelledby="aba-ler" hidden>
+        <h3><span class="traco">//</span> Como ler o cardápio</h3>
+        <p class="lead">Não é receita de médico. É o que o lote entrega.</p>
+        <div class="guia-bloco">
+          <p class="rotulo">Dose</p>
+          <p>5 g de maconha dá 1 baseado. 0,5 g de cocaína dá de 5 a 10 carreiras.</p>
+        </div>
+        <div class="guia-bloco">
+          <p class="rotulo">Tempo</p>
+          <p>Maconha bate em 5 a 10 minutos. Cocaína bate em 5 minutos.</p>
+        </div>
+        <div class="guia-bloco">
+          <p class="rotulo">Duração</p>
+          <p>Maconha dura de 2 a 3 horas. Cocaína dura de 30 a 40 minutos.</p>
+        </div>
+        <div class="guia-bloco">
+          <p class="rotulo">Primeira vez</p>
+          <p>Uma tragada ou uma carreira já bastam. Não repita antes de 30 minutos e beba água.</p>
+        </div>
+        <p class="nota-lei">Até 40 g de maconha é o que a lei costuma tratar como uso pessoal. Não é laudo nem receita.</p>
+      </div>
+
+      <div id="painel-ficha" role="tabpanel" aria-labelledby="aba-ficha" hidden>
+        <h3><span class="traco">//</span> A ficha</h3>
+        <p class="lead">Sem enrolação.</p>
+        <div class="ficha">
+          <div><p class="rotulo">Produto</p><p>Maconha prensada e cocaína em pó.</p></div>
+          <div><p class="rotulo">Origem</p><p>Comprada de terceiros e revendida. Não é produção própria.</p></div>
+          <div><p class="rotulo">Embalagem</p><p>Fechada, sem identificação por fora. Peso conferido antes de sair.</p></div>
+          <div><p class="rotulo">Entrega</p><p>Motoboy do 99, chamado por nós depois do Pix. Você recebe nome e placa pelo WhatsApp.</p></div>
+          <div><p class="rotulo">Pagamento</p><p>Pix. O comprovante é obrigatório antes da saída do pedido.</p></div>
+          <div><p class="rotulo">Mínimo</p><p>R$ 20 em produto. Na primeira compra com a amostra grátis, você paga só a entrega.</p></div>
+          <div><p class="rotulo">Amostra</p><p>1 g grátis na primeira compra, uma vez por pessoa.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ranking">
+    <h2>Quem mais compra</h2>
+    <p class="sub">Ranking do mês. O primeiro leva uma caneca personalizada da Cabo Brisa, com a logo e a frase "melhor cliente do mês".</p>
+    <div class="rank" id="listaRanking"></div>
+  </section>
+
+  <section id="diario">
+    <h2>Diário da casa</h2>
+    <p class="sub">O que chegou, o que saiu, o que mudou de preço.</p>
+    <div id="listaDiario"></div>
+  </section>
+
+  <section id="avaliacoes">
+    <h2>Quem já pediu</h2>
+    <p class="sub">Só avalia quem tem número de pedido. Avaliação rende R$ 2 de desconto na próxima compra.</p>
+    <div id="listaAval"></div>
+
+    <div class="aval">
+      <h3 style="font-size:14px">Deixar avaliação</h3>
+      <div class="estrelas" id="estrelas">
+        <button onclick="nota(1)">★</button><button onclick="nota(2)">★</button>
+        <button onclick="nota(3)">★</button><button onclick="nota(4)">★</button>
+        <button onclick="nota(5)">★</button>
+      </div>
+      <div class="campo">
+        <label for="comentario">Comentário</label>
+        <textarea id="comentario" rows="3" maxlength="240"></textarea>
+      </div>
+      <div class="campo">
+        <label for="pedidoAval">Número do pedido</label>
+        <input id="pedidoAval" maxlength="8">
+      </div>
+      <button class="botao secundario" onclick="enviarAval()">Enviar</button>
+
+      <div class="premio" id="caixaPremio" hidden>
+        <p class="miudo" style="opacity:.6">Sua recompensa</p>
+        <span class="cod" id="premioCod">—</span>
+        <p>R$ 2 de desconto. Vale uma vez, na próxima compra. Cola no campo de cupom do carrinho.</p>
+        <button class="botao secundario" onclick="copiarPremio()">Copiar e usar</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2>Perguntas frequentes</h2>
+    <p class="sub">O que todo mundo pergunta antes do primeiro pedido.</p>
+    <div class="faq">
+
+      <details>
+        <summary>Como recebo o pacote anonimamente?</summary>
+        <div class="resp">
+          <p>Você não cria cadastro e não manda documento nenhum. O pedido sai do carrinho, vai para o WhatsApp ou Telegram com o número do pedido e o endereço que você digitou.</p>
+          <p>O motoboy chega, entrega na porta e vai embora. <b>Ninguém na portaria precisa saber o que é.</b></p>
+          <p>Se preferir, você pode digitar só o primeiro nome no perfil. Serve apenas para o entregador te chamar.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Chega em quanto tempo?</summary>
+        <div class="resp">
+          <p>Em Cabo Frio, de <b>30 a 60 minutos</b> depois do Pix confirmado, conforme a fila do dia.</p>
+          <p>Interior e Búzios têm janela maior, combinada no chat antes de sair. A entrega é feita pela própria casa, com horário de funcionamento.</p>
+          <p>Você acompanha o status pelo código do pedido.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>É seguro? Meu endereço fica registrado?</summary>
+        <div class="resp">
+          <p>É seguro. O endereço existe só no pedido em aberto, para o entregador chegar. <b>Depois da entrega ele é apagado.</b></p>
+          <p>A loja não guarda seu nome completo, seu CPF nem seu e-mail, E seu histórico do WhatsApp é apagado depois de 24h.</p>
+          <p>Se você comprar de novo daqui a um mês, digita o endereço outra vez. Não fica arquivo de quem mora onde.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Como pago? Aparece meu nome?</summary>
+        <div class="resp">
+          <p>Pix. A chave é mandada no WhatsApp depois que o pedido é conferido, e o comprovante volta pelo mesmo chat.</p>
+          <p>Se a chave for aleatória, não aparece nome nenhum para você. Se aparecer um nome, é só o da conta que recebe — nada fica ligado ao seu endereço.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Dá para confiar no peso?</summary>
+        <div class="resp">
+          <p>Prensado a R$ 5 a grama, mínimo de 5 g. A amostra de 1 g é grátis na primeira compra, você paga só a entrega.</p>
+          <p>O material sai embalado e fechado. Se o peso vier errado, resolve no chat com o mesmo número de pedido.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>A embalagem é discreta?</summary>
+        <div class="resp">
+          <p>Sim. Vai fechada, sem marca e sem cheiro escapando. Cabe na mão, dá para receber na portaria ou na recepção do prédio sem explicação.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>E se ninguém estiver em casa na hora?</summary>
+        <div class="resp">
+          <p>Avisa antes no chat. O entregador espera alguns minutos e, se não tiver ninguém, volta no mesmo dia ou combina outro horário com você.</p>
+          <p>Endereço errado ou incompleto é o motivo mais comum de atraso. Confere rua, número e bairro antes de enviar.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Vocês entregam fora de Cabo Frio?</summary>
+        <div class="resp">
+          <p>Atendemos Cabo Frio, o interior do município e Armação dos Búzios. Calcule pelo CEP no carrinho para ver a taxa.</p>
+          <p>Se o CEP não for aceito, chama no chat que a gente vê caso a caso.</p>
+        </div>
+      </details>
+
+    </div>
+  </section>
+
+  <section id="conta">
+    <h2>Indique e ganhe</h2>
+    <p class="sub">R$ 2 de desconto para quem usa seu código.</p>
+    <p class="miudo">Seu código</p>
+    <p style="font-size:20px; font-weight:800; letter-spacing:.16em; user-select:text; -webkit-user-select:text" id="meuCodigo">—</p>
+    <div class="acoes-checkout" style="max-width:280px">
+      <button class="botao secundario" onclick="copiarLink()">Copiar link</button>
+      <button class="botao secundario" onclick="compartilhar()">Compartilhar</button>
+    </div>
+    <p class="miudo" id="msgInd" style="margin-top:10px"></p>
+  </section>
+
+  <section id="confirmacao" class="confirmacao">
+    <h3>Pedido registrado</h3>
+    <p>Mande a mensagem no WhatsApp ou no Telegram. O valor é conferido por lá antes de sair.</p>
+    <span class="cod" id="codigo">—</span>
+    <div class="acoes">
+      <a class="botao" id="btnComprovante" href="#" target="_blank" rel="noopener noreferrer">Enviar comprovante</a>
+      <button class="botao secundario" onclick="copiarEntrega()">Copiar endereço</button>
+    </div>
+    <p class="conf-msg" id="confMsg"></p>
+  </section>
+
+</main>
+
+<footer>
+  <blockquote>"A maconha não irá te matar, mas o cigarro irá."<span>Elbert Hubbard</span></blockquote>
+  <a class="ig" href="https://www.instagram.com/cabobrisa.delivery/" target="_blank" rel="noopener">@cabobrisa.delivery</a>
+  <p style="margin-top:12px"><button class="rodape-link" onclick="abrirBarra()">como o pedido é anônimo</button></p>
+  <p class="miudo">maconha e cocaína · +18 · Cabo Frio · v12</p>
+</footer>
+
+<button class="chat-botao" onclick="alternarChat()" aria-label="Conversar">✉</button>
+
+<div class="chat-janela" id="chatJanela">
+  <div class="chat-topo">
+    <h4>Falar com a loja</h4>
+    <button onclick="alternarChat()" aria-label="fechar">✕</button>
+  </div>
+  <div class="chat-corpo" id="chatCorpo"></div>
+  <div class="chat-pe">
+    <input id="chatTexto" maxlength="500" placeholder="Escreva aqui" onkeydown="if(event.key==='Enter')enviarChat()">
+    <button onclick="enviarChat()">Enviar</button>
   </div>
 </div>
 
-<script>
-var API = 'https://api.cabostore.de';
-var token = localStorage.getItem('cb-admin') || '';
-var PARADO_MIN = 40;
+<aside class="carrinho" id="carrinho">
+  <div class="carrinho-topo">
+    <h3>Seu pedido</h3>
+    <button onclick="alternarCarrinho()" aria-label="fechar">✕</button>
+  </div>
 
-function esc(t) {
-  return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-function data(ts) {
-  var d = new Date(ts);
-  return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-}
-function aviso(t) { document.getElementById('msg').textContent = t; }
+  <div class="carrinho-corpo">
+    <div class="perfil" id="perfil">
+      <h4>Seus dados</h4>
+      <div class="campo"><label for="pNome">Nome</label><input id="pNome" maxlength="40" oninput="salvarPerfil()"></div>
+      <div class="campo"><label for="pZap">WhatsApp</label><input id="pZap" inputmode="tel" maxlength="16" oninput="salvarPerfil()"></div>
+    </div>
 
-if (token) document.getElementById('token').value = token;
+    <div id="itens"></div>
+    <p class="vazio" id="vazio">Carrinho vazio.</p>
 
-function salvarToken() {
-  token = document.getElementById('token').value.trim();
-  localStorage.setItem('cb-admin', token);
-  carregar();
-}
+    <div class="campo" style="margin-top:14px">
+      <label for="cep">CEP</label>
+      <input id="cep" inputmode="numeric" maxlength="9" placeholder="28900-000" oninput="atualizarLinks()">
+      <button class="botao secundario" style="margin-top:8px;padding:9px;font-size:11px" onclick="calcularFrete()">Calcular entrega</button>
+      <p class="miudo" id="freteMsg" style="margin-top:6px"></p>
+    </div>
 
-async function carregar() {
-  if (!token) { aviso('Informe o token.'); return; }
-  aviso('');
-  carregarPedidos();
-  carregarConversas();
-  try {
-    var e = await (await fetch(API + '/api/estado', { cache: 'no-store' })).json();
-    var est = e.estoque || e;
-    document.getElementById('estMaconha').value = est.maconha || 0;
-    document.getElementById('estCocaina').value = est.cocaina || 0;
-  } catch (err) {}
-}
+    <div class="campo"><label for="rua">Rua</label><input id="rua" maxlength="70" oninput="atualizarLinks()"></div>
+    <div class="campo"><label for="numero">Número</label><input id="numero" maxlength="10" oninput="atualizarLinks()"></div>
+    <div class="campo"><label for="complemento">Complemento</label><input id="complemento" maxlength="40" oninput="atualizarLinks()"></div>
+    <div class="campo"><label for="bairro">Bairro</label><input id="bairro" maxlength="40" oninput="atualizarLinks()"></div>
+    <div class="campo"><label for="referencia">Referência</label><input id="referencia" maxlength="60" oninput="atualizarLinks()"></div>
 
-async function salvarEstoque() {
-  var corpo = {
-    maconha: Number(document.getElementById('estMaconha').value) || 0,
-    cocaina: Number(document.getElementById('estCocaina').value) || 0
-  };
-  var r = await fetch(API + '/api/admin/estoque?admin=' + encodeURIComponent(token), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(corpo)
-  });
-  aviso(r.ok ? 'Estoque atualizado.' : 'Token inválido.');
-}
+    <div class="campo">
+      <label for="cupom">Cupom</label>
+      <input id="cupom" maxlength="14" placeholder="código">
+      <button class="botao secundario" style="margin-top:8px;padding:9px;font-size:11px" onclick="aplicarCupom()">Aplicar cupom</button>
+    </div>
 
-async function postarDiario() {
-  var texto = document.getElementById('diarioTexto').value.trim();
-  if (!texto) return;
-  var r = await fetch(API + '/api/admin/diario?admin=' + encodeURIComponent(token), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ texto: texto })
-  });
-  if (r.ok) { document.getElementById('diarioTexto').value = ''; aviso('Publicado.'); }
-  else aviso('Token inválido.');
-}
+    <div class="campo">
+      <label for="indicacao">Código de indicação</label>
+      <input id="indicacao" maxlength="8">
+      <button class="botao secundario" style="margin-top:8px;padding:9px;font-size:11px" onclick="aplicarIndicacao()">Aplicar código</button>
+    </div>
+  </div>
 
-async function carregarPedidos() {
-  var alvo = document.getElementById('pedidos');
-  var r = await fetch(API + '/api/admin/pedidos?admin=' + encodeURIComponent(token), { cache: 'no-store' });
-  if (!r.ok) { alvo.innerHTML = '<p class="aviso">Sem acesso.</p>'; return; }
-  var lista = await r.json();
-  if (!lista.length) { alvo.innerHTML = '<p class="aviso">Nenhum pedido.</p>'; return; }
+  <div class="rodape-carrinho">
+    <div class="totais">
+      <div><span>Subtotal</span><span id="subtotal">R$ 0,00</span></div>
+      <div><span>Entrega</span><span id="entrega">R$ 0,00</span></div>
+      <div id="linhaDesconto" style="display:none"><span>Desconto</span><span id="desconto">- R$ 0,00</span></div>
+      <div class="grande"><span>Total</span><span id="total">R$ 0,00</span></div>
+    </div>
 
-  var html = '';
-  for (var i = 0; i < lista.length; i++) {
-    var p = lista[i];
-    var min = Math.floor((Date.now() - p.criado_em) / 60000);
-    var velho = p.status === 'aguardando pix' && min >= PARADO_MIN;
-    var podePix = p.status === 'aguardando pix';
-    var zapLimpo = String(p.zap || '').replace(/\D/g, '');
+    <div class="acoes-checkout">
+      <a id="btnWhats" class="botao" href="#" target="_blank" rel="noopener noreferrer">Finalizar no WhatsApp</a>
+      <a id="btnTelegram" class="botao secundario" href="#" target="_blank" rel="noopener noreferrer">Finalizar no Telegram</a>
+    </div>
+    <p class="aviso-conferir">o valor é confirmado no WhatsApp ou no Telegram</p>
+  </div>
+</aside>
 
-    html += '<div class="cartao' + (velho ? ' velho' : '') + '"><div class="cab"><span class="cod">' + esc(p.codigo) + '</span>'
-      + '<span>R$ ' + Number(p.total).toFixed(2).replace('.', ',') + ' · ' + data(p.criado_em) + '</span></div>'
-      + (velho ? '<div class="atraso">parado há ' + min + ' min</div>' : '')
-      + '<div class="end">' + esc(p.nome || 'sem nome') + ' · '
-      + (zapLimpo.length >= 10
-        ? '<a href="https://wa.me/55' + zapLimpo + '" target="_blank" rel="noopener" style="color:var(--neon)">' + esc(p.zap) + '</a>'
-        : 'sem telefone')
-      + '</div>'
-      + '<div class="end">' + esc(p.endereco || '—') + '</div>';
+<div class="modal" id="modalConta">
+  <div class="modal-caixa">
+    <h3 id="modalTitulo">Entrar</h3>
+    <p id="modalSub">Sua conta guarda histórico e conta para o ranking.</p>
+    <div id="camposExtra" style="display:none">
+      <div class="campo"><label for="cNome">Nome</label><input id="cNome" maxlength="40" autocomplete="name"></div>
+      <div class="campo"><label for="cZap">WhatsApp com DDD</label><input id="cZap" inputmode="tel" maxlength="16" autocomplete="tel"></div>
+    </div>
+    <div class="campo"><label for="cEmail">E-mail</label><input id="cEmail" type="email" autocomplete="email"></div>
+    <div class="campo"><label for="cSenha">Senha</label><input id="cSenha" type="password" autocomplete="current-password"></div>
+    <button class="botao" id="btnEntrar" onclick="entrar()">Entrar</button>
+    <p class="troca"><button onclick="trocarModo()" id="btnTroca">Criar conta</button></p>
+    <p class="troca" id="contaMsg"></p>
+  </div>
+</div>
 
-    if (podePix) {
-      html += '<button class="btn-pix" onclick="pixConfirmado(\'' + esc(p.codigo) + '\')">✅ Pix Confirmado</button>';
-    }
+<div class="egg" id="eggCaixa">
+  <div class="egg-caixa">
+    <h3>Você achou</h3>
+    <p>Código escondido, R$ 5 de desconto. Use no campo de cupom.</p>
+    <span class="cod" id="eggCod">—</span>
+    <button class="botao" onclick="fecharEgg()">Fechar</button>
+  </div>
+</div>
 
-    html += '<select onchange="mudarStatus(this, \'' + esc(p.codigo) + '\')">';
-    var ops = ['aguardando pix', 'pix confirmado', 'motoboy chamado', 'a caminho', 'entregue', 'cancelado'];
-    for (var j = 0; j < ops.length; j++) {
-      html += '<option value="' + ops[j] + '"' + (ops[j] === p.status ? ' selected' : '') + '>' + ops[j] + '</option>';
-    }
-    html += '</select>'
-      + '<button class="btn-cancelar" onclick="cancelar(\'' + esc(p.codigo) + '\')">Cancelar</button>'
-      + '</div>';
-  }
-  alvo.innerHTML = html;
-}
+<audio id="ambiente" src="ambiente.mp3" loop preload="none"></audio>
 
-async function pixConfirmado(codigo) {
-  if (!token) { aviso('Informe o token.'); return; }
-  if (!confirm('Confirmar o Pix do pedido ' + codigo + '?')) return;
+<div class="trava" id="travaInspecao" hidden>
+  <b>Inspeção bloqueada</b>
+  <span>Feche o painel de ferramentas para voltar ao site.</span>
+</div>
 
-  var r = await fetch(API + '/api/admin/status?admin=' + encodeURIComponent(token), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ codigo: codigo, status: 'pix confirmado' })
-  });
-
-  aviso(r.ok ? 'Pix de ' + codigo + ' confirmado.' : 'Não deu.');
-  if (r.ok) carregarPedidos();
-}
-
-async function mudarStatus(sel, codigo) {
-  var r = await fetch(API + '/api/admin/status?admin=' + encodeURIComponent(token), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ codigo: codigo, status: sel.value })
-  });
-  aviso(r.ok ? 'Status de ' + codigo + ' atualizado.' : 'Não deu.');
-}
-
-async function cancelar(codigo) {
-  if (!confirm('Cancelar ' + codigo + ' e devolver o estoque?')) return;
-  var r = await fetch(API + '/api/admin/cancelar?admin=' + encodeURIComponent(token), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ codigo: codigo })
-  });
-  aviso(r.ok ? 'Pedido cancelado.' : 'Não deu.');
-  carregarPedidos();
-}
-
-function baixarBackup() {
-  if (!token) { aviso('Informe o token.'); return; }
-  window.location.href = API + '/api/admin/backup?admin=' + encodeURIComponent(token);
-}
-
-async function destruir() {
-  if (!token) { aviso('Informe o token.'); return; }
-  var frase = document.getElementById('frase').value.trim().toUpperCase();
-  if (frase !== 'APAGAR TUDO') { aviso('Escreva APAGAR TUDO exatamente assim.'); return; }
-  if (!confirm('Isso apaga tudo e tira o site do ar. Confirma?')) return;
-
-  var r = await fetch(API + '/api/admin/autodestruir?admin=' + encodeURIComponent(token), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ frase: frase })
-  });
-  aviso(r.ok ? 'Site autodestruído.' : 'Não deu.');
-  if (r.ok) { document.getElementById('frase').value = ''; carregarPedidos(); }
-}
-
-async function religar() {
-  if (!token) { aviso('Informe o token.'); return; }
-  var r = await fetch(API + '/api/admin/restaurar?admin=' + encodeURIComponent(token), { method: 'POST' });
-  aviso(r.ok ? 'Site religado.' : 'Não deu.');
-}
-
-async function carregarConversas() {
-  var alvo = document.getElementById('conversas');
-  var r = await fetch(API + '/api/chat?admin=' + encodeURIComponent(token), { cache: 'no-store' });
-  if (!r.ok) { alvo.innerHTML = '<p class="aviso">Sem acesso.</p>'; return; }
-  var lista = await r.json();
-  if (!lista.length) { alvo.innerHTML = '<p class="aviso">Nenhuma conversa.</p>'; return; }
-
-  var html = '';
-  for (var i = 0; i < lista.length; i++) {
-    var c = lista[i];
-    html += '<div class="chat"><div class="cab"><span>conversa ' + c.id + ' · ' + data(c.aberta_em) + '</span>'
-      + '<button class="sec" onclick="abrirConversa(' + c.id + ')">abrir</button></div>'
-      + '<div class="msgs" id="msgs-' + c.id + '"></div>'
-      + '<div class="linha"><input id="resp-' + c.id + '" placeholder="responder" onkeydown="if(event.key===\'Enter\')responder(' + c.id + ')">'
-      + '<button onclick="responder(' + c.id + ')">Enviar</button></div>'
-      + '<p class="aviso" style="font-size:10px">' + esc(c.ultima || '') + '</p></div>';
-  }
-  alvo.innerHTML = html;
-}
-
-async function abrirConversa(id) {
-  var alvo = document.getElementById('msgs-' + id);
-  var r = await fetch(API + '/api/chat/' + id + '?desde=0', { cache: 'no-store' });
-  var lista = await r.json();
-  var html = '';
-  for (var i = 0; i < lista.length; i++) {
-    html += '<div class="msg ' + (lista[i].de === 'loja' ? 'loja' : 'cliente') + '">' + esc(lista[i].texto) + '</div>';
-  }
-  alvo.innerHTML = html || '<span class="aviso">vazia</span>';
-  alvo.scrollTop = alvo.scrollHeight;
-}
-
-async function responder(id) {
-  var campo = document.getElementById('resp-' + id);
-  var texto = campo.value.trim();
-  if (!texto) return;
-  campo.value = '';
-  await fetch(API + '/api/chat/' + id, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ texto: texto, de: 'loja' })
-  });
-  abrirConversa(id);
-}
-
-if (token) carregar();
-setInterval(function () { if (token) carregarPedidos(); }, 20000);
-</script>
-
+<script src="script.js" defer></script>
 </body>
 </html>
