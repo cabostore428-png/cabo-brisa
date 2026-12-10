@@ -1,4 +1,4 @@
-/* ===== Cabo Brisa — script v12 ===== */
+/* ===== Cabo Brisa — script v13 ===== */
 
 var CHAVE = 'cabo-brisa-carrinho-9';
 var CHAVE_CUPOM = 'cb-cupom';
@@ -610,9 +610,7 @@ function copiarPremio() {
   var campo = document.getElementById('cupom');
   if (campo) { campo.value = cod; descontoCupom = INDICACAO_VALOR; render(); }
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(cod).then(function () {
-      document.getElementById('confMsg').textContent = '';
-    }).catch(function () {});
+    navigator.clipboard.writeText(cod).catch(function () {});
   }
   tocar(760, 0.12);
 }
@@ -860,7 +858,8 @@ function meuCodigo() {
   if (c) return c;
   var n = 'CB' + Math.floor(1000 + Math.random() * 9000);
   gravar(CHAVE_MEU, n);
-  document.getElementById('meuCodigo').textContent = n;
+  var alvo = document.getElementById('meuCodigo');
+  if (alvo) alvo.textContent = n;
   return n;
 }
 
@@ -1003,11 +1002,25 @@ function fecharEgg() { document.getElementById('eggCaixa').classList.remove('abe
 
 /* ---------- estado ---------- */
 
+function telaForaDoAr() {
+  if (document.getElementById('foraDoAr')) return;
+  var d = document.createElement('div');
+  d.id = 'foraDoAr';
+  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#14110d;color:#efe6d6;'
+    + 'display:flex;flex-direction:column;align-items:center;justify-content:center;'
+    + 'gap:10px;text-align:center;padding:24px;font-family:ui-monospace,monospace';
+  d.innerHTML = '<span style="font-size:10px;letter-spacing:.3em;opacity:.45">CABO BRISA</span>'
+    + '<b style="font-size:21px;letter-spacing:.06em">SITE FORA DO AR</b>'
+    + '<p style="font-size:13px;opacity:.55;max-width:280px;margin:0">Os dados foram apagados. Voltamos em breve.</p>';
+  document.body.appendChild(d);
+}
+
 function sincronizar() {
   fetch(url('/api/estado'), { cache: 'no-store', credentials: 'include' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (d) {
       if (!d) return;
+      if (d.noAr) { telaForaDoAr(); return; }
       remoto = true;
       if (d.estoque) { ESTOQUE.maconha = d.estoque.maconha; ESTOQUE.cocaina = d.estoque.cocaina; }
       if (d.usuario) {
@@ -1064,6 +1077,8 @@ if (ref) document.getElementById('indicacao').value = ref.toUpperCase();
 setTimeout(function () {
   if (!ler(CHAVE_BARRA, false)) abrirBarra();
 }, 6000);
+
+setInterval(sincronizar, 30000);
 
 document.addEventListener('click', function () { if (!audioCtx) iniciarAmbiente(); }, { once: true });
 document.addEventListener('visibilitychange', function () {
