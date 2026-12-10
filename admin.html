@@ -40,6 +40,14 @@ button.sec{background:transparent;color:var(--neon);border:1px solid var(--neon)
 .msg.loja{background:rgba(75,231,240,.1);border:1px solid rgba(75,231,240,.35);justify-self:start}
 .msg.cliente{background:rgba(184,240,74,.14);border:1px solid rgba(184,240,74,.4);justify-self:end}
 .aviso{font-family:var(--mono);font-size:11px;color:var(--coral);min-height:16px;margin-top:8px}
+.perigo{border:1px solid var(--coral);border-radius:4px;padding:16px;background:rgba(255,106,69,.06);margin-top:8px}
+.perigo h3{font-family:var(--display);color:var(--coral);font-size:15px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 6px}
+.perigo p{font-size:12px;color:var(--suave);margin:0 0 10px}
+.perigo .conf{font-family:var(--mono);font-size:12px;color:var(--coral);margin:10px 0 6px}
+.perigo input{font-family:var(--mono)}
+.perigo .botoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn-destruir{background:var(--coral);color:#07090E}
+.btn-destruir:hover{background:#ff8564}
 </style>
 </head>
 <body>
@@ -69,6 +77,19 @@ button.sec{background:transparent;color:var(--neon);border:1px solid var(--neon)
 
   <h2>Conversas</h2>
   <div id="conversas"></div>
+
+  <h2>Autodestruição</h2>
+  <div class="perigo">
+    <h3>Apagar tudo</h3>
+    <p>Apaga contas, pedidos, chat, avaliações, estoque e cupons, e tira o site do ar. Não tem volta sem backup.</p>
+    <button class="sec" onclick="baixarBackup()">Baixar backup agora</button>
+    <p class="conf">Digite APAGAR TUDO para liberar</p>
+    <input id="frase" placeholder="APAGAR TUDO" autocomplete="off">
+    <div class="botoes">
+      <button class="btn-destruir" onclick="destruir()">Autodestruir</button>
+      <button class="sec" onclick="religar()">Religar o site</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -144,10 +165,16 @@ async function carregarPedidos() {
     var min = Math.floor((Date.now() - p.criado_em) / 60000);
     var velho = p.status === 'aguardando pix' && min >= PARADO_MIN;
     var podePix = p.status === 'aguardando pix';
+    var zapLimpo = String(p.zap || '').replace(/\D/g, '');
 
     html += '<div class="cartao' + (velho ? ' velho' : '') + '"><div class="cab"><span class="cod">' + esc(p.codigo) + '</span>'
       + '<span>R$ ' + Number(p.total).toFixed(2).replace('.', ',') + ' · ' + data(p.criado_em) + '</span></div>'
       + (velho ? '<div class="atraso">parado há ' + min + ' min</div>' : '')
+      + '<div class="end">' + esc(p.nome || 'sem nome') + ' · '
+      + (zapLimpo.length >= 10
+        ? '<a href="https://wa.me/55' + zapLimpo + '" target="_blank" rel="noopener" style="color:var(--neon)">' + esc(p.zap) + '</a>'
+        : 'sem telefone')
+      + '</div>'
       + '<div class="end">' + esc(p.endereco || '—') + '</div>';
 
     if (podePix) {
@@ -198,6 +225,32 @@ async function cancelar(codigo) {
   });
   aviso(r.ok ? 'Pedido cancelado.' : 'Não deu.');
   carregarPedidos();
+}
+
+function baixarBackup() {
+  if (!token) { aviso('Informe o token.'); return; }
+  window.location.href = API + '/api/admin/backup?admin=' + encodeURIComponent(token);
+}
+
+async function destruir() {
+  if (!token) { aviso('Informe o token.'); return; }
+  var frase = document.getElementById('frase').value.trim().toUpperCase();
+  if (frase !== 'APAGAR TUDO') { aviso('Escreva APAGAR TUDO exatamente assim.'); return; }
+  if (!confirm('Isso apaga tudo e tira o site do ar. Confirma?')) return;
+
+  var r = await fetch(API + '/api/admin/autodestruir?admin=' + encodeURIComponent(token), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ frase: frase })
+  });
+  aviso(r.ok ? 'Site autodestruído.' : 'Não deu.');
+  if (r.ok) { document.getElementById('frase').value = ''; carregarPedidos(); }
+}
+
+async function religar() {
+  if (!token) { aviso('Informe o token.'); return; }
+  var r = await fetch(API + '/api/admin/restaurar?admin=' + encodeURIComponent(token), { method: 'POST' });
+  aviso(r.ok ? 'Site religado.' : 'Não deu.');
 }
 
 async function carregarConversas() {
