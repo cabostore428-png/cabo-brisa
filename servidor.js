@@ -1,4 +1,4 @@
-/* ===== Cabo Brisa — servidor v13 (PostgreSQL) ===== */
+/* ===== Cabo Brisa — servidor v14 (PostgreSQL) ===== */
 
 const express = require('express');
 const { Pool, types } = require('pg');
@@ -35,6 +35,9 @@ const STATUS_VALIDOS = [
   'a caminho', 'entregue', 'cancelado'
 ];
 
+const TABELAS = ['usuarios', 'pedidos', 'avaliacoes', 'conversas', 'mensagens',
+  'estoque', 'cupons', 'diario', 'lotes', 'destaques'];
+
 const ah = fn => (req, res) => fn(req, res).catch(e => {
   console.error(e);
   if (!res.headersSent) res.status(500).json({ erro: 'servidor' });
@@ -53,6 +56,19 @@ app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   }
   if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
+/* ---------- bloqueio quando o site está fora do ar ---------- */
+
+app.use(async (req, res, next) => {
+  if (!req.path.startsWith('/api')) return next();
+  if (req.path.startsWith('/api/admin')) return next();
+  if (req.path === '/api' || req.path === '/api/estado') return next();
+  try {
+    const s = (await pool.query("SELECT valor FROM sistema WHERE chave = 'fora_do_ar'")).rows[0];
+    if (s && s.valor === '1') return res.status(503).json({ erro: 'fora do ar' });
+  } catch (e) {}
   next();
 });
 
@@ -99,6 +115,7 @@ CREATE TABLE IF NOT EXISTS lotes (
   criado_em BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS destaques (
   id SERIAL PRIMARY KEY, nome TEXT NOT NULL, g INTEGER DEFAULT 0, criado_em BIGINT NOT NULL);
+CREATE TABLE IF NOT EXISTS sistema (chave TEXT PRIMARY KEY, valor TEXT);
 CREATE INDEX IF NOT EXISTS ix_pedidos_codigo ON pedidos (codigo);
 CREATE INDEX IF NOT EXISTS ix_mensagens_conversa ON mensagens (conversa_id);
 `;
@@ -214,9 +231,13 @@ app.get('/api/eu', ah(async (req, res) => {
 app.get('/api', (req, res) => res.json({ ok: true, servico: 'cabo brisa' }));
 
 app.get('/api/estado', ah(async (req, res) => {
+  const s = (await pool.query("SELECT valor FROM sistema WHERE chave = 'fora_do_ar'")).rows[0];
+  if (s && s.valor === '1') {
+    return res.json({ noAr: true, estoque: { maconha: 0, cocaina: 0 }, usuario: null });
+  }
   const e = (await pool.query('SELECT maconha, cocaina FROM estoque WHERE id = 1')).rows[0];
   const u = await usuarioDoReq(req);
-  res.json({ estoque: { maconha: e.maconha, cocaina: e.cocaina }, usuario: u ? { nome: u.nome.split(' ')[0] } : null });
+  res.json({ noAr: false, estoque: { maconha: e.maconha, cocaina: e.cocaina }, usuario: u ? { nome: u.nome.split(' ')[0] } : null });
 }));
 
 /* ---------- ranking ---------- */
@@ -505,6 +526,38 @@ app.post('/api/admin/cupom', ah(async (req, res) => {
   await pool.query(`INSERT INTO cupons (codigo, usos, limite) VALUES ($1, 0, $2)
     ON CONFLICT (codigo) DO UPDATE SET limite = EXCLUDED.limite`,
     [String(codigo).toUpperCase(), Number(limite) || 0]);
+  res.json({ ok: true });
+}));
+
+/* ---------- autodestruição ---------- */
+
+app.get('/api/admin/backup', ah(async (req, res) => {
+  if (!exigirAdmin(req, res)) return;
+  const dados = {};
+  for (const t of TABELAS) dados[t] = (await pool.query('SELECT * FROM ' + t)).rows;
+  res.setHeader('Content-Disposition', 'attachment; filename="cabo-backup.json"');
+  res.json({ quando: new Date().toISOString(), dados });
+}));
+
+app.post('/api/admin/autodestruir', ah(async (req, res) => {
+  if (!exigirAdmin(req, res)) return;
+  if ((req.body || {}).frase !== 'APAGAR TUDO') return res.status(400).json({ erro: 'frase' });
+
+  await pool.query('TRUNCATE ' + TABELAS.join(', ') + ' RESTART IDENTITY');
+  await pool.query(`INSERT INTO sistema (chave, valor) VALUES ('fora_do_ar', '1')
+    ON CONFLICT (chave) DO UPDATE SET valor = '1'`);
+  await pool.query(`INSERT INTO sistema (chave, valor) VALUES ('destruido_em', $1)
+    ON CONFLICT (chave) DO UPDATE SET valor = $1`, [String(Date.now())]);
+  await pool.query('INSERT INTO estoque (id, maconha, cocaina) VALUES (1, 0, 0) ON CONFLICT (id) DO NOTHING');
+
+  avisarTelegram('SITE AUTODESTRUÍDO — todos os dados foram apagados.');
+  res.json({ ok: true });
+}));
+
+app.post('/api/admin/restaurar', ah(async (req, res) => {
+  if (!exigirAdmin(req, res)) return;
+  await pool.query("UPDATE sistema SET valor = '0' WHERE chave = 'fora_do_ar'");
+  avisarTelegram('Site religado.');
   res.json({ ok: true });
 }));
 
