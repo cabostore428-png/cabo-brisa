@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- v14 -->
+<!-- v15 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -10,6 +10,9 @@
 <title>Cabo Brisa — entrega em Cabo Frio</title>
 <meta name="description" content="Prensado e cocaína com entrega na porta em Cabo Frio. Primeira compra com 1 g de amostra grátis.">
 <meta name="theme-color" content="#0a0b0d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="fachada.jpg" media="(min-width:601px)">
 <link rel="preload" as="image" href="fachada-vertical.jpg" media="(max-width:600px)">
 <style>
@@ -42,7 +45,8 @@ button{cursor:pointer}
 header{background:rgba(10,11,13,.92); backdrop-filter:blur(10px); border-bottom:1px solid var(--linha); padding:14px 0}
 header .envolve{display:flex; align-items:center; justify-content:space-between; gap:14px}
 .marca{font-size:17px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; color:var(--creme)}
-.marca small{display:block; font-size:8px; font-weight:400; letter-spacing:.34em; opacity:.45; margin-top:2px}
+.marca small{display:block; font-size:8px; font-weight:400; letter-spacing:.34em; opacity:.45; margin-top:2px;
+  font-family:ui-sans-serif,system-ui,sans-serif}
 .topo-acoes{display:flex; gap:7px; align-items:center}
 .topo-acoes button{
   background:transparent; border:1px solid var(--linha); color:var(--creme);
@@ -328,7 +332,8 @@ footer .miudo{margin-top:18px; color:#5e5b55}
 .hero-txt .botao{max-width:270px;margin:0 auto}
 .hero-seta{display:block;margin-top:16px;font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--fraco)}
 
-.palco{position:absolute;inset:0 0 32% 0;z-index:2;display:flex;align-items:center;justify-content:center}
+.palco{position:absolute;inset:0 0 32% 0;z-index:2;display:flex;align-items:center;justify-content:center;
+  will-change:transform}
 .palco img{max-width:70%;max-height:80%;object-fit:contain}
 .palco canvas{max-width:100%;max-height:100%;touch-action:pan-y;cursor:grab}
 .palco canvas:active{cursor:grabbing}
@@ -340,6 +345,23 @@ footer .miudo{margin-top:18px; color:#5e5b55}
 
 main.envolve{position:relative;z-index:3;background:var(--noite)}
 header{position:sticky;top:0;z-index:50}
+
+/* tipografia de cartaz */
+h1,h2,.marca,.card h3,.kit .nome,.quiz h3,.confirmacao h3,.egg-caixa h3,.aval h3{
+  font-family:"Anton",Impact,"Arial Narrow",sans-serif; font-weight:400; letter-spacing:-.015em;
+}
+section h2{letter-spacing:.004em; line-height:.94}
+.hero-txt h1{letter-spacing:-.035em}
+
+/* entrada */
+.reveal{opacity:0; transform:translateY(18px);
+  transition:opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1; transform:none}
+
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1; transform:none; transition:none}
+  .hero picture img,.palco{transition:none !important}
+}
 
 @media (max-width:600px){
   section{padding:34px 0}
@@ -636,7 +658,7 @@ header{position:sticky;top:0;z-index:50}
   <blockquote>"A maconha não irá te matar, mas o cigarro irá."<span>Elbert Hubbard</span></blockquote>
   <a class="ig" href="https://www.instagram.com/cabobrisa.delivery/" target="_blank" rel="noopener">@cabobrisa.delivery</a>
   <p style="margin-top:14px"><button class="rodape-link" onclick="abrirBarra()">como o pedido é anônimo</button></p>
-  <p class="miudo">maconha e cocaína · +18 · Cabo Frio · v14</p>
+  <p class="miudo">maconha e cocaína · +18 · Cabo Frio · v15</p>
 </footer>
 
 <button class="chat-botao" onclick="alternarChat()" aria-label="Conversar">✉</button>
