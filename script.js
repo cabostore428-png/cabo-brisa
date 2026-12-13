@@ -1,4 +1,4 @@
-/* ===== Cabo Brisa — script v14 ===== */
+/* ===== Cabo Brisa — script v15 ===== */
 
 var CHAVE = 'cabo-brisa-carrinho-9';
 var CHAVE_CUPOM = 'cb-cupom';
@@ -1037,19 +1037,27 @@ function alternarChat() {
   if (j.classList.contains('aberta')) {
     abrirChat();
     document.getElementById('chatTexto').focus();
-  } else clearInterval(chatTimer);
+  } else {
+    clearInterval(chatTimer);
+  }
   somClique();
 }
 
 function abrirChat() {
-  if (chatId) { buscarChat(); return; }
+  if (chatId) {
+    buscarChat();
+    clearInterval(chatTimer);
+    chatTimer = setInterval(buscarChat, 2500);
+    return;
+  }
   fetch(url('/api/chat/abrir'), { method: 'POST', credentials: 'include' })
     .then(function (r) { return r.json(); })
     .then(function (d) {
       chatId = d.id;
       try { localStorage.setItem(CHAVE_CHAT, String(chatId)); } catch (e) {}
       buscarChat();
-      chatTimer = setInterval(buscarChat, 4000);
+      clearInterval(chatTimer);
+      chatTimer = setInterval(buscarChat, 2500);
     }).catch(function () {});
 }
 
@@ -1111,11 +1119,11 @@ function telaForaDoAr() {
   if (document.getElementById('foraDoAr')) return;
   var d = document.createElement('div');
   d.id = 'foraDoAr';
-  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#14110d;color:#efe6d6;'
+  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0a0b0d;color:#e9e5db;'
     + 'display:flex;flex-direction:column;align-items:center;justify-content:center;'
     + 'gap:10px;text-align:center;padding:24px;font-family:ui-monospace,monospace';
   d.innerHTML = '<span style="font-size:10px;letter-spacing:.3em;opacity:.45">CABO BRISA</span>'
-    + '<b style="font-size:21px;letter-spacing:.06em">SITE FORA DO AR</b>'
+    + '<b style="font-size:21px;letter-spacing:.06em;color:#b8f04a">SITE FORA DO AR</b>'
     + '<p style="font-size:13px;opacity:.55;max-width:280px;margin:0">Os dados foram apagados. Voltamos em breve.</p>';
   document.body.appendChild(d);
 }
