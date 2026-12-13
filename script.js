@@ -1,4 +1,4 @@
-/* ===== Cabo Brisa — script v13 ===== */
+/* ===== Cabo Brisa — script v14 ===== */
 
 var CHAVE = 'cabo-brisa-carrinho-9';
 var CHAVE_CUPOM = 'cb-cupom';
@@ -111,6 +111,112 @@ function iniciarAmbiente() {
       if (v >= 0.28) clearInterval(t);
     }, 120);
   }).catch(function () {});
+}
+
+/* ---------- abertura ---------- */
+
+function montarTablete() {
+  var palco = document.getElementById('palco');
+  if (!palco) return;
+  if (!('WebGLRenderingContext' in window)) return;
+
+  var s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/three@0.140.0/build/three.min.js';
+  s.onload = iniciar3D;
+  document.head.appendChild(s);
+}
+
+function iniciar3D() {
+  var palco = document.getElementById('palco');
+  var img = palco && palco.querySelector('img');
+  if (!window.THREE || !img) return;
+  if (img.complete && img.naturalWidth) construir();
+  else img.addEventListener('load', construir, { once: true });
+
+  function construir() {
+    var w = palco.clientWidth, h = palco.clientHeight;
+    if (!w || !h) return;
+
+    var cena = new THREE.Scene();
+    var cam = new THREE.PerspectiveCamera(32, w / h, 0.1, 100);
+    cam.position.set(0, 0, 8.6);
+
+    var ren = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    ren.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    ren.setSize(w, h);
+    ren.outputEncoding = THREE.sRGBEncoding;
+    palco.appendChild(ren.domElement);
+    img.style.display = 'none';
+
+    var tex = new THREE.TextureLoader().load(img.getAttribute('src'));
+    tex.encoding = THREE.sRGBEncoding;
+
+    var escuro = new THREE.MeshStandardMaterial({ color: 0x1b1e17, roughness: 0.95 });
+    var lado = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0.15 });
+
+    var geo = new THREE.BoxGeometry(2.05, 3.25, 0.85);
+    var tablete = new THREE.Mesh(geo, [lado, lado, escuro, escuro, lado, lado]);
+    tablete.rotation.x = -0.04;
+
+    var grupo = new THREE.Group();
+    grupo.add(tablete);
+    cena.add(grupo);
+
+    cena.add(new THREE.AmbientLight(0xffffff, 0.85));
+
+    var principal = new THREE.DirectionalLight(0xfff2dc, 1.5);
+    principal.position.set(3.4, 5, 4.2);
+    cena.add(principal);
+
+    var verde = new THREE.DirectionalLight(0x9ee04a, 1.15);
+    verde.position.set(-4.2, -1.6, -3.4);
+    cena.add(verde);
+
+    var alvo = 0, atual = 0, arrastando = false, ultimoX = 0, pausa = 0;
+
+    ren.domElement.addEventListener('pointerdown', function (e) {
+      arrastando = true;
+      ultimoX = e.clientX;
+      try { ren.domElement.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+
+    ren.domElement.addEventListener('pointermove', function (e) {
+      if (!arrastando) return;
+      alvo += (e.clientX - ultimoX) * 0.012;
+      ultimoX = e.clientX;
+      pausa = Date.now() + 2500;
+    });
+
+    function soltar() { arrastando = false; }
+    ren.domElement.addEventListener('pointerup', soltar);
+    ren.domElement.addEventListener('pointercancel', soltar);
+
+    function animar() {
+      requestAnimationFrame(animar);
+      if (!arrastando && Date.now() > pausa) alvo += 0.006;
+      atual += (alvo - atual) * 0.12;
+      grupo.rotation.y = atual;
+      ren.render(cena, cam);
+    }
+    animar();
+
+    function ajustar() {
+      var nw = palco.clientWidth, nh = palco.clientHeight;
+      if (!nw || !nh) return;
+      cam.aspect = nw / nh;
+      cam.updateProjectionMatrix();
+      ren.setSize(nw, nh);
+    }
+    window.addEventListener('resize', ajustar);
+  }
+}
+
+function ligarAbertura() {
+  var toldo = document.getElementById('toldo');
+  if (!toldo) return;
+  window.addEventListener('scroll', function () {
+    toldo.classList.toggle('aberto', window.scrollY > 40);
+  }, { passive: true });
 }
 
 /* ---------- cardápio ---------- */
@@ -770,7 +876,6 @@ function cliqueCheckout(ev) {
   if (a.getAttribute('href') === '#' || !cart.length) { ev.preventDefault(); validarPedido(); return; }
   if (!validarPedido()) { ev.preventDefault(); return; }
   confirmarPedido();
-  /* sem preventDefault: a âncora navega sozinha */
 }
 
 function confirmarPedido() {
@@ -1070,6 +1175,8 @@ carregarAval();
 restaurarEspera();
 sincronizar();
 vigiarInspecao();
+montarTablete();
+ligarAbertura();
 
 var ref = new URLSearchParams(location.search).get('ref');
 if (ref) document.getElementById('indicacao').value = ref.toUpperCase();
