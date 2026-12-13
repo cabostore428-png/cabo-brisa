@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- v12 -->
+<!-- v13 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,13 +9,16 @@
 <meta http-equiv="Expires" content="0">
 <title>Cabo Brisa — entrega em Cabo Frio</title>
 <meta name="description" content="Prensado e cocaína com entrega na porta em Cabo Frio. Primeira compra com 1 g de amostra grátis.">
-<meta name="theme-color" content="#14110d">
+<meta name="theme-color" content="#08090a">
+<link rel="preload" as="image" href="fachada.jpg" media="(min-width:601px)">
+<link rel="preload" as="image" href="fachada-vertical.jpg" media="(max-width:600px)">
 <style>
 :root{
   --tinta:#14110d; --areia:#efe6d6; --papel:#fbf7ef; --coral:#d1502e;
   --verde:#3d6b45; --dourado:#b5893a; --linha:rgba(20,17,13,.14);
   --sombra:0 18px 40px rgba(20,17,13,.18);
   --alt-barra:0px;
+  --neon:#b8f04a;
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -100,7 +103,6 @@ section .sub{font-size:13px; opacity:.65; margin-bottom:20px}
 .calc .saida{font-size:15px}
 .calc .saida b{font-size:22px}
 
-/* monta seu pedido */
 .quiz{background:var(--tinta); color:var(--areia); border-radius:16px; padding:20px; margin-top:14px}
 .quiz .conta{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--dourado); margin-bottom:10px}
 .quiz h3{font-size:16px; margin-bottom:14px}
@@ -119,7 +121,6 @@ section .sub{font-size:13px; opacity:.65; margin-bottom:20px}
 .quiz-resultado .botao{background:var(--areia); color:var(--tinta)}
 .quiz-resultado .refazer{background:none; border:0; color:var(--areia); opacity:.6; font-size:12px; text-decoration:underline; padding:4px; justify-self:center}
 
-/* prêmio da avaliação */
 .premio{margin-top:12px; background:#fff; border:1px dashed var(--dourado); border-radius:12px; padding:14px}
 .premio .cod{display:inline-block; font-size:19px; font-weight:800; letter-spacing:.16em; background:var(--areia); padding:5px 12px; border-radius:8px; margin:6px 0; user-select:text; -webkit-user-select:text}
 .premio p{font-size:12.5px; opacity:.75}
@@ -146,7 +147,6 @@ section .sub{font-size:13px; opacity:.65; margin-bottom:20px}
 .espera input{flex:1; padding:9px; border:1px solid var(--linha); border-radius:9px; background:#fff}
 .espera .ok{font-size:12px; color:var(--verde)}
 
-/* guia: como pedir, como ler, a ficha */
 .guia{background:var(--tinta); color:var(--areia); border-radius:16px; padding:18px}
 .guia-nav{display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid rgba(239,230,214,.18); padding-bottom:12px; margin-bottom:16px}
 .guia-nav button{
@@ -174,7 +174,6 @@ section .sub{font-size:13px; opacity:.65; margin-bottom:20px}
 .ficha p{font-size:13.5px; opacity:.88; margin:0}
 .nota-lei{border-left:2px solid var(--verde); padding-left:12px; font-size:13px; opacity:.8; margin:16px 0 0}
 
-/* perguntas frequentes */
 .faq{display:grid; gap:8px}
 .faq details{background:var(--papel); border:1px solid var(--linha); border-radius:12px; overflow:hidden}
 .faq summary{
@@ -272,7 +271,6 @@ footer .miudo{margin-top:14px; opacity:.4}
 .egg-caixa p{font-size:13px; opacity:.7}
 .egg-caixa .cod{display:inline-block; font-size:20px; font-weight:800; letter-spacing:.16em; background:var(--areia); padding:6px 14px; border-radius:8px; margin:10px 0; user-select:text; -webkit-user-select:text}
 
-/* barra fixa de anonimato */
 .barra-anon{
   position:fixed; left:0; right:0; bottom:0; z-index:65;
   background:var(--tinta); color:var(--areia);
@@ -293,7 +291,6 @@ footer .miudo{margin-top:14px; opacity:.4}
 }
 .barra-anon .fechar:hover{opacity:1}
 
-/* camada de inspeção bloqueada */
 .trava{
   position:fixed; inset:0; z-index:200; background:var(--tinta); color:var(--areia);
   display:flex; flex-direction:column; gap:6px; align-items:center; justify-content:center;
@@ -303,10 +300,39 @@ footer .miudo{margin-top:14px; opacity:.4}
 .trava b{font-size:17px}
 .trava span{font-size:12px; opacity:.6}
 
+/* abertura */
+.hero{position:sticky;top:0;height:100dvh;overflow:hidden;z-index:1;background:#08090a}
+.hero picture,.hero picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.hero::after{content:'';position:absolute;inset:0;z-index:1;
+  background:linear-gradient(to bottom,rgba(8,9,10,.6),rgba(8,9,10,.1) 38%,rgba(8,9,10,.94))}
+.hero-txt{position:absolute;left:0;right:0;bottom:0;z-index:3;text-align:center;padding:0 20px 30px;color:#f2ede4}
+.hero-txt .eyebrow{font-size:10px;letter-spacing:.32em;text-transform:uppercase;opacity:.6;margin-bottom:10px}
+.hero-txt h1{font-size:clamp(32px,8.6vw,58px);font-weight:800;letter-spacing:-.03em;line-height:.96;
+  text-shadow:0 0 30px rgba(184,240,74,.3)}
+.hero-txt p{font-size:13px;opacity:.78;margin:12px auto 18px;max-width:300px}
+.hero-txt .botao{max-width:280px;margin:0 auto;background:var(--neon);color:#0a0d08}
+.hero-txt .botao:hover{background:#c9ff62}
+.hero-seta{display:block;margin-top:14px;font-size:10px;letter-spacing:.22em;text-transform:uppercase;opacity:.45}
+
+.palco{position:absolute;inset:0 0 34% 0;z-index:2;display:flex;align-items:center;justify-content:center}
+.palco img{max-width:70%;max-height:80%;object-fit:contain}
+.palco canvas{max-width:100%;max-height:100%;touch-action:pan-y;cursor:grab}
+.palco canvas:active{cursor:grabbing}
+
+.toldo{position:relative;z-index:4;height:58px;transition:height .55s cubic-bezier(.2,.7,.2,1);
+  background:repeating-linear-gradient(180deg,#24272b 0 5px,#171a1d 5px 10px);
+  box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.toldo.aberto{height:22px}
+
+main.envolve{position:relative;z-index:3;background:var(--areia)}
+header{position:sticky;top:0;z-index:50}
+
 @media (max-width:600px){
   section{padding:26px 0}
   .marca{font-size:16px}
   .barra-anon{font-size:11.5px; padding:8px 40px 8px 12px}
+  .palco{inset:0 0 40% 0}
+  .hero-txt h1{font-size:clamp(28px,9vw,40px)}
 }
 </style>
 
@@ -334,6 +360,27 @@ footer .miudo{margin-top:14px; opacity:.4}
 <div class="faixa">
   Primeira compra? <b>1 g de amostra grátis</b> — você paga só a entrega.
 </div>
+
+<section class="hero" id="hero">
+  <picture>
+    <source media="(max-width:600px)" srcset="fachada-vertical.jpg">
+    <img src="fachada.jpg" alt="Fachada da Cabo Brisa à noite">
+  </picture>
+
+  <div class="palco" id="palco">
+    <img src="prensado.jpg" alt="Tablete de prensado">
+  </div>
+
+  <div class="hero-txt">
+    <p class="eyebrow">Cabo Frio · entrega na porta</p>
+    <h1>Prensado e pó,<br>na sua porta</h1>
+    <p>De 30 a 60 minutos. Sem cadastro. Primeira compra com 1 g grátis.</p>
+    <a class="botao" href="#menu">Entrar na loja</a>
+    <span class="hero-seta">role para entrar</span>
+  </div>
+</section>
+
+<div class="toldo" id="toldo"></div>
 
 <main class="envolve">
 
@@ -574,7 +621,7 @@ footer .miudo{margin-top:14px; opacity:.4}
   <blockquote>"A maconha não irá te matar, mas o cigarro irá."<span>Elbert Hubbard</span></blockquote>
   <a class="ig" href="https://www.instagram.com/cabobrisa.delivery/" target="_blank" rel="noopener">@cabobrisa.delivery</a>
   <p style="margin-top:12px"><button class="rodape-link" onclick="abrirBarra()">como o pedido é anônimo</button></p>
-  <p class="miudo">maconha e cocaína · +18 · Cabo Frio · v12</p>
+  <p class="miudo">maconha e cocaína · +18 · Cabo Frio · v13</p>
 </footer>
 
 <button class="chat-botao" onclick="alternarChat()" aria-label="Conversar">✉</button>
