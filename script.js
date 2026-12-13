@@ -1,4 +1,4 @@
-/* ===== Cabo Brisa — script v15 ===== */
+/* ===== Cabo Brisa — script v16 ===== */
 
 var CHAVE = 'cabo-brisa-carrinho-9';
 var CHAVE_CUPOM = 'cb-cupom';
@@ -217,6 +217,49 @@ function ligarAbertura() {
   window.addEventListener('scroll', function () {
     toldo.classList.toggle('aberto', window.scrollY > 40);
   }, { passive: true });
+}
+
+/* ---------- movimento ---------- */
+
+function animarEntrada() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var alvos = document.querySelectorAll('main section > *');
+  var obs = new IntersectionObserver(function (entradas) {
+    for (var i = 0; i < entradas.length; i++) {
+      if (entradas[i].isIntersecting) {
+        entradas[i].target.classList.add('in');
+        obs.unobserve(entradas[i].target);
+      }
+    }
+  }, { rootMargin: '0px 0px -12% 0px', threshold: 0.05 });
+
+  for (var j = 0; j < alvos.length; j++) {
+    alvos[j].classList.add('reveal');
+    alvos[j].style.transitionDelay = Math.min(j, 6) * 40 + 'ms';
+    obs.observe(alvos[j]);
+  }
+}
+
+function parallaxAbertura() {
+  var foto = document.querySelector('.hero picture img');
+  var palco = document.getElementById('palco');
+  if (!foto) return;
+
+  window.addEventListener('scroll', function () {
+    var y = window.scrollY;
+    if (y > window.innerHeight) return;
+    foto.style.transform = 'translate3d(0,' + (y * 0.16) + 'px,0) scale(1.08)';
+    if (palco) palco.style.transform = 'translate3d(0,' + (y * 0.06) + 'px,0)';
+  }, { passive: true });
+
+  var hero = document.getElementById('hero');
+  if (!hero) return;
+  hero.addEventListener('pointermove', function (e) {
+    var x = (e.clientX / window.innerWidth - 0.5) * 14;
+    var yy = (e.clientY / window.innerHeight - 0.5) * 10;
+    if (palco) palco.style.transform = 'translate3d(' + x + 'px,' + yy + 'px,0)';
+  });
 }
 
 /* ---------- cardápio ---------- */
@@ -1185,6 +1228,8 @@ sincronizar();
 vigiarInspecao();
 montarTablete();
 ligarAbertura();
+animarEntrada();
+parallaxAbertura();
 
 var ref = new URLSearchParams(location.search).get('ref');
 if (ref) document.getElementById('indicacao').value = ref.toUpperCase();
