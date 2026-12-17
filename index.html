@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- v15 -->
+<!-- v16 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>Cabo Brisa — entrega em Cabo Frio</title>
-<meta name="description" content="Prensado e cocaína com entrega na porta em Cabo Frio. Primeira compra com 1 g de amostra grátis.">
+<meta name="description" content="Prensado e MDMA com entrega na porta em Cabo Frio. Primeira compra com 1 g de amostra grátis.">
 <meta name="theme-color" content="#0a0b0d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -346,8 +346,25 @@ footer .miudo{margin-top:18px; color:#5e5b55}
 main.envolve{position:relative;z-index:3;background:var(--noite)}
 header{position:sticky;top:0;z-index:50}
 
+/* doação */
+.doacao{display:grid; gap:18px; grid-template-columns:minmax(0,220px) minmax(0,1fr);
+  background:var(--custo); border:1px solid rgba(216,180,95,.4); border-radius:4px; padding:18px}
+.doacao-foto{border-radius:3px; overflow:hidden; background:#000; aspect-ratio:1/1}
+.doacao-foto img{width:100%; height:100%; object-fit:cover; display:block}
+.doacao-corpo h3{font-size:18px; text-transform:uppercase; color:var(--dourado); margin-bottom:8px}
+.doacao-corpo p{font-size:13px; color:#c8c4ba}
+.pix-caixa{display:flex; gap:6px; align-items:stretch; margin:8px 0}
+.pix-caixa span{flex:1; padding:11px; border:1px dashed rgba(216,180,95,.5); border-radius:3px;
+  font-family:ui-monospace,monospace; font-size:11.5px; color:var(--dourado);
+  word-break:break-all; user-select:text; -webkit-user-select:text; display:flex; align-items:center}
+.pix-caixa button{border:0; background:var(--dourado); color:#0a0d06; border-radius:3px; padding:0 14px;
+  font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase}
+.doacao-min{font-size:11px; color:var(--fraco); text-transform:uppercase; letter-spacing:.12em}
+.doacao-fotos{display:grid; gap:10px; grid-template-columns:1fr 1fr; margin-top:10px}
+.doacao-fotos img{width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:3px; border:1px solid var(--linha)}
+
 /* tipografia de cartaz */
-h1,h2,.marca,.card h3,.kit .nome,.quiz h3,.confirmacao h3,.egg-caixa h3,.aval h3{
+h1,h2,.marca,.card h3,.kit .nome,.quiz h3,.confirmacao h3,.egg-caixa h3,.aval h3,.doacao-corpo h3{
   font-family:"Anton",Impact,"Arial Narrow",sans-serif; font-weight:400; letter-spacing:-.015em;
 }
 section h2{letter-spacing:.004em; line-height:.94}
@@ -370,6 +387,8 @@ section h2{letter-spacing:.004em; line-height:.94}
   .palco{inset:0 0 38% 0}
   .card .preco{font-size:24px}
   .hero-txt h1{font-size:clamp(28px,9.4vw,42px)}
+  .doacao{grid-template-columns:1fr}
+  .doacao-foto{aspect-ratio:16/10}
 }
 </style>
 
@@ -410,7 +429,7 @@ section h2{letter-spacing:.004em; line-height:.94}
 
   <div class="hero-txt">
     <p class="eyebrow">Cabo Frio · entrega na porta</p>
-    <h1>Prensado e pó,<br>na sua porta</h1>
+    <h1>Prensado e MDMA,<br>na sua porta</h1>
     <p>De 30 a 60 minutos. Sem cadastro. Primeira compra com 1 g grátis.</p>
     <a class="botao" href="#menu">Entrar na loja</a>
     <span class="hero-seta">role para entrar</span>
@@ -479,19 +498,19 @@ section h2{letter-spacing:.004em; line-height:.94}
         <p class="lead">Não é receita de médico. É o que o lote entrega.</p>
         <div class="guia-bloco">
           <p class="rotulo">Dose</p>
-          <p>5 g de maconha dá 1 baseado. 0,5 g de cocaína dá de 5 a 10 carreiras.</p>
+          <p>5 g de maconha dá 1 baseado. Uma bala de MDMA já é uma dose inteira.</p>
         </div>
         <div class="guia-bloco">
           <p class="rotulo">Tempo</p>
-          <p>Maconha bate em 5 a 10 minutos. Cocaína bate em 5 minutos.</p>
+          <p>Maconha bate em 5 a 10 minutos. MDMA bate em 30 a 60 minutos.</p>
         </div>
         <div class="guia-bloco">
           <p class="rotulo">Duração</p>
-          <p>Maconha dura de 2 a 3 horas. Cocaína dura de 30 a 40 minutos.</p>
+          <p>Maconha dura de 2 a 3 horas. MDMA dura de 4 a 6 horas.</p>
         </div>
         <div class="guia-bloco">
           <p class="rotulo">Primeira vez</p>
-          <p>Uma tragada ou uma carreira já bastam. Não repita antes de 30 minutos e beba água.</p>
+          <p>Uma tragada ou meia bala já bastam. Não repita antes de 30 minutos e beba água.</p>
         </div>
         <p class="nota-lei">Até 40 g de maconha é o que a lei costuma tratar como uso pessoal. Não é laudo nem receita.</p>
       </div>
@@ -500,7 +519,7 @@ section h2{letter-spacing:.004em; line-height:.94}
         <h3><span class="traco">//</span> A ficha</h3>
         <p class="lead">Sem enrolação.</p>
         <div class="ficha">
-          <div><p class="rotulo">Produto</p><p>Maconha prensada e cocaína em pó.</p></div>
+          <div><p class="rotulo">Produto</p><p>Maconha prensada e MDMA em bala.</p></div>
           <div><p class="rotulo">Origem</p><p>Comprada de terceiros e revendida. Não é produção própria.</p></div>
           <div><p class="rotulo">Embalagem</p><p>Fechada, sem identificação por fora. Peso conferido antes de sair.</p></div>
           <div><p class="rotulo">Entrega</p><p>Motoboy do 99, chamado por nós depois do Pix. Você recebe nome e placa pelo WhatsApp.</p></div>
@@ -552,6 +571,30 @@ section h2{letter-spacing:.004em; line-height:.94}
         <p>R$ 2 de desconto. Vale uma vez, na próxima compra. Cola no campo de cupom do carrinho.</p>
         <button class="botao secundario" onclick="copiarPremio()">Copiar e usar</button>
       </div>
+    </div>
+  </section>
+
+  <section id="doacao">
+    <h2>Doação de cesta</h2>
+    <p class="sub">Parte do que entra vira cesta básica. O Pix abaixo é voluntário e vai inteiro para isso.</p>
+
+    <div class="doacao">
+      <div class="doacao-foto"><img src="robin.jpg" alt="Robin Hood"></div>
+      <div class="doacao-corpo">
+        <h3>Tirar de quem tem e dar a quem precisa</h3>
+        <p>Uma cesta com arroz, feijão, óleo, leite e farinha sai por cerca de R$ 90. Toda doação entra no diário da casa e a entrega é fotografada.</p>
+        <p class="miudo">Pix para doação</p>
+        <div class="pix-caixa">
+          <span id="pixChave">COLE-AQUI-SUA-CHAVE-PIX</span>
+          <button onclick="copiarPix()">Copiar</button>
+        </div>
+        <p class="doacao-min">Qualquer valor. Não é pedido, é doação.</p>
+      </div>
+    </div>
+
+    <div class="doacao-fotos">
+      <img src="cesta1.jpg" alt="Cesta básica montada">
+      <img src="cesta2.jpg" alt="Cestas separadas para entrega">
     </div>
   </section>
 
@@ -658,7 +701,7 @@ section h2{letter-spacing:.004em; line-height:.94}
   <blockquote>"A maconha não irá te matar, mas o cigarro irá."<span>Elbert Hubbard</span></blockquote>
   <a class="ig" href="https://www.instagram.com/cabobrisa.delivery/" target="_blank" rel="noopener">@cabobrisa.delivery</a>
   <p style="margin-top:14px"><button class="rodape-link" onclick="abrirBarra()">como o pedido é anônimo</button></p>
-  <p class="miudo">maconha e cocaína · +18 · Cabo Frio · v15</p>
+  <p class="miudo">maconha e MDMA · +18 · Cabo Frio · v16</p>
 </footer>
 
 <button class="chat-botao" onclick="alternarChat()" aria-label="Conversar">✉</button>
