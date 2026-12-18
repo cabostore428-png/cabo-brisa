@@ -1,4 +1,4 @@
-/* ===== Cabo Brisa — script v16 ===== */
+/* ===== Cabo Brisa — script v17 ===== */
 
 var CHAVE = 'cabo-brisa-carrinho-9';
 var CHAVE_CUPOM = 'cb-cupom';
@@ -24,8 +24,8 @@ var NL = String.fromCharCode(10);
 var API = /(^|\.)cabostore\.de$/.test(location.hostname) ? 'https://api.cabostore.de' : '';
 
 var PRODUTOS = {
-  maconha: { nome: 'Prensado', desde: 'lote prensado, 5 g no mínimo', precoG: 5, min: 5, passo: 5, foto: 'lote1.jpg' },
-  cocaina: { nome: 'Cocaína', desde: 'pó, 1 g no mínimo', precoG: 10, min: 1, passo: 1, foto: 'po1.jpg' }
+  maconha: { nome: 'Prensado', desde: 'lote prensado, 5 g no mínimo', precoG: 5, min: 5, passo: 5, foto: 'lote1.jpg', unidade: 'g' },
+  mdma: { nome: 'MDMA', desde: 'bala, 1 unidade no mínimo', precoG: 50, min: 1, passo: 1, foto: 'mdma.jpg', unidade: 'un' }
 };
 
 var KITS = {
@@ -39,7 +39,7 @@ var DESTAQUES = [
   { nome: 'Dudu', g: 70 }
 ];
 
-var ESTOQUE = { maconha: 0, cocaina: 0 };
+var ESTOQUE = { maconha: 0, mdma: 0 };
 
 var cart = [];
 var frete = null;
@@ -269,15 +269,16 @@ function montarCards() {
   var html = '';
   for (var id in PRODUTOS) {
     var p = PRODUTOS[id];
+    var un = p.unidade || 'g';
     html += '<div class="card">'
       + '<div class="foto"><img src="' + p.foto + '" alt="' + esc(p.nome) + '" loading="lazy"></div>'
       + '<div class="corpo">'
       + '<h3>' + esc(p.nome) + '</h3>'
       + '<p class="desde">' + esc(p.desde) + '</p>'
-      + '<p class="preco">' + formatar(p.precoG) + ' <span>/ g</span></p>'
+      + '<p class="preco">' + formatar(p.precoG) + ' <span>/ ' + un + '</span></p>'
       + '<div class="controles">'
       + '<input id="q-' + id + '" type="number" min="' + p.min + '" step="' + p.passo + '" value="' + p.min + '">'
-      + '<span class="un">g</span>'
+      + '<span class="un">' + un + '</span>'
       + '</div>'
       + '<button class="botao" onclick="adicionar(\'' + id + '\')">Adicionar</button>'
       + '<div id="espera-' + id + '" style="margin-top:9px"></div>'
@@ -379,9 +380,9 @@ function consumo() {
   var m = 0, c = 0;
   for (var i = 0; i < cart.length; i++) {
     if (cart[i].id === 'maconha') m += cart[i].g;
-    if (cart[i].id === 'cocaina') c += cart[i].g;
+    if (cart[i].id === 'mdma') c += cart[i].g;
   }
-  return { maconha: m, cocaina: c };
+  return { maconha: m, mdma: c };
 }
 
 function limpar() {
@@ -402,7 +403,10 @@ function render() {
     var it = cart[i], nome, preco;
     if (it.brinde) { nome = it.g + ' g de ' + PRODUTOS[it.id].nome + ' (amostra)'; preco = 'grátis'; }
     else if (it.kit && KITS[it.kit]) { nome = KITS[it.kit].nome; preco = formatar(KITS[it.kit].preco); }
-    else { nome = it.g + ' g de ' + PRODUTOS[it.id].nome; preco = formatar(it.g * PRODUTOS[it.id].precoG); }
+    else {
+      nome = it.g + ' ' + (PRODUTOS[it.id].unidade || 'g') + ' de ' + PRODUTOS[it.id].nome;
+      preco = formatar(it.g * PRODUTOS[it.id].precoG);
+    }
 
     html += '<div class="item"><span class="nome">' + esc(nome) + '</span>'
       + '<span class="preco">' + preco + '</span>'
@@ -646,6 +650,18 @@ function irFaq() {
   fecharBarra();
 }
 
+/* ---------- doação ---------- */
+
+function copiarPix() {
+  var el = document.getElementById('pixChave');
+  if (!el) return;
+  var chave = el.textContent.trim();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(chave).catch(function () {});
+  }
+  tocar(760, 0.12);
+}
+
 /* ---------- perfil ---------- */
 
 function montarPerfil() {
@@ -844,7 +860,8 @@ function enderecoTexto() {
 function linhaItem(it) {
   if (it.brinde) return '• ' + numero(it.g) + ' g de ' + PRODUTOS[it.id].nome + ' — AMOSTRA GRÁTIS (primeira compra)';
   if (it.kit && KITS[it.kit]) return '• ' + KITS[it.kit].nome + ' — ' + formatar(KITS[it.kit].preco);
-  return '• ' + numero(it.g) + ' g de ' + PRODUTOS[it.id].nome + ' — ' + formatar(it.g * PRODUTOS[it.id].precoG);
+  return '• ' + numero(it.g) + ' ' + (PRODUTOS[it.id].unidade || 'g') + ' de ' + PRODUTOS[it.id].nome
+    + ' — ' + formatar(it.g * PRODUTOS[it.id].precoG);
 }
 
 function textoPedido(codigo) {
@@ -965,7 +982,7 @@ function confirmarPedido() {
       method: 'POST', credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        maconha: cons.maconha, cocaina: cons.cocaina, amostra: temAmostra,
+        maconha: cons.maconha, cocaina: cons.mdma, amostra: temAmostra,
         endereco: endereco, cep: cepUsado, cupom: cupomUsado,
         indicacao: indicador, total: totalFinal,
         nome: nomeCliente, zap: zapCliente, itens: itensTexto, pagamento: 'Pix'
@@ -974,7 +991,7 @@ function confirmarPedido() {
       if (r.status === 409) {
         return r.json().then(function (d) {
           ESTOQUE.maconha = Number(d.maconha) || 0;
-          ESTOQUE.cocaina = Number(d.cocaina) || 0;
+          ESTOQUE.mdma = Number(d.cocaina) || 0;
           render();
           alert('Alguém pediu antes e o estoque mudou. Confere o carrinho.');
         });
@@ -1178,7 +1195,10 @@ function sincronizar() {
       if (!d) return;
       if (d.noAr) { telaForaDoAr(); return; }
       remoto = true;
-      if (d.estoque) { ESTOQUE.maconha = d.estoque.maconha; ESTOQUE.cocaina = d.estoque.cocaina; }
+      if (d.estoque) {
+        ESTOQUE.maconha = d.estoque.maconha;
+        ESTOQUE.mdma = d.estoque.cocaina;
+      }
       if (d.usuario) {
         conta = d.usuario;
         document.getElementById('btnConta').textContent = conta.nome.split(' ')[0];
