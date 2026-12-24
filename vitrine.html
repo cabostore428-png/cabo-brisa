@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#0a0b0d" />
 <title>Vitrine 3D — Cabo Brisa</title>
-<!-- vitrine.html v2 -->
+<!-- vitrine.html v3 -->
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
@@ -15,7 +15,6 @@
   --creme:#e9e5db; --fraco:#9b978d; --linha:rgba(233,229,219,.1);
   --neon:#b8f04a; --coral:#ff6a45; --dourado:#d8b45f;
   --sombra:0 24px 60px rgba(0,0,0,.55);
-  --alt-barra:0px;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:var(--noite);color:var(--creme);
@@ -24,8 +23,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--noite);color:v
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
-.display{font-family:"Anton",Impact,"Arial Narrow",sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:-.01em}
-.miudo{font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--fraco)}
 
 /* topo */
 .topo{position:fixed;top:0;left:0;right:0;z-index:20;pointer-events:none}
@@ -36,12 +33,17 @@ canvas:active{cursor:grabbing}
 .marca i{width:7px;height:7px;background:var(--neon);box-shadow:0 0 12px var(--neon);align-self:center}
 .marca small{font-family:ui-sans-serif,system-ui,sans-serif;font-size:8px;font-weight:400;
   letter-spacing:.34em;opacity:.5;text-transform:uppercase}
-.voltar{pointer-events:auto;display:flex;align-items:center;gap:7px;border:1px solid var(--linha);
+.topo-acoes{pointer-events:auto;display:flex;align-items:center;gap:8px}
+.btn-topo{display:flex;align-items:center;gap:7px;border:1px solid var(--linha);
   background:rgba(10,11,13,.9);border-radius:999px;padding:8px 13px;font-size:10px;
-  letter-spacing:.12em;text-transform:uppercase;text-decoration:none;color:var(--creme)}
-.voltar:hover{border-color:var(--neon);color:var(--neon)}
-.voltar svg{width:13px;height:13px}
-/* toldo */
+  letter-spacing:.12em;text-transform:uppercase;text-decoration:none;color:var(--creme);cursor:pointer}
+.btn-topo:hover{border-color:var(--neon);color:var(--neon)}
+.btn-topo svg{width:13px;height:13px}
+.btn-carrinho{position:relative}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;
+  padding:0 5px;border-radius:999px;background:var(--neon);color:#0a0d06;
+  font-size:9.5px;font-weight:800;line-height:1}
+.badge:empty,.badge[data-n="0"]{display:none}
 .toldo{height:14px;background:repeating-linear-gradient(180deg,#1b1e22 0 5px,#101215 5px 10px);
   border-bottom:1px solid var(--linha);box-shadow:0 10px 26px rgba(0,0,0,.6)}
 
@@ -60,7 +62,7 @@ canvas:active{cursor:grabbing}
   color:var(--noite);background:var(--neon);border-radius:2px;pointer-events:none;
   box-shadow:0 0 22px rgba(184,240,74,.4)}
 
-/* painel */
+/* painel produto */
 #painel{position:fixed;z-index:35;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));
   background:var(--custo);border:1px solid var(--linha);border-left:3px solid var(--neon);
   border-radius:3px;padding:16px;box-shadow:var(--sombra);
@@ -79,10 +81,10 @@ canvas:active{cursor:grabbing}
   margin-top:9px;text-transform:uppercase;letter-spacing:.01em}
 #painel .sub{font-size:9.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
   color:var(--fraco);margin-top:4px}
-#fechar{flex:none;border:1px solid var(--linha);background:transparent;color:var(--fraco);
+.btn-x{flex:none;border:1px solid var(--linha);background:transparent;color:var(--fraco);
   cursor:pointer;padding:6px;border-radius:2px;line-height:0}
-#fechar:hover{border-color:var(--coral);color:var(--coral)}
-#fechar svg{width:14px;height:14px}
+.btn-x:hover{border-color:var(--coral);color:var(--coral)}
+.btn-x svg{width:14px;height:14px}
 #painel .desc{margin-top:13px;font-size:12.5px;line-height:1.6;color:#c8c4ba}
 #painel .dose{margin-top:10px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
   color:var(--dourado);border-left:2px solid var(--dourado);padding-left:9px;line-height:1.5}
@@ -104,8 +106,13 @@ canvas:active{cursor:grabbing}
 .preco-bloco .val{font-family:"Anton",Impact,sans-serif;font-size:24px;color:var(--neon);line-height:1.05}
 .preco-bloco .unit{font-size:9.5px;color:var(--fraco)}
 
-.btn-zap{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;
-  padding:14px;border:0;border-radius:3px;font-size:12px;font-weight:800;letter-spacing:.14em;
+.acoes{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.btn-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  padding:12px;border:1px solid var(--neon);border-radius:3px;background:rgba(184,240,74,.1);
+  color:var(--neon);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.btn-add:hover{background:rgba(184,240,74,.2)}
+.btn-zap{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  padding:13px;border:0;border-radius:3px;font-size:12px;font-weight:800;letter-spacing:.14em;
   text-transform:uppercase;text-decoration:none;background:var(--neon);color:#0a0d06;cursor:pointer}
 .btn-zap:hover{background:#c9ff62}
 .btn-zap:active{transform:translateY(1px)}
@@ -114,6 +121,34 @@ canvas:active{cursor:grabbing}
   font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--fraco)}
 .painel-pe a{color:var(--fraco);text-decoration:none;border-bottom:1px solid var(--linha)}
 .painel-pe a:hover{color:var(--neon);border-color:var(--neon)}
+
+/* drawer carrinho */
+#drawer{position:fixed;z-index:42;top:0;right:0;bottom:0;width:min(360px,92vw);
+  background:var(--custo);border-left:1px solid var(--linha);box-shadow:var(--sombra);
+  display:flex;flex-direction:column;transform:translateX(102%);transition:transform .24s ease;
+  user-select:text;-webkit-user-select:text}
+#drawer.on{transform:translateX(0)}
+.drawer-topo{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;
+  border-bottom:1px solid var(--linha)}
+.drawer-topo h3{font-family:"Anton",Impact,sans-serif;font-size:20px;letter-spacing:.08em;text-transform:uppercase}
+#lista-carrinho{flex:1;overflow-y:auto;padding:12px 18px;display:flex;flex-direction:column;gap:10px}
+.item-c{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;
+  background:var(--custo2);border:1px solid var(--linha);border-left:3px solid var(--neon);border-radius:2px}
+.item-c .info{min-width:0}
+.item-c .nm{font-size:12.5px;font-weight:700}
+.item-c .dt{font-size:10.5px;color:var(--fraco)}
+.item-c .dir{display:flex;align-items:center;gap:10px;flex:none}
+.item-c .pr{font-family:"Anton",Impact,sans-serif;font-size:16px;color:var(--neon)}
+.item-c button{border:0;background:transparent;color:var(--fraco);cursor:pointer;font-size:16px;line-height:1}
+.item-c button:hover{color:var(--coral)}
+.vazio{font-size:12px;color:var(--fraco);text-align:center;padding:28px 0}
+.drawer-pe{padding:16px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--linha)}
+.drawer-total{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.drawer-total span{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--fraco)}
+.drawer-total b{font-family:"Anton",Impact,sans-serif;font-size:24px;color:var(--neon)}
+.btn-limpar{width:100%;margin-top:8px;padding:8px;border:0;background:transparent;color:var(--fraco);
+  font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.btn-limpar:hover{color:var(--coral)}
 
 /* rodapé */
 .rodape{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;
@@ -125,7 +160,7 @@ canvas:active{cursor:grabbing}
 .chip{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--linha);
   background:transparent;border-radius:2px;padding:8px 11px;font-size:9.5px;font-weight:700;
   letter-spacing:.14em;text-transform:uppercase;color:var(--fraco);cursor:pointer}
-.chip:hover{color:var(--creme);border-color:var(--linha)}
+.chip:hover{color:var(--creme);border-color:rgba(233,229,219,.3)}
 .chip.on{background:var(--neon);border-color:var(--neon);color:#0a0d06}
 .chip i{width:5px;height:5px;flex:none}
 
@@ -147,7 +182,7 @@ canvas:active{cursor:grabbing}
 #carregando p{font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--fraco)}
 
 @media (prefers-reduced-motion:reduce){
-  #painel{transition:none}
+  #painel,#drawer{transition:none}
   #carregando .barra i{animation:none;width:100%}
 }
 @media (max-width:600px){
@@ -160,15 +195,21 @@ canvas:active{cursor:grabbing}
 
 <canvas id="cena"></canvas>
 
-<div id="carregando"><div class="barra"><i></i></div><p>Montando a vitrine</p></div>
+<div id="carregando" aria-hidden="false"><div class="barra"><i></i></div><p>Montando a vitrine</p></div>
 
 <header class="topo">
   <div class="topo-linha">
     <div class="marca"><i></i> Cabo Brisa <small>vitrine 3d</small></div>
-    <a class="voltar" href="index.html">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-      Cardápio
-    </a>
+    <div class="topo-acoes">
+      <button class="btn-topo btn-carrinho" id="abrir-carrinho" type="button" aria-label="Abrir pedido">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6h15l-1.5 9h-12L6 6zm0 0L4.5 3H2m7 17a1 1 0 11-2 0 1 1 0 012 0zm10 0a1 1 0 11-2 0 1 1 0 012 0z"/></svg>
+        Pedido <span class="badge" id="badge-carrinho" data-n="0"></span>
+      </button>
+      <a class="btn-topo" href="index.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        Cardápio
+      </a>
+    </div>
   </div>
   <div class="toldo"></div>
 </header>
@@ -184,7 +225,7 @@ canvas:active{cursor:grabbing}
       <h2 id="p-nome">—</h2>
       <p class="sub" id="p-sub">—</p>
     </div>
-    <button id="fechar" aria-label="Fechar">
+    <button class="btn-x" id="fechar" type="button" aria-label="Fechar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
     </button>
   </div>
@@ -192,9 +233,9 @@ canvas:active{cursor:grabbing}
   <p class="dose" id="p-dose"></p>
   <div class="qtd">
     <div class="stepper">
-      <button id="menos" aria-label="Diminuir">−</button>
+      <button id="menos" type="button" aria-label="Diminuir">−</button>
       <span class="val"><b id="p-qtd">1</b><small id="p-un"></small></span>
-      <button id="mais" aria-label="Aumentar">+</button>
+      <button id="mais" type="button" aria-label="Aumentar">+</button>
     </div>
     <div class="preco-bloco">
       <span class="rot">Total</span>
@@ -202,13 +243,31 @@ canvas:active{cursor:grabbing}
       <span class="unit" id="p-unit"></span>
     </div>
   </div>
-  <a class="btn-zap" id="p-zap" href="#" target="_blank" rel="noopener">
-    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 004.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.06c-.24.68-1.4 1.3-1.93 1.35-.53.05-1.03.24-2.9-.6-2.26-1.02-3.7-3.35-3.81-3.5-.11-.16-.91-1.21-.91-2.31 0-1.1.58-1.64.78-1.87.2-.22.44-.28.59-.28h.42c.14 0 .32-.02.5.38.18.42.62 1.52.68 1.63.06.11.1.24.02.39-.08.16-.15.25-.29.39-.14.14-.3.31-.42.42-.14.13-.28.27-.12.53.16.26.71 1.17 1.52 1.9 1.04.93 1.91 1.21 2.17 1.34.26.13.42.11.57-.07.16-.18.66-.77.84-1.03.18-.26.35-.21.59-.13.24.09 1.53.72 1.79.85.26.13.44.2.5.31.06.11.06.63-.18 1.31z"/></svg>
-    Pedir no WhatsApp
-  </a>
+  <div class="acoes">
+    <button class="btn-add" id="btn-add" type="button">+ Adicionar ao pedido</button>
+    <a class="btn-zap" id="p-zap" href="#" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 004.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.8 14.06c-.24.68-1.4 1.3-1.93 1.35-.53.05-1.03.24-2.9-.6-2.26-1.02-3.7-3.35-3.81-3.5-.11-.16-.91-1.21-.91-2.31 0-1.1.58-1.64.78-1.87.2-.22.44-.28.59-.28h.42c.14 0 .32-.02.5.38.18.42.62 1.52.68 1.63.06.11.1.24.02.39-.08.16-.15.25-.29.39-.14.14-.3.31-.42.42-.14.13-.28.27-.12.53.16.26.71 1.17 1.52 1.9 1.04.93 1.91 1.21 2.17 1.34.26.13.42.11.57-.07.16-.18.66-.77.84-1.03.18-.26.35-.21.59-.13.24.09 1.53.72 1.79.85.26.13.44.2.5.31.06.11.06.63-.18 1.31z"/></svg>
+      Pedir só este no WhatsApp
+    </a>
+  </div>
   <div class="painel-pe">
     <span id="p-obs">Entrega em Cabo Frio</span>
     <a href="index.html">ver cardápio</a>
+  </div>
+</aside>
+
+<aside id="drawer" aria-label="Seu pedido">
+  <div class="drawer-topo">
+    <h3>Seu pedido</h3>
+    <button class="btn-x" id="fechar-drawer" type="button" aria-label="Fechar pedido">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div id="lista-carrinho"><p class="vazio">Nenhum item ainda.</p></div>
+  <div class="drawer-pe">
+    <div class="drawer-total"><span>Total estimado</span><b id="total-carrinho">R$ 0,00</b></div>
+    <a class="btn-zap" id="zap-carrinho" href="#" target="_blank" rel="noopener noreferrer">Finalizar no WhatsApp</a>
+    <button class="btn-limpar" id="limpar-carrinho" type="button">Limpar pedido</button>
   </div>
 </aside>
 
@@ -223,6 +282,20 @@ canvas:active{cursor:grabbing}
 <script>
 (function(){
   'use strict';
+
+  var elCarregando = document.getElementById('carregando');
+  var glOk = (function(){
+    try {
+      var c = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+    } catch(e){ return false; }
+  })();
+
+  if (!glOk || typeof THREE === 'undefined' || !THREE.OrbitControls){
+    elCarregando.innerHTML =
+      '<p style="text-align:center;padding:24px;line-height:1.7;letter-spacing:.1em">Seu navegador não roda 3D.<br><a href="index.html" style="color:#b8f04a">ir para o cardápio</a></p>';
+    return;
+  }
 
   var ZAP = '5522981551818';
   var MOBILE = window.matchMedia('(max-width: 760px)').matches;
@@ -270,6 +343,9 @@ canvas:active{cursor:grabbing}
   ];
 
   var selecionado = null, hover = null, qtd = 1, transicao = false;
+  var carrinho = [];
+  var animando = false;
+
   var CAM_INI = new THREE.Vector3(0,6.2,14.5), OLHAR_INI = new THREE.Vector3(0,1.9,-1.4);
   var camAlvo = CAM_INI.clone(), olharAlvo = OLHAR_INI.clone();
 
@@ -362,9 +438,15 @@ canvas:active{cursor:grabbing}
     pedra.userData.id = p.id;
     g.add(pedra);
 
-    [0.05,1.2].forEach(function(y,r){
-      var anel = new THREE.Mesh(new THREE.TorusGeometry(r,0.024,10,44), new THREE.MeshBasicMaterial({color:p.cor}));
-      anel.rotation.x = Math.PI/2; anel.position.y = y; g.add(anel);
+    // Anéis alinhados ao raio real do pedestal (topo 0.9, base 1.02)
+    [{y:0.06, r:1.03}, {y:1.18, r:0.91}].forEach(function(cfg){
+      var anel = new THREE.Mesh(
+        new THREE.TorusGeometry(cfg.r,0.024,10,44),
+        new THREE.MeshBasicMaterial({color:p.cor})
+      );
+      anel.rotation.x = Math.PI/2;
+      anel.position.y = cfg.y;
+      g.add(anel);
     });
 
     var geo, mats;
@@ -422,10 +504,17 @@ canvas:active{cursor:grabbing}
   var elChips = document.getElementById('chips');
   var elToast = document.getElementById('toast');
 
+  var elDrawer = document.getElementById('drawer');
+  var elLista = document.getElementById('lista-carrinho');
+  var elTotalC = document.getElementById('total-carrinho');
+  var elZapC = document.getElementById('zap-carrinho');
+  var elBadge = document.getElementById('badge-carrinho');
+
   function brl(v){ return 'R$ ' + v.toFixed(2).replace('.',','); }
 
   PRODUTOS.forEach(function(p){
     var b = document.createElement('button');
+    b.type = 'button';
     b.className = 'chip';
     b.dataset.id = p.id;
     b.innerHTML = '<i style="background:'+p.hex+'"></i>' + p.nome;
@@ -473,6 +562,62 @@ canvas:active{cursor:grabbing}
     elZap.href = 'https://wa.me/' + ZAP + '?text=' + encodeURIComponent(texto);
   }
 
+  function renderCarrinho(){
+    elBadge.textContent = carrinho.length || '';
+    elBadge.dataset.n = carrinho.length;
+
+    if (!carrinho.length){
+      elLista.innerHTML = '<p class="vazio">Nenhum item ainda.</p>';
+      elTotalC.textContent = 'R$ 0,00';
+      elZapC.href = 'https://wa.me/' + ZAP + '?text=' + encodeURIComponent('Oi! Vim pela vitrine 3D.');
+      return;
+    }
+
+    var total = 0;
+    var linhas = [];
+    elLista.innerHTML = '';
+
+    carrinho.forEach(function(item, idx){
+      var sub = item.p.preco * item.qtd;
+      total += sub;
+      var descQtd = item.p.unidade === 'g' ? (item.qtd + 'g') : (item.qtd + 'x ' + item.p.unidade);
+      linhas.push('- ' + item.p.nome + ' (' + descQtd + ') — ' + (item.p.preco === 0 ? 'Grátis' : brl(sub)));
+
+      var div = document.createElement('div');
+      div.className = 'item-c';
+      div.style.borderLeftColor = item.p.hex;
+      div.innerHTML =
+        '<div class="info"><div class="nm">' + item.p.nome + '</div><div class="dt">' + descQtd + '</div></div>' +
+        '<div class="dir"><span class="pr" style="color:' + item.p.hex + '">' + (item.p.preco === 0 ? 'Grátis' : brl(sub)) + '</span>' +
+        '<button type="button" aria-label="Remover">×</button></div>';
+      div.querySelector('button').addEventListener('click', function(){
+        carrinho.splice(idx, 1);
+        renderCarrinho();
+      });
+      elLista.appendChild(div);
+    });
+
+    elTotalC.textContent = brl(total);
+    var msg = 'Oi! Quero fechar esse pedido da vitrine 3D:\n' + linhas.join('\n') + '\nTotal estimado: ' + brl(total);
+    elZapC.href = 'https://wa.me/' + ZAP + '?text=' + encodeURIComponent(msg);
+  }
+
+  function adicionarAoCarrinho(){
+    if (!selecionado) return;
+    var existente = carrinho.find(function(it){ return it.p.id === selecionado.id; });
+    if (selecionado.id === 'amostra' && existente){
+      toast('Amostra já está no pedido');
+      return;
+    }
+    if (existente){
+      existente.qtd = Math.min(selecionado.max, existente.qtd + qtd);
+    } else {
+      carrinho.push({ p: selecionado, qtd: qtd });
+    }
+    renderCarrinho();
+    toast('Adicionado ao pedido');
+  }
+
   function abrir(id){
     var reg = mapa[id];
     if (!reg) return;
@@ -497,6 +642,7 @@ canvas:active{cursor:grabbing}
     atualizar();
 
     elPainel.classList.add('on');
+    elDrawer.classList.remove('on');
     marcarChip(id);
   }
 
@@ -516,7 +662,24 @@ canvas:active{cursor:grabbing}
   document.getElementById('mais').addEventListener('click', function(){
     if (selecionado && qtd < selecionado.max){ qtd += selecionado.passo; atualizar(); }
   });
+  document.getElementById('btn-add').addEventListener('click', adicionarAoCarrinho);
   elZap.addEventListener('click', function(){ toast('Abrindo o WhatsApp'); });
+
+  document.getElementById('abrir-carrinho').addEventListener('click', function(){
+    elDrawer.classList.add('on');
+  });
+  document.getElementById('fechar-drawer').addEventListener('click', function(){
+    elDrawer.classList.remove('on');
+  });
+  document.getElementById('limpar-carrinho').addEventListener('click', function(){
+    carrinho = [];
+    renderCarrinho();
+  });
+  elZapC.addEventListener('click', function(){
+    if (carrinho.length) toast('Abrindo o WhatsApp');
+  });
+
+  renderCarrinho();
 
   var ray = new THREE.Raycaster();
   var ptr = new THREE.Vector2();
@@ -575,7 +738,7 @@ canvas:active{cursor:grabbing}
   });
 
   var relogio = new THREE.Clock();
-  var UM = new THREE.Vector3(1,1,1);
+  var escalaAlvo = new THREE.Vector3();
 
   function animar(){
     requestAnimationFrame(animar);
@@ -584,10 +747,12 @@ canvas:active{cursor:grabbing}
     Object.keys(mapa).forEach(function(id){
       var reg = mapa[id];
       var ativo = (selecionado && selecionado.id === id) || hover === id;
+      var s = ativo ? 1.14 : 1;
+      escalaAlvo.set(s, s, s);
       reg.malha.rotation.y += ativo ? 0.024 : 0.008;
       reg.malha.rotation.x = Math.sin(t*0.7 + reg.fase) * 0.14;
       reg.malha.position.y = reg.baseY + Math.sin(t*1.5 + reg.fase) * 0.1;
-      reg.malha.scale.lerp(UM.clone().multiplyScalar(ativo ? 1.14 : 1), 0.11);
+      reg.malha.scale.lerp(escalaAlvo, 0.11);
       reg.orbita.rotation.z += 0.011;
       reg.orbita.position.y = reg.malha.position.y;
       reg.orbita.material.opacity = ativo ? 0.85 : 0.4;
@@ -605,17 +770,18 @@ canvas:active{cursor:grabbing}
     render.render(cena, cam);
   }
 
-  window.addEventListener('load', function(){
+  function iniciar(){
+    if (animando) return;
+    animando = true;
     animar();
-    setTimeout(function(){ document.getElementById('carregando').classList.add('off'); }, 550);
-  });
-
-  try {
-    if (!render.getContext()) throw 0;
-  } catch(e){
-    document.getElementById('carregando').innerHTML =
-      '<p style="text-align:center;padding:24px;line-height:1.7;letter-spacing:.1em">Seu navegador não roda 3D.<br><a href="index.html" style="color:#b8f04a">ir para o cardápio</a></p>';
+    setTimeout(function(){
+      elCarregando.classList.add('off');
+      elCarregando.setAttribute('aria-hidden', 'true');
+    }, 550);
   }
+
+  if (document.readyState === 'complete') iniciar();
+  else window.addEventListener('load', iniciar);
 })();
 </script>
 </body>
