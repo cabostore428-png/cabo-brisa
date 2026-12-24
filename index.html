@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- v16 -->
+<!-- v17 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -375,6 +375,18 @@ section h2{letter-spacing:.004em; line-height:.94}
   transition:opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1)}
 .reveal.in{opacity:1; transform:none}
 
+/* modo 3D */
+.modo3d{position:fixed; left:14px; bottom:calc(18px + var(--alt-barra)); z-index:72;
+  display:flex; align-items:center; gap:8px; padding:11px 15px; border-radius:999px;
+  background:rgba(18,20,23,.92); border:1px solid rgba(184,240,74,.5); color:var(--creme);
+  font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase;
+  text-decoration:none; box-shadow:var(--sombra); backdrop-filter:blur(10px);
+  transition:border-color .18s, color .18s}
+.modo3d i{width:7px; height:7px; border-radius:50%; background:var(--neon);
+  box-shadow:0 0 10px var(--neon)}
+.modo3d:hover{border-color:var(--neon); color:var(--neon)}
+.atalho-3d{max-width:230px; margin:0 0 22px; padding:11px 16px; font-size:10.5px}
+
 @media (prefers-reduced-motion:reduce){
   .reveal{opacity:1; transform:none; transition:none}
   .hero picture img,.palco{transition:none !important}
@@ -389,6 +401,7 @@ section h2{letter-spacing:.004em; line-height:.94}
   .hero-txt h1{font-size:clamp(28px,9.4vw,42px)}
   .doacao{grid-template-columns:1fr}
   .doacao-foto{aspect-ratio:16/10}
+  .modo3d{padding:10px 13px; font-size:9px}
 }
 </style>
 
@@ -443,6 +456,7 @@ section h2{letter-spacing:.004em; line-height:.94}
   <section id="menu">
     <h2>O cardápio</h2>
     <p class="sub">Preço por grama, mínimo de 5 g. Entrega grátis acima de R$ 70.</p>
+    <a class="botao secundario atalho-3d" href="vitrine.html">Ver a loja em 3D</a>
     <div class="cards" id="cards"></div>
 
     <div class="kits" id="kits"></div>
@@ -701,8 +715,10 @@ section h2{letter-spacing:.004em; line-height:.94}
   <blockquote>"A maconha não irá te matar, mas o cigarro irá."<span>Elbert Hubbard</span></blockquote>
   <a class="ig" href="https://www.instagram.com/cabobrisa.delivery/" target="_blank" rel="noopener">@cabobrisa.delivery</a>
   <p style="margin-top:14px"><button class="rodape-link" onclick="abrirBarra()">como o pedido é anônimo</button></p>
-  <p class="miudo">maconha e MDMA · +18 · Cabo Frio · v16</p>
+  <p class="miudo">maconha e MDMA · +18 · Cabo Frio · v17</p>
 </footer>
+
+<a class="modo3d" href="vitrine.html"><i></i> Modo 3D</a>
 
 <button class="chat-botao" onclick="alternarChat()" aria-label="Conversar">✉</button>
 
