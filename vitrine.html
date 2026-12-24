@@ -3,131 +3,189 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#05050d" />
+<meta name="theme-color" content="#0a0b0d" />
 <title>Vitrine 3D — Cabo Brisa</title>
-<!-- vitrine.html v1 -->
+<!-- vitrine.html v2 -->
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
 <style>
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;background:#05050d;color:#f8fafc;font-family:'Inter',system-ui,sans-serif;user-select:none}
-  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-  .display{font-family:'Anton',Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase;font-weight:400}
-  .glass{background:rgba(10,10,24,.74);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 44px rgba(0,0,0,.55)}
+:root{
+  --noite:#0a0b0d; --custo:#121417; --custo2:#171a1e;
+  --creme:#e9e5db; --fraco:#9b978d; --linha:rgba(233,229,219,.1);
+  --neon:#b8f04a; --coral:#ff6a45; --dourado:#d8b45f;
+  --sombra:0 24px 60px rgba(0,0,0,.55);
+  --alt-barra:0px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--noite);color:var(--creme);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.display{font-family:"Anton",Impact,"Arial Narrow",sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:-.01em}
+.miudo{font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--fraco)}
 
-  /* topo */
-  .topo{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 14px 0;pointer-events:none}
-  .marca{pointer-events:auto;display:flex;align-items:center;gap:10px;border-radius:16px;padding:8px 14px 8px 12px}
-  .marca .ponto{width:10px;height:10px;border-radius:50%;background:#ec4899;box-shadow:0 0 14px #ec4899;flex:none}
-  .marca h1{font-family:'Anton',Impact,sans-serif;font-size:17px;line-height:1;text-transform:uppercase;letter-spacing:.04em}
-  .marca h1 em{color:#ec4899;font-style:normal;text-shadow:0 0 14px rgba(236,72,153,.7)}
-  .marca h1 span{color:#22d3ee}
-  .marca small{display:block;margin-top:3px;font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:#8b95a8}
-  .voltar{pointer-events:auto;display:flex;align-items:center;gap:8px;border-radius:16px;padding:11px 15px;font-size:12px;font-weight:700;color:#dbe3ee;text-decoration:none;transition:.18s}
-  .voltar:hover{color:#22d3ee;border-color:rgba(34,211,238,.6)}
-  .voltar svg{width:15px;height:15px}
+/* topo */
+.topo{position:fixed;top:0;left:0;right:0;z-index:20;pointer-events:none}
+.topo-linha{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px 10px}
+.marca{pointer-events:auto;display:flex;align-items:baseline;gap:9px;
+  font-family:"Anton",Impact,"Arial Narrow",sans-serif;font-size:17px;
+  letter-spacing:.18em;text-transform:uppercase}
+.marca i{width:7px;height:7px;background:var(--neon);box-shadow:0 0 12px var(--neon);align-self:center}
+.marca small{font-family:ui-sans-serif,system-ui,sans-serif;font-size:8px;font-weight:400;
+  letter-spacing:.34em;opacity:.5;text-transform:uppercase}
+.voltar{pointer-events:auto;display:flex;align-items:center;gap:7px;border:1px solid var(--linha);
+  background:rgba(10,11,13,.9);border-radius:999px;padding:8px 13px;font-size:10px;
+  letter-spacing:.12em;text-transform:uppercase;text-decoration:none;color:var(--creme)}
+.voltar:hover{border-color:var(--neon);color:var(--neon)}
+.voltar svg{width:13px;height:13px}
+/* toldo */
+.toldo{height:14px;background:repeating-linear-gradient(180deg,#1b1e22 0 5px,#101215 5px 10px);
+  border-bottom:1px solid var(--linha);box-shadow:0 10px 26px rgba(0,0,0,.6)}
 
-  /* dica */
-  .dica{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));z-index:15;display:none;align-items:center;gap:8px;border-radius:999px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.1);padding:6px 14px;font-size:11px;color:#9aa6b8;backdrop-filter:blur(8px);pointer-events:none}
-  .dica i{width:6px;height:6px;border-radius:50%;background:#22d3ee;box-shadow:0 0 8px #22d3ee;animation:pisca 1.8s infinite}
-  @keyframes pisca{0%,100%{opacity:1}50%{opacity:.25}}
-  @media(min-width:900px){.dica{display:flex}}
+/* dica */
+.dica{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));
+  z-index:15;display:none;align-items:center;gap:8px;padding:6px 13px;font-size:10px;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--fraco);
+  background:rgba(10,11,13,.85);border:1px solid var(--linha);pointer-events:none}
+.dica i{width:5px;height:5px;background:var(--neon);box-shadow:0 0 8px var(--neon);animation:pisca 1.8s infinite}
+@keyframes pisca{0%,100%{opacity:1}50%{opacity:.2}}
+@media(min-width:900px){.dica{display:flex}}
 
-  /* tooltip */
-  #tooltip{position:fixed;z-index:30;display:none;transform:translate(-50%,-140%);white-space:nowrap;border-radius:12px;padding:6px 11px;font-size:11px;font-weight:700;color:#a5f3fc;background:rgba(3,7,18,.92);border:1px solid rgba(34,211,238,.5);box-shadow:0 0 22px rgba(34,211,238,.3);pointer-events:none}
+/* tooltip */
+#tooltip{position:fixed;z-index:30;display:none;transform:translate(-50%,-140%);white-space:nowrap;
+  padding:6px 11px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--noite);background:var(--neon);border-radius:2px;pointer-events:none;
+  box-shadow:0 0 22px rgba(184,240,74,.4)}
 
-  /* painel */
-  #painel{position:fixed;z-index:35;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));border-radius:22px;padding:16px;opacity:0;transform:translateY(18px);pointer-events:none;transition:opacity .28s ease,transform .28s ease;user-select:text}
-  #painel.on{opacity:1;transform:translateY(0);pointer-events:auto}
-  @media(min-width:760px){
-    #painel{left:auto;right:20px;bottom:auto;top:88px;width:340px;padding:20px;transform:translateX(24px)}
-    #painel.on{transform:translateX(0)}
-  }
-  .painel-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
-  .selo{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 9px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6ee7b7;background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.4)}
-  .selo i{width:5px;height:5px;border-radius:50%;background:#34d399}
-  #painel h2{font-family:'Anton',Impact,sans-serif;font-size:23px;line-height:1.05;margin-top:9px;text-transform:uppercase;letter-spacing:.02em}
-  #painel .sub{font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#ec4899;margin-top:3px}
-  #fechar{flex:none;border:0;background:transparent;color:#8b95a8;cursor:pointer;padding:6px;border-radius:10px;transition:.15s}
-  #fechar:hover{background:rgba(255,255,255,.09);color:#fff}
-  #fechar svg{width:18px;height:18px;display:block}
-  #painel .desc{margin-top:13px;font-size:12.5px;line-height:1.6;color:#b9c3d1}
-  #painel .dose{margin-top:9px;font-size:11px;color:#8b95a8;border-left:2px solid rgba(236,72,153,.5);padding-left:9px;line-height:1.5}
+/* painel */
+#painel{position:fixed;z-index:35;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));
+  background:var(--custo);border:1px solid var(--linha);border-left:3px solid var(--neon);
+  border-radius:3px;padding:16px;box-shadow:var(--sombra);
+  opacity:0;transform:translateY(16px);pointer-events:none;
+  transition:opacity .24s ease,transform .24s ease;
+  user-select:text;-webkit-user-select:text}
+#painel.on{opacity:1;transform:translateY(0);pointer-events:auto}
+@media(min-width:760px){
+  #painel{left:auto;right:18px;bottom:auto;top:84px;width:340px;padding:20px;transform:translateX(20px)}
+  #painel.on{transform:translateX(0)}
+}
+.painel-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.selo{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--neon);border-bottom:1px solid rgba(184,240,74,.45);padding-bottom:2px}
+#painel h2{font-family:"Anton",Impact,"Arial Narrow",sans-serif;font-size:25px;line-height:1;
+  margin-top:9px;text-transform:uppercase;letter-spacing:.01em}
+#painel .sub{font-size:9.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--fraco);margin-top:4px}
+#fechar{flex:none;border:1px solid var(--linha);background:transparent;color:var(--fraco);
+  cursor:pointer;padding:6px;border-radius:2px;line-height:0}
+#fechar:hover{border-color:var(--coral);color:var(--coral)}
+#fechar svg{width:14px;height:14px}
+#painel .desc{margin-top:13px;font-size:12.5px;line-height:1.6;color:#c8c4ba}
+#painel .dose{margin-top:10px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--dourado);border-left:2px solid var(--dourado);padding-left:9px;line-height:1.5}
 
-  .qtd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)}
-  .stepper{display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:3px}
-  .stepper button{width:30px;height:30px;border:0;border-radius:9px;background:transparent;color:#fff;font-size:17px;font-weight:700;cursor:pointer;line-height:1;transition:.15s}
-  .stepper button:hover:not(:disabled){background:rgba(236,72,153,.25)}
-  .stepper button:disabled{opacity:.28;cursor:not-allowed}
-  .stepper .val{min-width:44px;text-align:center;font-size:13px;font-weight:800}
-  .stepper .val small{font-size:10px;color:#8b95a8;font-weight:600}
-  .preco-bloco{text-align:right}
-  .preco-bloco .rot{display:block;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#8b95a8}
-  .preco-bloco .val{font-size:21px;font-weight:800;color:#22d3ee;font-family:'Anton',Impact,sans-serif;letter-spacing:.01em}
-  .preco-bloco .unit{font-size:10px;color:#8b95a8;font-weight:600}
+.qtd{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:14px;
+  padding-top:14px;border-top:1px solid var(--linha)}
+.stepper{display:flex;align-items:stretch;border:1px solid var(--linha);border-radius:2px}
+.stepper button{width:32px;border:0;background:transparent;color:var(--creme);font-size:16px;
+  font-weight:700;cursor:pointer;line-height:1}
+.stepper button:hover:not(:disabled){background:rgba(184,240,74,.16);color:var(--neon)}
+.stepper button:disabled{opacity:.25;cursor:not-allowed}
+.stepper .val{min-width:46px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;border-left:1px solid var(--linha);border-right:1px solid var(--linha);
+  padding:3px 0}
+.stepper .val b{font-size:14px;font-weight:800;line-height:1}
+.stepper .val small{font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--fraco)}
+.preco-bloco{text-align:right}
+.preco-bloco .rot{display:block;font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--fraco)}
+.preco-bloco .val{font-family:"Anton",Impact,sans-serif;font-size:24px;color:var(--neon);line-height:1.05}
+.preco-bloco .unit{font-size:9.5px;color:var(--fraco)}
 
-  .btn-zap{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:13px;padding:14px;border:0;border-radius:14px;font-size:13.5px;font-weight:800;color:#04120a;background:linear-gradient(135deg,#25d366,#12b855);box-shadow:0 0 24px rgba(37,211,102,.35);cursor:pointer;transition:.16s;text-decoration:none}
-  .btn-zap:hover{filter:brightness(1.08);box-shadow:0 0 30px rgba(37,211,102,.6)}
-  .btn-zap:active{transform:scale(.985)}
-  .btn-zap svg{width:17px;height:17px}
-  .painel-pe{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;font-size:10.5px;color:#7d879a}
-  .painel-pe a{color:#7d879a;text-decoration:none;border-bottom:1px dotted rgba(125,135,154,.5)}
-  .painel-pe a:hover{color:#22d3ee;border-color:#22d3ee}
+.btn-zap{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;
+  padding:14px;border:0;border-radius:3px;font-size:12px;font-weight:800;letter-spacing:.14em;
+  text-transform:uppercase;text-decoration:none;background:var(--neon);color:#0a0d06;cursor:pointer}
+.btn-zap:hover{background:#c9ff62}
+.btn-zap:active{transform:translateY(1px)}
+.btn-zap svg{width:15px;height:15px}
+.painel-pe{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;
+  font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--fraco)}
+.painel-pe a{color:var(--fraco);text-decoration:none;border-bottom:1px solid var(--linha)}
+.painel-pe a:hover{color:var(--neon);border-color:var(--neon)}
 
-  /* rodapé */
-  .rodape{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
-  .rodape-in{display:flex;align-items:center;gap:6px;border-radius:14px;padding:5px;max-width:100%;overflow-x:auto;scrollbar-width:none}
-  .rodape-in::-webkit-scrollbar{display:none}
-  .chip{flex:none;display:flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.12);background:rgba(15,15,34,.7);border-radius:11px;padding:8px 12px;font-size:11px;font-weight:700;color:#cfd8e3;cursor:pointer;transition:.16s;backdrop-filter:blur(10px)}
-  .chip:hover{border-color:rgba(34,211,238,.6);transform:translateY(-2px)}
-  .chip.on{border-color:#ec4899;background:rgba(236,72,153,.2);color:#fff;box-shadow:0 0 16px rgba(236,72,153,.35)}
-  .chip i{width:6px;height:6px;border-radius:50%;flex:none}
+/* rodapé */
+.rodape{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;
+  padding:0 10px calc(10px + env(safe-area-inset-bottom))}
+.rodape-in{display:flex;align-items:center;gap:5px;padding:5px;max-width:100%;overflow-x:auto;
+  background:rgba(10,11,13,.92);border:1px solid var(--linha);border-radius:3px;
+  scrollbar-width:none}
+.rodape-in::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--linha);
+  background:transparent;border-radius:2px;padding:8px 11px;font-size:9.5px;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--fraco);cursor:pointer}
+.chip:hover{color:var(--creme);border-color:var(--linha)}
+.chip.on{background:var(--neon);border-color:var(--neon);color:#0a0d06}
+.chip i{width:5px;height:5px;flex:none}
 
-  #toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;display:flex;flex-direction:column;gap:8px;pointer-events:none}
-  .toast{border-radius:14px;padding:10px 16px;font-size:12px;font-weight:700;color:#fff;background:rgba(10,10,24,.9);border:1px solid rgba(37,211,102,.55);box-shadow:0 0 22px rgba(37,211,102,.25);animation:sobe .22s ease-out}
-  @keyframes sobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+#toast{position:fixed;left:50%;bottom:calc(122px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);z-index:45;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{padding:10px 16px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+  color:#0a0d06;background:var(--neon);border-radius:2px;box-shadow:0 0 26px rgba(184,240,74,.35);
+  animation:sobe .2s ease-out}
+@keyframes sobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
-  #carregando{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#05050d;transition:opacity .5s}
-  #carregando.off{opacity:0;pointer-events:none}
-  #carregando .aro{width:34px;height:34px;border-radius:50%;border:2px solid rgba(236,72,153,.22);border-top-color:#ec4899;animation:gira .8s linear infinite}
-  @keyframes gira{to{transform:rotate(360deg)}}
-  #carregando p{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:#6b7686}
+#carregando{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;background:var(--noite);
+  transition:opacity .45s}
+#carregando.off{opacity:0;pointer-events:none}
+#carregando .barra{width:120px;height:2px;background:rgba(233,229,219,.12);overflow:hidden}
+#carregando .barra i{display:block;width:40%;height:100%;background:var(--neon);
+  animation:corre 1s ease-in-out infinite}
+@keyframes corre{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}
+#carregando p{font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--fraco)}
+
+@media (prefers-reduced-motion:reduce){
+  #painel{transition:none}
+  #carregando .barra i{animation:none;width:100%}
+}
+@media (max-width:600px){
+  .marca{font-size:15px}
+  .dica{bottom:calc(72px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
 
 <canvas id="cena"></canvas>
 
-<div id="carregando"><div class="aro"></div><p>Montando a vitrine</p></div>
+<div id="carregando"><div class="barra"><i></i></div><p>Montando a vitrine</p></div>
 
 <header class="topo">
-  <div class="marca glass">
-    <span class="ponto"></span>
-    <div>
-      <h1><em>Cabo</em> <span>Brisa</span></h1>
-      <small>Vitrine 3D</small>
-    </div>
+  <div class="topo-linha">
+    <div class="marca"><i></i> Cabo Brisa <small>vitrine 3d</small></div>
+    <a class="voltar" href="index.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+      Cardápio
+    </a>
   </div>
-  <a class="voltar glass" href="index.html">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-    Cardápio
-  </a>
+  <div class="toldo"></div>
 </header>
 
-<div class="dica"><i></i> Arraste para girar &middot; toque num estande para ver</div>
+<div class="dica"><i></i> arraste para girar · toque no estande</div>
 
 <div id="tooltip"></div>
 
-<aside id="painel" class="glass" aria-live="polite">
+<aside id="painel" aria-live="polite">
   <div class="painel-topo">
     <div>
-      <span class="selo"><i></i><span id="p-selo">Disponível</span></span>
+      <span class="selo" id="p-selo">Disponível</span>
       <h2 id="p-nome">—</h2>
       <p class="sub" id="p-sub">—</p>
     </div>
     <button id="fechar" aria-label="Fechar">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
     </button>
   </div>
   <p class="desc" id="p-desc"></p>
@@ -135,7 +193,7 @@
   <div class="qtd">
     <div class="stepper">
       <button id="menos" aria-label="Diminuir">−</button>
-      <span class="val"><span id="p-qtd">1</span><small id="p-un"></small></span>
+      <span class="val"><b id="p-qtd">1</b><small id="p-un"></small></span>
       <button id="mais" aria-label="Aumentar">+</button>
     </div>
     <div class="preco-bloco">
@@ -154,13 +212,11 @@
   </div>
 </aside>
 
-<nav class="rodape">
-  <div class="rodape-in glass" id="chips"></div>
-</nav>
+<nav class="rodape"><div class="rodape-in" id="chips"></div></nav>
 
 <div id="toast"></div>
 
-<noscript><p style="position:fixed;bottom:80px;left:0;right:0;text-align:center;font-size:13px">Ative o JavaScript ou volte ao <a href="index.html" style="color:#22d3ee">cardápio</a>.</p></noscript>
+<noscript><p style="position:fixed;bottom:80px;left:0;right:0;text-align:center;font-size:13px">Ative o JavaScript ou volte ao <a href="index.html" style="color:#b8f04a">cardápio</a>.</p></noscript>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -171,71 +227,56 @@
   var ZAP = '5522981551818';
   var MOBILE = window.matchMedia('(max-width: 760px)').matches;
 
-  /* ---------------- produtos ---------------- */
   var PRODUTOS = [
-    {
-      id:'amostra', nome:'Amostra 1g', sub:'Primeira compra',
+    { id:'amostra', nome:'Amostra 1g', sub:'Primeira compra',
       preco:0, unidade:'g', min:1, max:1, passo:1,
-      hex:'#22d3ee', cor:0x22d3ee,
-      desc:'Um grama na faixa pra você provar o prensado antes de fechar quantidade. Só na primeira compra, um por cliente.',
+      hex:'#b8f04a', cor:0xb8f04a,
+      desc:'Um grama na faixa pra provar o prensado antes de fechar quantidade. Só na primeira compra, um por cliente.',
       dose:'Grátis · 1g',
       obs:'Grátis na primeira compra',
-      geo:{t:'box', w:0.72, h:0.3, a:0.52},
-      tex:'prensado.jpg', pos:[-8,0,-0.6]
-    },
-    {
-      id:'p5', nome:'Prensado 5g', sub:'Fração de entrada',
+      geo:{t:'box', w:0.72, h:0.3, a:0.52}, tex:'prensado.jpg', pos:[-8,0,-0.6] },
+
+    { id:'p5', nome:'Prensado 5g', sub:'Fração de entrada',
       preco:5, unidade:'g', min:5, max:100, passo:5,
-      hex:'#84cc16', cor:0x84cc16,
+      hex:'#b8f04a', cor:0xb8f04a,
       desc:'Prensado de lote corrente, R$5 o grama. Cinco gramas é o mínimo e já sai embalado na hora.',
       dose:'5g a 100g · mínimo 5g',
       obs:'Entrega em Cabo Frio',
-      geo:{t:'box', w:1.15, h:0.42, a:0.78},
-      tex:'prensado.jpg', pos:[-4,0,-1.5]
-    },
-    {
-      id:'k10', nome:'Kit 10g', sub:'R$4,50 o grama',
+      geo:{t:'box', w:1.15, h:0.42, a:0.78}, tex:'prensado.jpg', pos:[-4,0,-1.5] },
+
+    { id:'k10', nome:'Kit 10g', sub:'R$4,50 o grama',
       preco:45, unidade:'kit', min:1, max:5, passo:1,
-      hex:'#f59e0b', cor:0xf59e0b,
+      hex:'#d8b45f', cor:0xd8b45f,
       desc:'Dez gramas fechados no valor de R$45, economia de R$5 sobre o preço da grama. O tamanho que mais sai.',
       dose:'10g · R$4,50/g',
       obs:'Entrega em Cabo Frio',
-      geo:{t:'box', w:1.6, h:0.56, a:1.02},
-      tex:'prensado.jpg', pos:[0,0,-2.2]
-    },
-    {
-      id:'k20', nome:'Kit 20g', sub:'R$4,00 o grama',
+      geo:{t:'box', w:1.6, h:0.56, a:1.02}, tex:'prensado.jpg', pos:[0,0,-2.2] },
+
+    { id:'k20', nome:'Kit 20g', sub:'R$4,00 o grama',
       preco:80, unidade:'kit', min:1, max:5, passo:1,
-      hex:'#a855f7', cor:0xa855f7,
+      hex:'#d8b45f', cor:0xd8b45f,
       desc:'Vinte gramas no valor de R$80, o melhor preço por grama do cardápio. Pra quem fuma o mês inteiro.',
       dose:'20g · R$4,00/g',
       obs:'Entrega em Cabo Frio',
-      geo:{t:'box', w:1.95, h:0.72, a:1.22},
-      tex:'prensado.jpg', pos:[4,0,-1.5]
-    },
-    {
-      id:'mdma', nome:'MDMA', sub:'Unidade',
+      geo:{t:'box', w:1.95, h:0.72, a:1.22}, tex:'prensado.jpg', pos:[4,0,-1.5] },
+
+    { id:'mdma', nome:'MDMA', sub:'Unidade',
       preco:50, unidade:'un', min:1, max:30, passo:1,
-      hex:'#ec4899', cor:0xec4899,
+      hex:'#ff6a45', cor:0xff6a45,
       desc:'Bala de MDMA, R$50 a unidade. Serve pra noite inteira, dura de cinco a sete horas. Confirma a dose e o lote no WhatsApp antes de fechar.',
       dose:'1 unidade · R$50',
       obs:'Pago no Pix ou na entrega',
-      geo:{t:'cil', r:0.46, h:0.17},
-      tex:'mdma.jpg', pos:[8,0,-0.6]
-    }
+      geo:{t:'cil', r:0.46, h:0.17}, tex:'mdma.jpg', pos:[8,0,-0.6] }
   ];
 
-  /* ---------------- estado ---------------- */
   var selecionado = null, hover = null, qtd = 1, transicao = false;
   var CAM_INI = new THREE.Vector3(0,6.2,14.5), OLHAR_INI = new THREE.Vector3(0,1.9,-1.4);
   var camAlvo = CAM_INI.clone(), olharAlvo = OLHAR_INI.clone();
-  var UP = new THREE.Vector3(1,1,1);
 
-  /* ---------------- cena ---------------- */
   var canvas = document.getElementById('cena');
   var cena = new THREE.Scene();
-  cena.background = new THREE.Color(0x05050d);
-  cena.fog = new THREE.FogExp2(0x05050d, 0.036);
+  cena.background = new THREE.Color(0x0a0b0d);
+  cena.fog = new THREE.FogExp2(0x0a0b0d, 0.036);
 
   var cam = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, 0.1, 120);
   cam.position.copy(CAM_INI);
@@ -244,7 +285,7 @@
   render.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
   render.setSize(innerWidth, innerHeight);
   render.toneMapping = THREE.ACESFilmicToneMapping;
-  render.toneMappingExposure = 1.15;
+  render.toneMappingExposure = 1.1;
   render.outputEncoding = THREE.sRGBEncoding;
 
   var ctrl = new THREE.OrbitControls(cam, render.domElement);
@@ -258,34 +299,29 @@
   ctrl.minPolarAngle = 0.45;
   ctrl.addEventListener('start', function(){ transicao = false; });
 
-  /* ---------------- luz (4 no total) ---------------- */
-  cena.add(new THREE.AmbientLight(0x2b1a4e, 1.05));
-  var luzRosa = new THREE.PointLight(0xec4899, 2.6, 30); luzRosa.position.set(-9,7,5); cena.add(luzRosa);
-  var luzCiano = new THREE.PointLight(0x22d3ee, 2.6, 30); luzCiano.position.set(9,7,5); cena.add(luzCiano);
-  var luzRoxa = new THREE.PointLight(0xa855f7, 1.8, 26); luzRoxa.position.set(0,8,-8); cena.add(luzRoxa);
+  cena.add(new THREE.AmbientLight(0x2a2d22, 1.1));
+  var l1 = new THREE.PointLight(0xb8f04a, 2.4, 30); l1.position.set(-9,7,5); cena.add(l1);
+  var l2 = new THREE.PointLight(0xff6a45, 2.2, 30); l2.position.set(9,7,5); cena.add(l2);
+  var l3 = new THREE.PointLight(0xd8b45f, 1.6, 26); l3.position.set(0,8,-8); cena.add(l3);
 
-  /* ---------------- chão e cenário ---------------- */
   var chao = new THREE.Mesh(
     new THREE.PlaneGeometry(70,70),
-    new THREE.MeshStandardMaterial({color:0x07070f, roughness:0.4, metalness:0.85})
+    new THREE.MeshStandardMaterial({color:0x0c0e10, roughness:0.42, metalness:0.8})
   );
   chao.rotation.x = -Math.PI/2;
   cena.add(chao);
 
-  var grade = new THREE.GridHelper(56,56,0xec4899,0x1e293b);
+  var grade = new THREE.GridHelper(56,56,0xb8f04a,0x1e2226);
   grade.position.y = 0.012;
   grade.material.transparent = true;
-  grade.material.opacity = 0.4;
+  grade.material.opacity = 0.35;
   cena.add(grade);
 
-  var arco = new THREE.Mesh(new THREE.TorusGeometry(9,0.055,12,90,Math.PI), new THREE.MeshBasicMaterial({color:0xec4899}));
-  arco.position.set(0,0,-8);
-  cena.add(arco);
-  var arco2 = new THREE.Mesh(new THREE.TorusGeometry(9.7,0.035,12,90,Math.PI), new THREE.MeshBasicMaterial({color:0x22d3ee}));
-  arco2.position.set(0,0,-8.2);
-  cena.add(arco2);
+  var arco = new THREE.Mesh(new THREE.TorusGeometry(9,0.055,12,90,Math.PI), new THREE.MeshBasicMaterial({color:0xb8f04a}));
+  arco.position.set(0,0,-8); cena.add(arco);
+  var arco2 = new THREE.Mesh(new THREE.TorusGeometry(9.7,0.035,12,90,Math.PI), new THREE.MeshBasicMaterial({color:0xff6a45}));
+  arco2.position.set(0,0,-8.2); cena.add(arco2);
 
-  /* ---------------- partículas ---------------- */
   var qtdPart = MOBILE ? 60 : 150;
   var posPart = new Float32Array(qtdPart*3);
   for (var i=0;i<qtdPart;i++){
@@ -296,11 +332,10 @@
   var geoPart = new THREE.BufferGeometry();
   geoPart.setAttribute('position', new THREE.BufferAttribute(posPart,3));
   var particulas = new THREE.Points(geoPart, new THREE.PointsMaterial({
-    color:0x22d3ee, size:0.075, transparent:true, opacity:0.7, blending:THREE.AdditiveBlending, depthWrite:false
+    color:0xb8f04a, size:0.07, transparent:true, opacity:0.55, blending:THREE.AdditiveBlending, depthWrite:false
   }));
   cena.add(particulas);
 
-  /* ---------------- texturas ---------------- */
   var loader = new THREE.TextureLoader();
   var texCache = {};
   function textura(arquivo, cb){
@@ -313,9 +348,7 @@
     }, undefined, function(){ cb(null); });
   }
 
-  /* ---------------- estandes ---------------- */
-  var alvos = [];
-  var mapa = {};
+  var alvos = [], mapa = {};
 
   PRODUTOS.forEach(function(p){
     var g = new THREE.Group();
@@ -323,34 +356,29 @@
 
     var pedra = new THREE.Mesh(
       new THREE.CylinderGeometry(0.9,1.02,1.2,28),
-      new THREE.MeshStandardMaterial({color:0x0e0e1e, roughness:0.28, metalness:0.9})
+      new THREE.MeshStandardMaterial({color:0x14171a, roughness:0.3, metalness:0.85})
     );
     pedra.position.y = 0.6;
     pedra.userData.id = p.id;
     g.add(pedra);
 
     [0.05,1.2].forEach(function(y,r){
-      var anel = new THREE.Mesh(
-        new THREE.TorusGeometry(r,0.026,10,44),
-        new THREE.MeshBasicMaterial({color:p.cor})
-      );
-      anel.rotation.x = Math.PI/2;
-      anel.position.y = y;
-      g.add(anel);
+      var anel = new THREE.Mesh(new THREE.TorusGeometry(r,0.024,10,44), new THREE.MeshBasicMaterial({color:p.cor}));
+      anel.rotation.x = Math.PI/2; anel.position.y = y; g.add(anel);
     });
 
     var geo, mats;
     if (p.geo.t === 'cil'){
       geo = new THREE.CylinderGeometry(p.geo.r, p.geo.r, p.geo.h, 40);
       mats = [
-        new THREE.MeshStandardMaterial({color:0xe8e2d4, roughness:0.55, metalness:0.05}),
-        new THREE.MeshStandardMaterial({color:0xf2ede2, roughness:0.5, metalness:0.05}),
-        new THREE.MeshStandardMaterial({color:0xdcd5c5, roughness:0.55, metalness:0.05})
+        new THREE.MeshStandardMaterial({color:0xe2dcd0, roughness:0.55, metalness:0.05}),
+        new THREE.MeshStandardMaterial({color:0xf0ebe0, roughness:0.5, metalness:0.05}),
+        new THREE.MeshStandardMaterial({color:0xd6cfc0, roughness:0.55, metalness:0.05})
       ];
     } else {
       geo = new THREE.BoxGeometry(p.geo.w, p.geo.h, p.geo.a);
-      var lado = new THREE.MeshStandardMaterial({color:0x3b2a1a, roughness:0.75, metalness:0.05, emissive:p.cor, emissiveIntensity:0.06});
-      var cima = new THREE.MeshStandardMaterial({color:0x6b5233, roughness:0.7, metalness:0.05, emissive:p.cor, emissiveIntensity:0.06});
+      var lado = new THREE.MeshStandardMaterial({color:0x33251a, roughness:0.78, metalness:0.05, emissive:p.cor, emissiveIntensity:0.05});
+      var cima = new THREE.MeshStandardMaterial({color:0x6b5233, roughness:0.72, metalness:0.05, emissive:p.cor, emissiveIntensity:0.05});
       mats = [lado, lado, cima, lado, lado, lado];
     }
 
@@ -367,12 +395,12 @@
       alvoMat.needsUpdate = true;
     });
 
-    var wire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:0xffffff, wireframe:true, transparent:true, opacity:0.09}));
+    var wire = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:0xffffff, wireframe:true, transparent:true, opacity:0.07}));
     malha.add(wire);
 
     var orbita = new THREE.Mesh(
-      new THREE.TorusGeometry(0.95,0.012,8,44),
-      new THREE.MeshBasicMaterial({color:p.cor, transparent:true, opacity:0.5})
+      new THREE.TorusGeometry(0.95,0.011,8,44),
+      new THREE.MeshBasicMaterial({color:p.cor, transparent:true, opacity:0.45})
     );
     orbita.position.y = 2.15;
     orbita.rotation.x = Math.PI/2.7;
@@ -383,7 +411,6 @@
     mapa[p.id] = {grupo:g, malha:malha, orbita:orbita, baseY:2.15, p:p, fase:Math.random()*6};
   });
 
-  /* ---------------- ui ---------------- */
   var elPainel = document.getElementById('painel');
   var elNome = document.getElementById('p-nome'), elSub = document.getElementById('p-sub');
   var elDesc = document.getElementById('p-desc'), elDose = document.getElementById('p-dose');
@@ -401,7 +428,7 @@
     var b = document.createElement('button');
     b.className = 'chip';
     b.dataset.id = p.id;
-    b.innerHTML = '<i style="background:'+p.hex+';box-shadow:0 0 8px '+p.hex+'"></i>' + p.nome;
+    b.innerHTML = '<i style="background:'+p.hex+'"></i>' + p.nome;
     b.addEventListener('click', function(){ abrir(p.id); });
     elChips.appendChild(b);
   });
@@ -418,13 +445,12 @@
     t.textContent = msg;
     elToast.appendChild(t);
     setTimeout(function(){
-      t.style.transition = 'opacity .25s';
+      t.style.transition = 'opacity .22s';
       t.style.opacity = '0';
-      setTimeout(function(){ t.remove(); }, 260);
-    }, 2200);
+      setTimeout(function(){ t.remove(); }, 240);
+    }, 1900);
   }
 
-  /* ---------------- painel ---------------- */
   function atualizar(){
     if (!selecionado) return;
     var p = selecionado;
@@ -432,7 +458,7 @@
     elQtd.textContent = qtd;
     elUn.textContent = p.unidade;
     elTotal.textContent = p.preco === 0 ? 'Grátis' : brl(total);
-    elUnit.textContent = p.preco === 0 ? '' : (p.unidade === 'g' ? brl(p.preco) + '/g' : '');
+    elUnit.textContent = (p.preco !== 0 && p.unidade === 'g') ? brl(p.preco) + '/g' : '';
     document.getElementById('menos').disabled = qtd <= p.min;
     document.getElementById('mais').disabled = qtd >= p.max;
 
@@ -441,8 +467,6 @@
       texto = 'Oi! Quero a amostra grátis de 1g que vi na vitrine 3D.';
     } else if (p.unidade === 'g'){
       texto = 'Oi! Quero ' + qtd + 'g de ' + p.nome + ' — ' + brl(total) + '. Vim pela vitrine 3D.';
-    } else if (p.unidade === 'kit'){
-      texto = 'Oi! Quero ' + qtd + 'x ' + p.nome + ' — ' + brl(total) + '. Vim pela vitrine 3D.';
     } else {
       texto = 'Oi! Quero ' + qtd + 'x ' + p.nome + ' — ' + brl(total) + '. Vim pela vitrine 3D.';
     }
@@ -462,11 +486,14 @@
 
     elNome.textContent = p.nome;
     elSub.textContent = p.sub;
-    elSub.style.color = p.hex;
     elDesc.textContent = p.desc;
     elDose.textContent = p.dose;
     elObs.textContent = p.obs;
     elSelo.textContent = p.id === 'amostra' ? 'Grátis' : 'Disponível';
+    elPainel.style.borderLeftColor = p.hex;
+    elSelo.style.color = p.hex;
+    elSelo.style.borderBottomColor = p.hex + '80';
+    elTotal.style.color = p.hex;
     atualizar();
 
     elPainel.classList.add('on');
@@ -491,7 +518,6 @@
   });
   elZap.addEventListener('click', function(){ toast('Abrindo o WhatsApp'); });
 
-  /* ---------------- raycasting ---------------- */
   var ray = new THREE.Raycaster();
   var ptr = new THREE.Vector2();
   var inicio = {x:0,y:0};
@@ -542,7 +568,6 @@
     else if (selecionado) fechar();
   });
 
-  /* ---------------- loop ---------------- */
   window.addEventListener('resize', function(){
     cam.aspect = innerWidth/innerHeight;
     cam.updateProjectionMatrix();
@@ -550,6 +575,7 @@
   });
 
   var relogio = new THREE.Clock();
+  var UM = new THREE.Vector3(1,1,1);
 
   function animar(){
     requestAnimationFrame(animar);
@@ -561,10 +587,10 @@
       reg.malha.rotation.y += ativo ? 0.024 : 0.008;
       reg.malha.rotation.x = Math.sin(t*0.7 + reg.fase) * 0.14;
       reg.malha.position.y = reg.baseY + Math.sin(t*1.5 + reg.fase) * 0.1;
-      reg.malha.scale.lerp(UP.clone().multiplyScalar(ativo ? 1.14 : 1), 0.11);
+      reg.malha.scale.lerp(UM.clone().multiplyScalar(ativo ? 1.14 : 1), 0.11);
       reg.orbita.rotation.z += 0.011;
       reg.orbita.position.y = reg.malha.position.y;
-      reg.orbita.material.opacity = ativo ? 0.85 : 0.45;
+      reg.orbita.material.opacity = ativo ? 0.85 : 0.4;
     });
 
     particulas.rotation.y = t * 0.02;
@@ -579,19 +605,16 @@
     render.render(cena, cam);
   }
 
-  /* ---------------- inicio ---------------- */
   window.addEventListener('load', function(){
     animar();
-    setTimeout(function(){
-      document.getElementById('carregando').classList.add('off');
-    }, 600);
+    setTimeout(function(){ document.getElementById('carregando').classList.add('off'); }, 550);
   });
 
-  /* fallback sem WebGL */
   try {
     if (!render.getContext()) throw 0;
   } catch(e){
-    document.getElementById('carregando').innerHTML = '<p style="text-align:center;padding:24px;line-height:1.6">Seu navegador não roda 3D.<br><a href="index.html" style="color:#22d3ee">Ir para o cardápio</a></p>';
+    document.getElementById('carregando').innerHTML =
+      '<p style="text-align:center;padding:24px;line-height:1.7;letter-spacing:.1em">Seu navegador não roda 3D.<br><a href="index.html" style="color:#b8f04a">ir para o cardápio</a></p>';
   }
 })();
 </script>
