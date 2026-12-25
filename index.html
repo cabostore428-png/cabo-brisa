@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>Cabo Brisa</title>
-<link rel="preload" as="image" href="fachada-vertical.jpg" media="(max-aspect-ratio: 1/1)">
-<link rel="preload" as="image" href="fachada.jpg" media="(min-aspect-ratio: 1/1)">
+<link rel="preload" as="image" href="fachada-vertical.webp" media="(max-aspect-ratio: 1/1)">
+<link rel="preload" as="image" href="fachada-horizontal.jpg" media="(min-aspect-ratio: 1/1)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
@@ -495,6 +495,7 @@
   .modal {
     position: relative; width: min(450px, 100%); padding: 28px 26px 24px;
     transform: translateY(14px) scale(.98); transition: transform .35s ease;
+    max-height: 88vh; overflow-y: auto;
   }
   .modal-backdrop.open .modal { transform: none; }
   .modal h2 {
@@ -530,8 +531,9 @@
                  0 0 38px rgba(53,182,255,.45);
     letter-spacing: .06em; text-transform: uppercase;
   }
+  .login-modal .pista { font-size: 13px; color: rgba(255,255,255,.6); margin-bottom: 4px; }
   .login-modal label {
-    display: block; margin-top: 16px;
+    display: block; margin-top: 14px;
     font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
     color: rgba(255,255,255,.72);
   }
@@ -550,7 +552,7 @@
   }
   .btn-login {
     appearance: none; cursor: pointer; display: block; width: 100%;
-    margin-top: 22px; padding: 15px 20px; border-radius: 999px;
+    margin-top: 20px; padding: 15px 20px; border-radius: 999px;
     background: rgba(53,182,255,.14); color: #fff;
     border: 1.5px solid #35b6ff;
     font-family: inherit; font-size: 15px; font-weight: 800;
@@ -565,6 +567,16 @@
     animation: plaqueFlicker .5s linear;
   }
   .btn-login:active { filter: brightness(1.3); }
+  .troca-modo {
+    display: block; margin: 16px auto 0; background: none; border: 0;
+    color: rgba(255,255,255,.72); font-family: inherit; font-size: 13px;
+    text-decoration: underline; cursor: pointer;
+  }
+  .troca-modo:hover { color: #35b6ff; }
+  .erro-login { margin-top: 12px; font-size: 13px; color: #ff8f8f; min-height: 18px; }
+  .conta-linha { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0;
+    border-bottom: 1px solid rgba(255,255,255,.12); font-size: 14px; }
+  .conta-linha span { color: rgba(255,255,255,.55); }
 
   /* ---------- três pontinhos ---------- */
   .menu-btn {
@@ -719,20 +731,20 @@
   <div class="stage" id="stage">
     <div class="layer layer-sky" id="layerSky" aria-hidden="true">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcset="fachada.jpg">
-        <img src="fachada-vertical.jpg" alt="" fetchpriority="high" decoding="async">
+        <source media="(min-aspect-ratio: 1/1)" srcset="fachada-horizontal.jpg">
+        <img src="fachada-vertical.webp" alt="" fetchpriority="high" decoding="async">
       </picture>
     </div>
     <div class="layer layer-band layer-facade" id="layerFacade" aria-hidden="true">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcset="fachada.jpg">
-        <img src="fachada-vertical.jpg" alt="" decoding="async">
+        <source media="(min-aspect-ratio: 1/1)" srcset="fachada-horizontal.jpg">
+        <img src="fachada-vertical.webp" alt="" decoding="async">
       </picture>
     </div>
     <div class="layer layer-band layer-street" id="layerStreet" aria-hidden="true">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcset="fachada.jpg">
-        <img src="fachada-vertical.jpg" alt="" decoding="async">
+        <source media="(min-aspect-ratio: 1/1)" srcset="fachada-horizontal.jpg">
+        <img src="fachada-vertical.webp" alt="" decoding="async">
       </picture>
     </div>
     <div class="neon-layer" id="neonFacade" aria-hidden="true">
@@ -747,7 +759,7 @@
     </div>
     <canvas class="palm-canvas" id="palmCanvas" aria-hidden="true"></canvas>
     <nav class="plaques" id="plaques" aria-label="Cabo Brisa">
-      <button class="plaque plaque-login" id="btnLogin" type="button" aria-label="Login">LOGIN</button>
+      <button class="plaque plaque-login" id="btnLogin" type="button" aria-label="Entrar na conta">LOGIN</button>
       <button class="plaque plaque-shop" id="btnLoja" type="button" aria-label="Abrir a loja">SHOP</button>
       <button class="plaque plaque-faq" id="btnDuvidas" type="button" aria-label="Dúvidas frequentes">FAQ</button>
     </nav>
@@ -884,15 +896,36 @@
 
 <div class="modal-backdrop" id="loginBackdrop" hidden>
   <div class="panel modal login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
-    <button class="modal-close" id="btnFecharLogin" type="button" aria-label="Fechar login">✕</button>
-    <h2 id="loginTitle">Login</h2>
-    <form id="loginForm">
+    <button class="modal-close" id="btnFecharLogin" type="button" aria-label="Fechar">✕</button>
+    <h2 id="loginTitle">Entrar</h2>
+    <p class="pista" id="loginPista">Acessa sua conta pra agilizar o próximo pedido.</p>
+    <form id="loginForm" novalidate>
+      <div id="camposNovos" hidden>
+        <label for="loginNome">Nome</label>
+        <input id="loginNome" name="nome" type="text" autocomplete="name" maxlength="40" placeholder="Como te chamamos">
+        <label for="loginZap">WhatsApp com DDD</label>
+        <input id="loginZap" name="zap" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="(22) 9 0000-0000">
+      </div>
       <label for="loginEmail">E-mail</label>
       <input id="loginEmail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="seu@email.com">
       <label for="loginSenha">Senha</label>
       <input id="loginSenha" name="senha" type="password" autocomplete="current-password" placeholder="••••••••">
-      <button class="btn-login" type="submit">Entrar</button>
+      <button class="btn-login" id="btnEnviarLogin" type="submit">Entrar</button>
+      <p class="erro-login" id="loginErro"></p>
     </form>
+    <button class="troca-modo" id="trocaModo" type="button">Não tenho conta — criar uma</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="contaBackdrop" hidden>
+  <div class="panel modal login-modal" role="dialog" aria-modal="true" aria-labelledby="contaTitle">
+    <button class="modal-close" id="btnFecharConta" type="button" aria-label="Fechar">✕</button>
+    <h2 id="contaTitle">Sua conta</h2>
+    <p class="pista">Logado neste aparelho.</p>
+    <div class="conta-linha"><span>Nome</span><b id="contaNome">—</b></div>
+    <div class="conta-linha"><span>WhatsApp</span><b id="contaZap">—</b></div>
+    <div class="conta-linha"><span>E-mail</span><b id="contaEmail">—</b></div>
+    <button class="btn-login" id="btnSair" type="button" style="margin-top:22px">Sair da conta</button>
   </div>
 </div>
 
@@ -925,7 +958,7 @@
     offStreet:  { cx: .485, cy: .865, rx: .270, ry: .165 },
     letters: { cy: .486, ry: .030, rx: .023,
                centers: [.350, .382, .412, .448, .497, .529, .550, .574, .604] },
-    palm: { file: "fachada-vertical.jpg",
+    palm: { file: "fachada-vertical.webp",
             rect: { x: .600, y: .110, w: .400, h: .390 },
             crown: { x: .922, y: .412 },
             feather: [.10, .02, .10, .10], disp: .080 },
@@ -942,7 +975,7 @@
     offStreet:  { cx: .500, cy: .920, rx: .205, ry: .115 },
     letters: { cy: .438, ry: .048, rx: .017,
                centers: [.407, .431, .453, .479, .515, .538, .553, .571, .592] },
-    palm: { file: "fachada.jpg",
+    palm: { file: "fachada-horizontal.jpg",
             rect: { x: .575, y: 0, w: .425, h: .420 },
             crown: { x: .837, y: .238 },
             feather: [.09, .02, .012, .13], disp: .049 },
@@ -1807,7 +1840,152 @@
     toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 3400);
   }
 
-  /* ================= três pontinhos (ligado antes de tudo) ================= */
+  /* ================= contas (no próprio aparelho) ================= */
+  var CHAVE_CONTAS = "cb_contas";
+  var CHAVE_SESSAO = "cb_sessao";
+
+  function contasLer() {
+    try { return JSON.parse(localStorage.getItem(CHAVE_CONTAS) || "[]"); }
+    catch (e) { return []; }
+  }
+  function contasGravar(lista) {
+    localStorage.setItem(CHAVE_CONTAS, JSON.stringify(lista));
+  }
+  function sessaoLer() {
+    try { return JSON.parse(localStorage.getItem(CHAVE_SESSAO) || "null"); }
+    catch (e) { return null; }
+  }
+  function sessaoGravar(conta) {
+    localStorage.setItem(CHAVE_SESSAO, JSON.stringify({
+      nome: conta.nome, zap: conta.zap, email: conta.email
+    }));
+  }
+  function sessaoLimpar() { localStorage.removeItem(CHAVE_SESSAO); }
+
+  var btnLogin = document.getElementById("btnLogin");
+  var loginBd = document.getElementById("loginBackdrop");
+  var contaBd = document.getElementById("contaBackdrop");
+  var modo = "entrar";
+
+  function atualizarPlaqueLogin() {
+    var s = sessaoLer();
+    if (s && s.nome) {
+      btnLogin.textContent = s.nome.split(" ")[0].slice(0, 10);
+      btnLogin.setAttribute("aria-label", "Sua conta");
+    } else {
+      btnLogin.textContent = "LOGIN";
+      btnLogin.setAttribute("aria-label", "Entrar na conta");
+    }
+    atualizarCarrinho();
+  }
+  function mudarModo(novo) {
+    modo = novo;
+    var criar = modo === "criar";
+    document.getElementById("loginTitle").textContent = criar ? "Criar conta" : "Entrar";
+    document.getElementById("loginPista").textContent = criar
+      ? "Só o nome e o WhatsApp, o resto é opcional."
+      : "Acessa sua conta pra agilizar o próximo pedido.";
+    document.getElementById("camposNovos").hidden = !criar;
+    document.getElementById("btnEnviarLogin").textContent = criar ? "Criar conta" : "Entrar";
+    document.getElementById("trocaModo").textContent = criar
+      ? "Já tenho conta — entrar"
+      : "Não tenho conta — criar uma";
+    document.getElementById("loginErro").textContent = "";
+  }
+  function abrirLogin(qual) {
+    if (introActive) finishIntro(true);
+    mudarModo(qual || "entrar");
+    loginBd.hidden = false;
+    requestAnimationFrame(function () {
+      loginBd.classList.add("open");
+      document.getElementById("loginEmail").focus({ preventScroll: true });
+    });
+  }
+  function fecharLogin() {
+    loginBd.classList.remove("open");
+    setTimeout(function () { if (!loginBd.classList.contains("open")) loginBd.hidden = true; }, 400);
+    document.getElementById("loginErro").textContent = "";
+  }
+  function abrirConta() {
+    if (introActive) finishIntro(true);
+    var s = sessaoLer();
+    if (!s) { abrirLogin("entrar"); return; }
+    document.getElementById("contaNome").textContent = s.nome || "—";
+    document.getElementById("contaZap").textContent = s.zap || "—";
+    document.getElementById("contaEmail").textContent = s.email || "—";
+    contaBd.hidden = false;
+    requestAnimationFrame(function () {
+      contaBd.classList.add("open");
+      document.getElementById("btnFecharConta").focus({ preventScroll: true });
+    });
+  }
+  function fecharConta() {
+    contaBd.classList.remove("open");
+    setTimeout(function () { if (!contaBd.classList.contains("open")) contaBd.hidden = true; }, 400);
+  }
+
+  btnLogin.addEventListener("click", abrirConta);
+  document.getElementById("btnFecharLogin").addEventListener("click", fecharLogin);
+  document.getElementById("btnFecharConta").addEventListener("click", fecharConta);
+  document.getElementById("trocaModo").addEventListener("click", function () {
+    mudarModo(modo === "entrar" ? "criar" : "entrar");
+  });
+  loginBd.addEventListener("click", function (e) { if (e.target === loginBd) fecharLogin(); });
+  contaBd.addEventListener("click", function (e) { if (e.target === contaBd) fecharConta(); });
+
+  document.getElementById("btnSair").addEventListener("click", function () {
+    sessaoLimpar();
+    atualizarPlaqueLogin();
+    fecharConta();
+    showToast("Saiu da conta.");
+  });
+
+  document.getElementById("loginForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var erroEl = document.getElementById("loginErro");
+    var email = document.getElementById("loginEmail").value.trim().toLowerCase();
+    var senha = document.getElementById("loginSenha").value;
+    erroEl.textContent = "";
+
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      erroEl.textContent = "Digita um e-mail válido.";
+      return;
+    }
+    if (senha.length < 4) {
+      erroEl.textContent = "A senha precisa de pelo menos 4 caracteres.";
+      return;
+    }
+
+    var contas = contasLer();
+
+    if (modo === "criar") {
+      var nome = document.getElementById("loginNome").value.trim();
+      var zap = document.getElementById("loginZap").value.trim();
+      if (nome.length < 2) { erroEl.textContent = "Digita seu nome."; return; }
+      if (contas.some(function (c) { return c.email === email; })) {
+        erroEl.textContent = "Esse e-mail já tem conta. Tenta entrar.";
+        return;
+      }
+      var nova = { nome: nome, zap: zap, email: email, senha: btoa(senha) };
+      contas.push(nova);
+      contasGravar(contas);
+      sessaoGravar(nova);
+      atualizarPlaqueLogin();
+      fecharLogin();
+      showToast("Conta criada. Bem-vindo, " + nome.split(" ")[0] + ".");
+      return;
+    }
+
+    var conta = contas.filter(function (c) { return c.email === email; })[0];
+    if (!conta) { erroEl.textContent = "Não achei conta com esse e-mail."; return; }
+    if (conta.senha !== btoa(senha)) { erroEl.textContent = "Senha errada."; return; }
+    sessaoGravar(conta);
+    atualizarPlaqueLogin();
+    fecharLogin();
+    showToast("Entrou como " + conta.nome.split(" ")[0] + ".");
+  });
+
+  /* ================= três pontinhos ================= */
   var MENU = [
     { id: "como",      titulo: "Como funciona",       cor: "#00ff96" },
     { id: "calc",      titulo: "Calculadora e quiz",  cor: "#2fb9ff" },
@@ -2059,7 +2237,7 @@
   var btnFinalizar = document.getElementById("btnFinalizar");
   function fmt(v) { return "R$ " + v.toFixed(2).replace(".", ","); }
 
-  function updateCart() {
+  function atualizarCarrinho() {
     var total = 0, items = 0;
     PRODUCTS.forEach(function (p, i) {
       var sub = qty[i] * p.price;
@@ -2077,11 +2255,13 @@
       btnFinalizar.setAttribute("aria-disabled", "true");
       btnFinalizar.href = "https://wa.me/" + WHATSAPP;
     } else {
+      var s = sessaoLer();
       var lines = ["Olá, Cabo Brisa! Quero fazer um pedido:"];
       PRODUCTS.forEach(function (p, i) {
         if (qty[i] > 0) lines.push("• " + qty[i] + "× " + p.name + " — " + fmt(qty[i] * p.price));
       });
       lines.push("Total: " + fmt(total));
+      if (s && s.nome) lines.push("Em nome de: " + s.nome);
       btnFinalizar.classList.remove("disabled");
       btnFinalizar.setAttribute("aria-disabled", "false");
       btnFinalizar.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(lines.join("\n"));
@@ -2092,7 +2272,7 @@
       var i = parseInt(btn.getAttribute("data-i"), 10);
       var d = parseInt(btn.getAttribute("data-act"), 10);
       qty[i] = Math.max(0, Math.min(99, qty[i] + d));
-      updateCart();
+      atualizarCarrinho();
     });
   });
   btnFinalizar.addEventListener("click", function (e) {
@@ -2101,7 +2281,6 @@
       showToast("Escolhe pelo menos um item pra finalizar o pedido.");
     }
   });
-  updateCart();
 
   var cartWrap = document.getElementById("cartWrap");
   var cartToggle = document.getElementById("cartToggle");
@@ -2174,7 +2353,6 @@
   document.getElementById("btnVoltar").addEventListener("click", exitShop);
 
   var backdrop = document.getElementById("duvidasBackdrop");
-  var loginBackdrop = document.getElementById("loginBackdrop");
   function openDuvidas() {
     if (introActive) finishIntro(true);
     lastFocus = document.activeElement;
@@ -2196,49 +2374,21 @@
   document.getElementById("btnFecharDuvidas").addEventListener("click", closeDuvidas);
   backdrop.addEventListener("click", function (e) { if (e.target === backdrop) closeDuvidas(); });
 
-  function openLogin() {
-    if (introActive) finishIntro(true);
-    lastFocus = document.activeElement;
-    modalOpen = true;
-    lastInteraction = Date.now();
-    resetPan(0.08);
-    loginBackdrop.hidden = false;
-    requestAnimationFrame(function () {
-      loginBackdrop.classList.add("open");
-      document.getElementById("loginEmail").focus({ preventScroll: true });
-    });
-  }
-  function closeLogin() {
-    modalOpen = false;
-    lastInteraction = Date.now();
-    loginBackdrop.classList.remove("open");
-    setTimeout(function () {
-      if (!loginBackdrop.classList.contains("open")) loginBackdrop.hidden = true;
-    }, 400);
-    if (lastFocus) lastFocus.focus({ preventScroll: true });
-  }
-  document.getElementById("btnLogin").addEventListener("click", openLogin);
-  document.getElementById("btnFecharLogin").addEventListener("click", closeLogin);
-  loginBackdrop.addEventListener("click", function (e) {
-    if (e.target === loginBackdrop) closeLogin();
-  });
-  document.getElementById("loginForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    showToast("O login ainda não está liberado — por enquanto, a loja está aberta no SHOP.");
-  });
-
   document.addEventListener("keydown", function (e) {
     lastInteraction = Date.now();
     if (e.key === "Escape" && backdrop.classList.contains("open")) closeDuvidas();
-    if (e.key === "Escape" && loginBackdrop.classList.contains("open")) closeLogin();
     if (e.key === "Escape" && !sheetEl.hidden) fecharMenu();
+    if (e.key === "Escape" && !loginBd.hidden) fecharLogin();
+    if (e.key === "Escape" && !contaBd.hidden) fecharConta();
     if (e.key === "Escape" && inShop && cartWrap.classList.contains("open")) {
       cartWrap.classList.remove("open");
       cartToggle.setAttribute("aria-expanded", "false");
     }
   });
 
-  /* ================= arranque da cena ================= */
+  atualizarPlaqueLogin();
+  atualizarCarrinho();
+
   try {
     positionNeon();
     applyNeon();
