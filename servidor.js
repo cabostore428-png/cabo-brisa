@@ -1,8 +1,10 @@
-/* Cabo Brisa — API
-   Pedidos, estoque, painel do admin e contas (cadastro, login,
-   sessão por cookie e saída). Sem framework além do express e do
-   driver do Postgres: senha com scrypt, sessão com token aleatório,
-   cookie httpOnly. O site fica no Cloudflare; aqui só a API. */
+/* Cabo Brisa — servidor
+   Serve o site (index.html, assets, imagens) e a API: pedidos,
+   estoque, painel do admin e contas (cadastro, login, sessão por
+   cookie e saída). Sem framework além do express e do driver do
+   Postgres: senha com scrypt, sessão com token aleatório, cookie
+   httpOnly. */
+const path = require("path");
 const express = require("express");
 const crypto = require("crypto");
 const { Pool } = require("pg");
@@ -14,16 +16,19 @@ const SITE_ORIGIN = process.env.SITE_ORIGIN || "https://cabostore.de";
 const TG_TOKEN = process.env.TELEGRAM_TOKEN || "";
 const TG_CHAT = process.env.TELEGRAM_CHAT_ID || "";
 const PROD = process.env.NODE_ENV !== "development";
+const RAIZ = __dirname;
 
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "64kb" }));
 
 /* ---------- CORS com credenciais ----------
-   O cookie de sessão só viaja se a origem for liberada e
-   Access-Control-Allow-Credentials estiver ligado. */
+   O site e a API ficam no mesmo domínio, mas o cookie de sessão
+   também vale vindo de www e de api. Só viaja se a origem for
+   liberada e Access-Control-Allow-Credentials estiver ligado. */
 const ORIGENS = [
   SITE_ORIGIN,
   "https://www.cabostore.de",
+  "https://api.cabostore.de",
   "http://localhost:3000",
   "http://localhost:5500",
   "http://127.0.0.1:5500"
@@ -54,13 +59,33 @@ function lerCookies(req) {
 }
 function setCookie(res, nome, valor, maxAgeSeg) {
   res.append("Set-Cookie", nome + "=" + encodeURIComponent(valor) +
-    "; Path=/; HttpOnly; SameSite=None" + (PROD ? "; Secure" : "") +
+    "; Path=/; HttpOnly; SameSite=Lax" + (PROD ? "; Secure" : "") +
     "; Max-Age=" + maxAgeSeg);
 }
 function limpaCookie(res, nome) {
-  res.append("Set-Cookie", nome + "=; Path=/; HttpOnly; SameSite=None" +
+  res.append("Set-Cookie", nome + "=; Path=/; HttpOnly; SameSite=Lax" +
     (PROD ? "; Secure" : "") + "; Max-Age=0");
 }
+
+/* ---------- Site: arquivos estáticos ----------
+   HTML sempre revalidado (para deploy novo aparecer na hora) e
+   imagens com cache longo (para a fachada não piscar toda visita).
+   Vem antes das rotas da API porque caminho de arquivo sempre
+   ganha; nenhuma rota começa com nome de arquivo. */
+app.use(express.static(RAIZ, {
+  index: "index.html",
+  extensions: ["html"],
+  dotfiles: "ignore",
+  setHeaders: function (res, arquivo) {
+    if (/index\.html$/i.test(arquivo)) {
+      res.setHeader("Cache-Control", "no-cache, must-revalidate");
+    } else if (/\.(jpe?g|png|webp|avif|gif|svg|ico)$/i.test(arquivo)) {
+      res.setHeader("Cache-Control", "public, max-age=2592000, immutable");
+    } else if (/\.(js|css|woff2?|ttf|otf)$/i.test(arquivo)) {
+      res.setHeader("Cache-Control", "public, max-age=86400");
+    }
+  }
+}));
 
 /* ---------- Banco ---------- */
 const pool = new Pool({
@@ -416,12 +441,17 @@ app.post("/api/admin/religar", exigeAdmin, async function (req, res) {
   res.json({ ok: true, religado_em: new Date().toISOString() });
 });
 
-app.get("/", function (req, res) {
-  res.json({ ok: true, servico: "cabo-brisa-api" });
+/* Rota de API que não existe responde JSON, não HTML */
+app.use("/api", function (req, res) {
+  res.status(404).json({ erro: "Rota não encontrada." });
 });
 
-app.use(function (req, res) {
-  res.status(404).json({ erro: "Rota não encontrada." });
+/* Qualquer outro caminho cai no site (funciona em Express 4 e 5) */
+app.use(function (req, res, next) {
+  if (req.method !== "GET" && req.method !== "HEAD") return next();
+  res.sendFile(path.join(RAIZ, "index.html"), function (err) {
+    if (err) next(err);
+  });
 });
 
 /* O servidor sobe mesmo se a preparação do banco falhar: assim a
@@ -433,6 +463,6 @@ criaTabelas()
   })
   .then(function () {
     app.listen(PORT, function () {
-      console.log("API no ar na porta " + PORT);
+      console.log("No ar na porta " + PORT);
     });
   });
