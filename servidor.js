@@ -1,9 +1,7 @@
 /* Cabo Brisa — servidor
-   Serve o site (index.html, assets, imagens) e a API: pedidos,
-   estoque, painel do admin e contas (cadastro, login, sessão por
-   cookie e saída). Sem framework além do express e do driver do
-   Postgres: senha com scrypt, sessão com token aleatório, cookie
-   httpOnly. */
+   Serve o site e a API: pedidos, estoque, contas e o chat ao vivo.
+   Sem framework além do express e do driver do Postgres: senha com
+   scrypt, sessão com token aleatório, cookie httpOnly. */
 const path = require("path");
 const express = require("express");
 const crypto = require("crypto");
@@ -21,10 +19,7 @@ const RAIZ = __dirname;
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "64kb" }));
 
-/* ---------- CORS com credenciais ----------
-   O site e a API ficam no mesmo domínio, mas o cookie de sessão
-   também vale vindo de www e de api. Só viaja se a origem for
-   liberada e Access-Control-Allow-Credentials estiver ligado. */
+/* ---------- CORS com credenciais ---------- */
 const ORIGENS = [
   SITE_ORIGIN,
   "https://www.cabostore.de",
@@ -46,7 +41,7 @@ app.use(function (req, res, next) {
   next();
 });
 
-/* ---------- Cookies na mão (sem dependência extra) ---------- */
+/* ---------- Cookies na mão ---------- */
 function lerCookies(req) {
   const out = {};
   (req.headers.cookie || "").split(";").forEach(function (p) {
@@ -67,11 +62,7 @@ function limpaCookie(res, nome) {
     (PROD ? "; Secure" : "") + "; Max-Age=0");
 }
 
-/* ---------- Site: arquivos estáticos ----------
-   HTML sempre revalidado (para deploy novo aparecer na hora) e
-   imagens com cache longo (para a fachada não piscar toda visita).
-   Vem antes das rotas da API porque caminho de arquivo sempre
-   ganha; nenhuma rota começa com nome de arquivo. */
+/* ---------- Site ---------- */
 app.use(express.static(RAIZ, {
   index: "index.html",
   extensions: ["html"],
@@ -94,15 +85,12 @@ const pool = new Pool({
     ? { rejectUnauthorized: false } : false
 });
 
-/* Colunas que o código usa. Se a tabela já existir com outro
-   formato (o caso do estoque antigo), isto acrescenta o que falta
-   sem apagar nada e sem derrubar o boot. */
 async function garanteColunas(tabela, colunas) {
   for (const c of colunas) {
     try {
       await pool.query(
         "ALTER TABLE " + tabela + " ADD COLUMN IF NOT EXISTS " + c);
-    } catch (e) { /* tabela ainda não existe: o CREATE cuida */ }
+    } catch (e) {}
   }
 }
 
@@ -144,30 +132,38 @@ async function criaTabelas() {
     );
   `);
 
-  /* Estoque em tabela própria: a antiga `estoque` tinha outro
-     formato (uma coluna por produto) e quebrava o upsert por
-     `produto`. Aqui nada encosta nela. */
   await pool.query(`
     CREATE TABLE IF NOT EXISTS estoque_produtos (
       produto TEXT PRIMARY KEY,
       unidades INTEGER NOT NULL DEFAULT 0
     );
   `);
-
   try {
     await pool.query(`
       INSERT INTO estoque_produtos (produto, unidades) VALUES
-        ('prensado', 0), ('mdma', 0), ('kit', 0)
+        ('pastel', 0), ('hamburguer', 0), ('combo', 0)
       ON CONFLICT (produto) DO NOTHING;
     `);
-  } catch (e) { console.warn("seed de estoque:", e.message); }
+  } catch (e) {}
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS mensagens (
+      id SERIAL PRIMARY KEY,
+      chave TEXT NOT NULL,
+      de TEXT NOT NULL,
+      nome TEXT,
+      texto TEXT NOT NULL,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS mensagens_chave_id
+    ON mensagens (chave, id);
+  `);
 
   await migraEstoqueAntigo();
 }
 
-/* Traz pro formato novo o que já estiver cadastrado na tabela
-   antiga, seja qual for o formato dela. Nunca sobrescreve um
-   número maior já existente. Falha aqui não derruba o boot. */
 async function migraEstoqueAntigo() {
   try {
     const cols = await pool.query(
@@ -175,7 +171,6 @@ async function migraEstoqueAntigo() {
        WHERE table_name = 'estoque'`);
     const nomes = cols.rows.map(function (r) { return r.column_name; });
     if (!nomes.length) return;
-
     if (nomes.indexOf("produto") !== -1 && nomes.indexOf("unidades") !== -1) {
       await pool.query(`
         INSERT INTO estoque_produtos (produto, unidades)
@@ -184,16 +179,14 @@ async function migraEstoqueAntigo() {
         ON CONFLICT (produto) DO UPDATE
           SET unidades = GREATEST(estoque_produtos.unidades, EXCLUDED.unidades);
       `);
-      console.log("estoque antigo migrado (formato produto/unidades)");
       return;
     }
-
-    const mapa = { prensado: "prensado", mdma: "mdma", cocaina: "mdma", kit: "kit" };
+    const mapa = { pastel: "pastel", hamburguer: "hamburguer", combo: "combo",
+                   prensado: "prensado", mdma: "mdma", cocaina: "mdma", kit: "kit" };
     const achadas = Object.keys(mapa).filter(function (c) {
       return nomes.indexOf(c) !== -1;
     });
     if (!achadas.length) return;
-
     const r = await pool.query(
       "SELECT " + achadas.join(", ") + " FROM estoque LIMIT 1");
     if (!r.rows.length) return;
@@ -205,7 +198,6 @@ async function migraEstoqueAntigo() {
            SET unidades = GREATEST(estoque_produtos.unidades, EXCLUDED.unidades)`,
         [mapa[c], n]);
     }
-    console.log("estoque antigo migrado (colunas por produto)");
   } catch (e) {
     console.warn("migração de estoque ignorada:", e.message);
   }
@@ -264,7 +256,7 @@ async function avisaTelegram(texto) {
         disable_web_page_preview: true
       })
     });
-  } catch (e) { /* aviso não pode derrubar o pedido */ }
+  } catch (e) {}
 }
 
 /* ---------- Contas ---------- */
@@ -332,9 +324,51 @@ app.post("/api/sair", async function (req, res) {
   const token = lerCookies(req).cb_sessao;
   try {
     if (token) await pool.query("DELETE FROM sessoes WHERE token = $1", [token]);
-  } catch (e) { /* sair sempre dá certo pro cliente */ }
+  } catch (e) {}
   limpaCookie(res, "cb_sessao");
   res.json({ ok: true });
+});
+
+/* ---------- Chat ao vivo ---------- */
+const ultimoAviso = {};
+
+app.get("/api/chat", async function (req, res) {
+  const chave = String(req.query.chave || "").slice(0, 40);
+  const desde = Math.max(0, parseInt(req.query.desde, 10) || 0);
+  if (!chave) return res.status(400).json({ erro: "Falta a chave." });
+  try {
+    const r = await pool.query(
+      `SELECT id, de, texto, criado_em FROM mensagens
+       WHERE chave = $1 AND id > $2 ORDER BY id ASC LIMIT 60`,
+      [chave, desde]
+    );
+    res.json({ mensagens: r.rows });
+  } catch (err) {
+    res.status(500).json({ erro: "Erro ao ler a conversa." });
+  }
+});
+
+app.post("/api/chat", async function (req, res) {
+  const chave = String(req.body.chave || "").slice(0, 40);
+  const texto = String(req.body.texto || "").trim().slice(0, 400);
+  const nome = String(req.body.nome || "").trim().slice(0, 40);
+  if (!chave || !texto) return res.status(400).json({ erro: "Mensagem vazia." });
+  try {
+    const r = await pool.query(
+      `INSERT INTO mensagens (chave, de, nome, texto)
+       VALUES ($1, 'cliente', $2, $3) RETURNING id, criado_em`,
+      [chave, nome, texto]
+    );
+    const agora = Date.now();
+    if (!ultimoAviso[chave] || agora - ultimoAviso[chave] > 20000) {
+      ultimoAviso[chave] = agora;
+      avisaTelegram("<b>Chat do site</b>" + (nome ? " — " + nome : "") +
+        "\n" + texto + "\n\n<code>" + chave + "</code>");
+    }
+    res.status(201).json({ id: r.rows[0].id, criado_em: r.rows[0].criado_em });
+  } catch (err) {
+    res.status(500).json({ erro: "Não deu pra enviar." });
+  }
 });
 
 /* ---------- Pedidos ---------- */
@@ -409,6 +443,55 @@ app.get("/api/admin/pedidos", exigeAdmin, async function (req, res) {
   }
 });
 
+/* conversas do chat, mais recentes primeiro */
+app.get("/api/admin/chat", exigeAdmin, async function (req, res) {
+  try {
+    const r = await pool.query(`
+      SELECT m.chave,
+             MAX(m.criado_em) AS ultima,
+             MAX(m.nome) AS nome,
+             (SELECT texto FROM mensagens x
+              WHERE x.chave = m.chave ORDER BY x.id DESC LIMIT 1) AS texto,
+             COUNT(*) AS total
+      FROM mensagens m
+      GROUP BY m.chave
+      ORDER BY ultima DESC
+      LIMIT 60`);
+    res.json(r.rows);
+  } catch (err) {
+    res.status(500).json({ erro: "Erro ao listar conversas." });
+  }
+});
+
+app.get("/api/admin/chat/:chave", exigeAdmin, async function (req, res) {
+  try {
+    const r = await pool.query(
+      `SELECT id, de, nome, texto, criado_em FROM mensagens
+       WHERE chave = $1 ORDER BY id ASC LIMIT 300`,
+      [String(req.params.chave).slice(0, 40)]
+    );
+    res.json({ mensagens: r.rows });
+  } catch (err) {
+    res.status(500).json({ erro: "Erro ao ler a conversa." });
+  }
+});
+
+app.post("/api/admin/chat/:chave", exigeAdmin, async function (req, res) {
+  const chave = String(req.params.chave).slice(0, 40);
+  const texto = String(req.body.texto || "").trim().slice(0, 400);
+  if (!texto) return res.status(400).json({ erro: "Mensagem vazia." });
+  try {
+    const r = await pool.query(
+      `INSERT INTO mensagens (chave, de, texto)
+       VALUES ($1, 'loja', $2) RETURNING id, criado_em`,
+      [chave, texto]
+    );
+    res.status(201).json({ id: r.rows[0].id, criado_em: r.rows[0].criado_em });
+  } catch (err) {
+    res.status(500).json({ erro: "Não deu pra responder." });
+  }
+});
+
 app.post("/api/admin/estoque", exigeAdmin, async function (req, res) {
   const produto = String(req.body.produto || "").trim();
   const unidades = Math.max(0, parseInt(req.body.unidades, 10) || 0);
@@ -441,12 +524,10 @@ app.post("/api/admin/religar", exigeAdmin, async function (req, res) {
   res.json({ ok: true, religado_em: new Date().toISOString() });
 });
 
-/* Rota de API que não existe responde JSON, não HTML */
 app.use("/api", function (req, res) {
   res.status(404).json({ erro: "Rota não encontrada." });
 });
 
-/* Qualquer outro caminho cai no site (funciona em Express 4 e 5) */
 app.use(function (req, res, next) {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
   res.sendFile(path.join(RAIZ, "index.html"), function (err) {
@@ -454,9 +535,6 @@ app.use(function (req, res, next) {
   });
 });
 
-/* O servidor sobe mesmo se a preparação do banco falhar: assim a
-   API responde (e o log mostra o motivo) em vez de o deploy morrer
-   calado com status 1. */
 criaTabelas()
   .catch(function (err) {
     console.error("Falha ao preparar o banco:", err.message);
