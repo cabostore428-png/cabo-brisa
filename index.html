@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>Cabo Brisa</title>
-<link rel="preload" as="image" href="fachada-vertical.webp" media="(max-aspect-ratio: 1/1)">
-<link rel="preload" as="image" href="fachada-horizontal.jpg" media="(min-aspect-ratio: 1/1)">
+<link rel="preload" as="image" href="assets/fachada-vertical.webp" media="(max-aspect-ratio: 1/1)">
+<link rel="preload" as="image" href="assets/fachada-horizontal.jpg" media="(min-aspect-ratio: 1/1)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
@@ -427,6 +427,12 @@
   .thumb {
     position: relative; flex: none;
     width: min(23.5vh, 33vw, 156px); height: min(23.5vh, 33vw, 156px);
+    border-radius: 50%; border: 2px solid var(--c);
+    background: radial-gradient(circle at 38% 32%,
+      color-mix(in srgb, var(--c) 55%, #0a1622) 0%,
+      #071019 72%);
+    box-shadow: 0 0 22px color-mix(in srgb, var(--c) 70%, transparent),
+                0 18px 34px rgba(0,0,0,.55);
   }
   .thumb::before { /* halo da cor do produto, sem card em volta */
     content: ""; position: absolute; inset: -34%; border-radius: 50%;
@@ -441,7 +447,9 @@
     box-shadow: 0 0 22px color-mix(in srgb, var(--c) 70%, transparent),
                 0 18px 34px rgba(0,0,0,.55);
     animation: spin 34s linear infinite, floaty 5.5s ease-in-out infinite alternate;
+    background: #071019;
   }
+  .thumb img.falhou { opacity: 0; }
   @keyframes spin { to { rotate: 360deg; } }
   @keyframes floaty { from { transform: translateY(-4px); } to { transform: translateY(5px); } }
   .product:nth-child(2) .thumb img { animation-duration: 40s, 6.4s; }
@@ -714,7 +722,7 @@
   /* plaquinha LOGIN vira o primeiro nome de quem entrou */
   body.logado .plaque-login { --pc: #7fffc9; }
 
-  /* ---------- Menu ⋮ e chat ---------- */
+  /* ---------- Menu ⋮ ---------- */
   .icon-btn {
     position: fixed; z-index: 8; width: 42px; height: 42px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
@@ -757,7 +765,7 @@
   .sheet-back.open { opacity: 1; visibility: visible; transition: opacity .3s ease; }
   .sheet {
     position: fixed; z-index: 11; top: 0; right: 0; bottom: 0;
-    width: min(330px, 88vw);
+    width: min(340px, 90vw);
     display: flex; flex-direction: column;
     padding: calc(20px + env(safe-area-inset-top, 0px)) 20px
       calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
@@ -804,12 +812,13 @@
   }
   .sheet-close:hover, .sheet-close:focus-visible { border-color: #fff; outline: none; }
 
+  /* ---------- Chat ao vivo ---------- */
   .chat-panel {
     position: fixed; z-index: 11;
     left: calc(16px + env(safe-area-inset-left, 0px));
     bottom: calc(70px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    width: min(330px, 86vw);
-    max-height: min(70vh, 470px);
+    width: min(340px, 88vw);
+    height: min(70vh, 470px);
     display: flex; flex-direction: column;
     padding: 15px; border-radius: 20px;
     background: rgba(4,8,18,.96);
@@ -824,7 +833,7 @@
   }
   .chat-head {
     display: flex; align-items: flex-start; justify-content: space-between;
-    gap: 10px; margin-bottom: 10px;
+    gap: 10px; margin-bottom: 10px; flex: none;
   }
   .chat-head strong {
     display: block; font-family: "Baloo 2", system-ui, sans-serif;
@@ -833,6 +842,11 @@
   .chat-head small {
     display: block; margin-top: 2px; font-size: 11px;
     color: rgba(255,255,255,.55); letter-spacing: .05em;
+  }
+  .chat-head small .on {
+    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: #00ff96; box-shadow: 0 0 7px #00ff96; margin-right: 5px;
+    vertical-align: .1em;
   }
   .chat-close {
     appearance: none; cursor: pointer; flex: none;
@@ -854,14 +868,19 @@
     align-self: flex-end;
     background: rgba(0,255,150,.16); border: 1px solid rgba(0,255,150,.4);
   }
-  .chat-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  .chat-msg.loja { border-left: 2px solid #00ff96; }
+  .chat-msg .hora {
+    display: block; margin-top: 3px; font-size: 10px;
+    color: rgba(255,255,255,.45);
+  }
+  .chat-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; flex: none; }
   .chat-chip {
     appearance: none; cursor: pointer; padding: 7px 12px; border-radius: 999px;
     background: rgba(0,255,150,.1); border: 1px solid rgba(0,255,150,.4);
     color: #dfffe9; font-family: inherit; font-size: 12px; font-weight: 600;
   }
   .chat-chip:hover, .chat-chip:focus-visible { background: rgba(0,255,150,.22); outline: none; }
-  .chat-form { display: flex; gap: 8px; margin-top: 10px; }
+  .chat-form { display: flex; gap: 8px; margin-top: 10px; flex: none; }
   .chat-form input {
     flex: 1; min-width: 0; padding: 11px 13px; border-radius: 12px;
     background: rgba(2,9,16,.7); border: 1px solid rgba(0,255,150,.4);
@@ -878,7 +897,7 @@
   .chat-send:hover, .chat-send:focus-visible { background: rgba(0,255,150,.3); outline: none; }
   .chat-send svg { width: 19px; height: 19px; }
   @media (max-height: 560px) {
-    .chat-panel { max-height: 74vh; }
+    .chat-panel { height: 78vh; }
     .chat-chips { display: none; }
   }
 
@@ -926,20 +945,20 @@
   <div class="stage" id="stage">
     <div class="layer layer-sky" id="layerSky" aria-hidden="true">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcset="fachada-horizontal.jpg">
-        <img src="fachada-vertical.webp" alt="" fetchpriority="high" decoding="async">
+        <source media="(min-aspect-ratio: 1/1)" srcset="assets/fachada-horizontal.jpg">
+        <img src="assets/fachada-vertical.webp" alt="" fetchpriority="high" decoding="async">
       </picture>
     </div>
     <div class="layer layer-band layer-facade" id="layerFacade" aria-hidden="true">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcset="fachada-horizontal.jpg">
-        <img src="fachada-vertical.webp" alt="" decoding="async">
+        <source media="(min-aspect-ratio: 1/1)" srcset="assets/fachada-horizontal.jpg">
+        <img src="assets/fachada-vertical.webp" alt="" decoding="async">
       </picture>
     </div>
     <div class="layer layer-band layer-street" id="layerStreet" aria-hidden="true">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcset="fachada-horizontal.jpg">
-        <img src="fachada-vertical.webp" alt="" decoding="async">
+        <source media="(min-aspect-ratio: 1/1)" srcset="assets/fachada-horizontal.jpg">
+        <img src="assets/fachada-vertical.webp" alt="" decoding="async">
       </picture>
     </div>
     <div class="neon-layer" id="neonFacade" aria-hidden="true">
@@ -980,7 +999,7 @@
     <circle cx="12" cy="19" r="1.9"></circle>
   </svg>
 </button>
-<button class="icon-btn" id="chatBtn" type="button" aria-label="Abrir chat" aria-expanded="false" aria-controls="chatPanel">
+<button class="icon-btn" id="chatBtn" type="button" aria-label="Falar com a loja" aria-expanded="false" aria-controls="chatPanel">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.3 9.3 0 0 1-3.3-.6L4 21l1.7-4.2A8.2 8.2 0 0 1 4.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 7.4 8.4z"></path>
   </svg>
@@ -1002,25 +1021,45 @@
       <span class="ic" aria-hidden="true">➤</span>
       <span>Telegram<small>Avisos e novidades</small></span>
     </a>
+    <button class="sheet-link" type="button" id="sheetChat">
+      <span class="ic" aria-hidden="true">💬</span>
+      <span>Chat do site<small>Fala direto com a loja, aqui dentro</small></span>
+    </button>
   </div>
 
   <div class="sheet-group">
-    <h3>Como funciona</h3>
+    <h3>Pedido</h3>
+    <a class="sheet-link" href="https://wa.me/5522981551818?text=Ol%C3%A1%2C%20Cabo%20Brisa!%20Quero%20fazer%20um%20pedido." target="_blank" rel="noopener">
+      <span class="ic" aria-hidden="true">🛍</span>
+      <span>Fazer pedido<small>Monta no WhatsApp</small></span>
+    </a>
+    <button class="sheet-link" type="button" id="sheetLoja">
+      <span class="ic" aria-hidden="true">★</span>
+      <span>Ver o cardápio<small>Pastel, hambúrguer e combo</small></span>
+    </button>
     <button class="sheet-link" type="button" id="sheetFaq">
       <span class="ic" aria-hidden="true">?</span>
       <span>Dúvidas frequentes<small>Entrega, pagamento e horário</small></span>
     </button>
-    <a class="sheet-link" href="https://wa.me/5522981551818?text=Ol%C3%A1%2C%20Cabo%20Brisa!%20Quero%20falar%20sobre%20a%20entrega." target="_blank" rel="noopener">
+  </div>
+
+  <div class="sheet-group">
+    <h3>Entrega e pagamento</h3>
+    <button class="sheet-link" type="button" id="sheetEntrega">
       <span class="ic" aria-hidden="true">⇢</span>
-      <span>Combinar entrega<small>Falamos no WhatsApp na hora</small></span>
-    </a>
+      <span>Como a entrega funciona<small>Motoboy na cidade de Cabo Frio</small></span>
+    </button>
+    <button class="sheet-link" type="button" id="sheetPix">
+      <span class="ic" aria-hidden="true">♥</span>
+      <span>Pagar no Pix<small>COLE-AQUI-SUA-CHAVE-PIX</small></span>
+    </button>
   </div>
 
   <div class="sheet-group">
     <h3>Doação</h3>
-    <button class="sheet-link" type="button" id="sheetPix">
-      <span class="ic" aria-hidden="true">♥</span>
-      <span>Chave Pix<small>COLE-AQUI-SUA-CHAVE-PIX</small></span>
+    <button class="sheet-link" type="button" id="sheetDoacao">
+      <span class="ic" aria-hidden="true">🍲</span>
+      <span>Cesta solidária<small>Ajuda uma família do bairro</small></span>
     </button>
   </div>
 </aside>
@@ -1029,13 +1068,11 @@
   <div class="chat-head">
     <div>
       <strong id="chatTitle">Cabo Brisa</strong>
-      <small>atendimento na hora</small>
+      <small><span class="on" aria-hidden="true"></span><span id="chatStatus">online agora</span></small>
     </div>
     <button class="chat-close" id="chatClose" type="button" aria-label="Fechar chat">✕</button>
   </div>
-  <div class="chat-log" id="chatLog" aria-live="polite">
-    <p class="chat-msg">Opa! Escolhe um assunto ou escreve aqui que a gente já te chama no WhatsApp.</p>
-  </div>
+  <div class="chat-log" id="chatLog" aria-live="polite"></div>
   <div class="chat-chips">
     <button class="chat-chip" type="button" data-chat="Qual o horário de hoje?">Horário</button>
     <button class="chat-chip" type="button" data-chat="Como funciona a entrega?">Entrega</button>
@@ -1043,8 +1080,8 @@
     <button class="chat-chip" type="button" data-chat="Quero ver o cardápio de hoje.">Cardápio</button>
   </div>
   <form class="chat-form" id="chatForm">
-    <input id="chatInput" type="text" placeholder="Escreve aqui…" autocomplete="off" maxlength="200">
-    <button class="chat-send" type="submit" aria-label="Enviar no WhatsApp">
+    <input id="chatInput" type="text" placeholder="Escreve aqui…" autocomplete="off" maxlength="400">
+    <button class="chat-send" type="submit" aria-label="Enviar mensagem">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 12h15M13 6l6 6-6 6"></path>
       </svg>
@@ -1064,7 +1101,7 @@
 
   <div class="products">
     <article class="product" style="--c:#2fb9ff">
-      <div class="thumb"><img src="assets/pastel.webp" onerror="this.onerror=null;this.src='pastel.webp'" alt="Pastel dourado de meia-lua com borda frisada e brilho azul neon" decoding="async"></div>
+      <div class="thumb"><img data-nome="pastel" alt="Pastel dourado de meia-lua com borda frisada e brilho azul neon" decoding="async"></div>
       <div class="p-info">
         <h3>Pastel</h3>
         <p>Crocante por fora, frito na hora do pedido.</p>
@@ -1079,7 +1116,7 @@
       </div>
     </article>
     <article class="product" style="--c:#ff4fa3">
-      <div class="thumb"><img src="assets/hamburguer.webp" onerror="this.onerror=null;this.src='hamburguer.webp'" alt="Hambúrguer com queijo derretido, alface e tomate, com brilho rosa neon" decoding="async"></div>
+      <div class="thumb"><img data-nome="hamburguer" alt="Hambúrguer com queijo derretido, alface e tomate, com brilho rosa neon" decoding="async"></div>
       <div class="p-info">
         <h3>Hambúrguer</h3>
         <p>Suculento, montado na hora do pedido.</p>
@@ -1094,7 +1131,7 @@
       </div>
     </article>
     <article class="product" style="--c:#ffd400">
-      <div class="thumb"><img src="assets/combo.webp" onerror="this.onerror=null;this.src='combo.webp'" alt="Combo com um pastel e um hambúrguer lado a lado numa bandeja escura com brilho amarelo neon" decoding="async"></div>
+      <div class="thumb"><img data-nome="combo" alt="Combo com um pastel e um hambúrguer lado a lado numa bandeja escura com brilho amarelo neon" decoding="async"></div>
       <div class="p-info">
         <h3>Combo Pastel + Hambúrguer</h3>
         <p>Os dois juntos no mesmo pedido, por menos que separados.</p>
@@ -1231,7 +1268,7 @@
                centers: [.350, .382, .412, .448, .497, .529, .550, .574, .604] },
     /* copa da palmeira: recorte, centro da copa, degradê das bordas
        (esq/dir/cima/baixo) e ângulo máximo do balanço (rad) */
-    palm: { file: "fachada-vertical.webp",
+    palm: { file: "assets/fachada-vertical.webp",
             rect: { x: .600, y: .110, w: .400, h: .390 },
             crown: { x: .922, y: .412 },
             feather: [.10, .02, .10, .10], disp: .080 },
@@ -1250,7 +1287,7 @@
     offStreet:  { cx: .500, cy: .920, rx: .205, ry: .115 },
     letters: { cy: .438, ry: .048, rx: .017,
                centers: [.407, .431, .453, .479, .515, .538, .553, .571, .592] },
-    palm: { file: "fachada-horizontal.jpg",
+    palm: { file: "assets/fachada-horizontal.jpg",
             rect: { x: .575, y: 0, w: .425, h: .420 },
             crown: { x: .837, y: .238 },
             feather: [.09, .02, .012, .13], disp: .049 },
@@ -3002,6 +3039,28 @@
     toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 3400);
   }
 
+  /* ---------- Miniaturas dos produtos ----------
+     Tenta o caminho de sempre e, se o arquivo não estiver lá,
+     os vizinhos prováveis (mesmo nome na raiz, outras extensões).
+     Se nada responder, fica o disco colorido do produto — nunca
+     um buraco. */
+  Array.prototype.forEach.call(document.querySelectorAll(".thumb img"), function (img) {
+    var n = img.getAttribute("data-nome");
+    var tentativas = [
+      "assets/" + n + ".webp", n + ".webp",
+      "assets/" + n + ".jpg", n + ".jpg",
+      "assets/" + n + ".png", n + ".png",
+      "assets/" + n + ".jpeg", n + ".jpeg"
+    ];
+    var i = 0;
+    img.addEventListener("error", function () {
+      i++;
+      if (i >= tentativas.length) { img.classList.add("falhou"); return; }
+      img.src = tentativas[i];
+    });
+    img.src = tentativas[0];
+  });
+
   /* ---------- Carrinho ---------- */
   var WHATSAPP = "5522981551818";
   var PRODUCTS = [
@@ -3476,19 +3535,13 @@
     if (e.target === loginBackdrop) closeLogin();
   });
 
-  /* ---------- Menu ⋮ e chat ao vivo ----------
-     Os dois só aparecem depois que a fachada acendeu e somem
-     dentro da loja. Abrir e fechar tem o mesmo sopro das outras
-     telas; o chat manda o texto direto pro WhatsApp. */
+  /* ---------- Menu ⋮ ----------
+     Só aparece depois que a fachada acendeu e some dentro da loja.
+     Abre e fecha com o mesmo sopro das outras telas. */
   var menuBtn = document.getElementById("menuBtn");
   var sheet = document.getElementById("sheet");
   var sheetBack = document.getElementById("sheetBack");
-  var chatBtn = document.getElementById("chatBtn");
-  var chatPanel = document.getElementById("chatPanel");
-  var chatLog = document.getElementById("chatLog");
-  var chatForm = document.getElementById("chatForm");
-  var chatInput = document.getElementById("chatInput");
-  var sheetOpen = false, chatOpen = false;
+  var sheetOpen = false;
 
   function abreSheet() {
     if (sheetOpen) return;
@@ -3523,23 +3576,104 @@
   });
   document.getElementById("sheetClose").addEventListener("click", fechaSheet);
   sheetBack.addEventListener("click", fechaSheet);
-  document.getElementById("sheetFaq").addEventListener("click", function () {
+
+  function fechaEAbre(fn, espera) {
     fechaSheet();
-    setTimeout(function () { document.getElementById("btnDuvidas").click(); }, 200);
+    setTimeout(fn, espera || 220);
+  }
+  document.getElementById("sheetFaq").addEventListener("click", function () {
+    fechaEAbre(function () { document.getElementById("btnDuvidas").click(); });
+  });
+  document.getElementById("sheetLoja").addEventListener("click", function () {
+    fechaEAbre(function () { document.getElementById("btnLoja").click(); });
+  });
+  document.getElementById("sheetChat").addEventListener("click", function () {
+    fechaEAbre(abreChat, 200);
+  });
+  document.getElementById("sheetEntrega").addEventListener("click", function () {
+    showToast("Entrega de motoboy em Cabo Frio. O endereço e a taxa são combinados no WhatsApp.");
+  });
+  document.getElementById("sheetDoacao").addEventListener("click", function () {
+    showToast("Doação de cesta: qualquer valor no Pix vira cesta pra uma família do bairro.");
   });
   document.getElementById("sheetPix").addEventListener("click", function () {
     var chave = "COLE-AQUI-SUA-CHAVE-PIX";
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(chave).then(function () {
         showToast("Chave Pix copiada.");
-      }, function () {
-        showToast("Chave Pix: " + chave);
-      });
+      }, function () { showToast("Chave Pix: " + chave); });
     } else {
       showToast("Chave Pix: " + chave);
     }
   });
 
+  /* ---------- Chat ao vivo com a loja ----------
+     A conversa fica no servidor, presa a uma chave sorteada
+     guardada neste aparelho, e o painel busca as respostas de
+     tempos em tempos — a loja responde pelo painel do admin e a
+     mensagem chega aqui sozinha, sem recarregar. Se a API não
+     responder, a conversa continua pela tela e o envio cai pro
+     WhatsApp. */
+  var chatBtn = document.getElementById("chatBtn");
+  var chatPanel = document.getElementById("chatPanel");
+  var chatLog = document.getElementById("chatLog");
+  var chatForm = document.getElementById("chatForm");
+  var chatInput = document.getElementById("chatInput");
+  var chatStatus = document.getElementById("chatStatus");
+  var chatOpen = false, chatRaf = null, chatUltimoId = 0, chatVisto = {};
+  var chatChave = (function () {
+    var k = null;
+    try { k = localStorage.getItem("cb_chat"); } catch (e) {}
+    if (!k) {
+      k = "c" + Math.random().toString(36).slice(2) +
+        Date.now().toString(36);
+      try { localStorage.setItem("cb_chat", k); } catch (e) {}
+    }
+    return k;
+  })();
+
+  function horaCurta(iso) {
+    var d = iso ? new Date(iso) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    return ("0" + d.getHours()).slice(-2) + ":" +
+      ("0" + d.getMinutes()).slice(-2);
+  }
+  function poeBolha(texto, minha, hora, id) {
+    if (id && chatVisto[id]) return;
+    if (id) chatVisto[id] = true;
+    var p = document.createElement("p");
+    p.className = "chat-msg" + (minha ? " mine" : " loja");
+    p.textContent = texto;
+    var h = document.createElement("span");
+    h.className = "hora";
+    h.textContent = hora || horaCurta();
+    p.appendChild(h);
+    chatLog.appendChild(p);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+  function buscaChat() {
+    fetch(API + "/api/chat?chave=" + encodeURIComponent(chatChave) +
+      "&desde=" + chatUltimoId, { credentials: "include" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.mensagens) return;
+        chatStatus.textContent = "online agora";
+        d.mensagens.forEach(function (m) {
+          chatUltimoId = Math.max(chatUltimoId, m.id);
+          poeBolha(m.texto, m.de === "cliente", horaCurta(m.criado_em), m.id);
+        });
+      })
+      .catch(function () {
+        chatStatus.textContent = "sem conexão";
+      });
+  }
+  function ligaChat() {
+    if (chatRaf) return;
+    buscaChat();
+    chatRaf = setInterval(function () {
+      if (!document.hidden) buscaChat();
+    }, 2500);
+  }
   function abreChat() {
     if (chatOpen) return;
     chatOpen = true;
@@ -3547,9 +3681,11 @@
     breathSound(true, 0.06);
     chatPanel.hidden = false;
     chatBtn.setAttribute("aria-expanded", "true");
+    ligaChat();
     requestAnimationFrame(function () {
       chatPanel.classList.add("open");
       chatInput.focus({ preventScroll: true });
+      chatLog.scrollTop = chatLog.scrollHeight;
     });
   }
   function fechaChat() {
@@ -3567,39 +3703,48 @@
   });
   document.getElementById("chatClose").addEventListener("click", fechaChat);
 
-  function mandaChat(texto) {
-    var limpo = String(texto || "").trim().slice(0, 200);
+  function enviaChat(texto) {
+    var limpo = String(texto || "").trim().slice(0, 400);
     if (!limpo) { chatInput.focus(); return; }
-    var bolha = document.createElement("p");
-    bolha.className = "chat-msg mine";
-    bolha.textContent = limpo;
-    chatLog.appendChild(bolha);
-    chatLog.scrollTop = chatLog.scrollHeight;
     chatInput.value = "";
     plimSound(true, 1);
-    var msg = "Olá, Cabo Brisa! " + limpo +
-      (conta ? "\n\nEm nome de: " + conta.nome : "");
-    window.open("https://wa.me/" + WHATSAPP + "?text=" +
-      encodeURIComponent(msg), "_blank", "noopener");
-    setTimeout(fechaChat, 700);
+    poeBolha(limpo, true, null, null);
+    fetch(API + "/api/chat", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chave: chatChave,
+        nome: conta ? conta.nome : "",
+        texto: limpo
+      })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("falhou");
+      chatStatus.textContent = "online agora";
+      buscaChat();
+    }).catch(function () {
+      /* sem API: a mensagem já está na tela, segue pelo WhatsApp */
+      chatStatus.textContent = "sem conexão";
+      var msg = "Olá, Cabo Brisa! " + limpo +
+        (conta ? "\n\nEm nome de: " + conta.nome : "");
+      window.open("https://wa.me/" + WHATSAPP + "?text=" +
+        encodeURIComponent(msg), "_blank", "noopener");
+    });
   }
   chatForm.addEventListener("submit", function (e) {
     e.preventDefault();
-    mandaChat(chatInput.value);
+    enviaChat(chatInput.value);
   });
   Array.prototype.forEach.call(document.querySelectorAll(".chat-chip"), function (c) {
     c.addEventListener("click", function () {
-      mandaChat(c.getAttribute("data-chat"));
+      enviaChat(c.getAttribute("data-chat"));
     });
-  });
-  document.addEventListener("keydown", function (e) {
-    if (e.key !== "Escape") return;
-    if (sheetOpen) fechaSheet();
-    if (chatOpen) fechaChat();
   });
 
   document.addEventListener("keydown", function (e) {
     lastInteraction = Date.now();
+    if (e.key === "Escape" && sheetOpen) fechaSheet();
+    if (e.key === "Escape" && chatOpen) fechaChat();
     if (e.key === "Escape" && backdrop.classList.contains("open")) closeDuvidas();
     if (e.key === "Escape" && loginBackdrop.classList.contains("open")) closeLogin();
     if (e.key === "Escape" && contaBackdrop.classList.contains("open")) closeConta();
