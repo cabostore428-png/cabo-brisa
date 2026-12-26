@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>Cabo Brisa</title>
-<link rel="preload" as="image" href="assets/fachada-vertical.webp" media="(max-aspect-ratio: 1/1)">
-<link rel="preload" as="image" href="assets/fachada-horizontal.jpg" media="(min-aspect-ratio: 1/1)">
+<link rel="preload" as="image" href="fachada-vertical.webp" media="(max-aspect-ratio: 1/1)">
+<link rel="preload" as="image" href="fachada-horizontal.jpg" media="(min-aspect-ratio: 1/1)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
@@ -26,15 +26,6 @@
     clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
   }
 
-  /* ---------- Fachada: imagem inteira, parallax só depois da intro ----------
-     A imagem base cobre a tela sempre: o stage é maior que a viewport
-     com folga fixa dos quatro lados, dimensionado em lvw/lvh (não muda
-     quando a barra do navegador some ou aparece, então nada desliza
-     nem assenta depois). Na introdução só essa imagem inteira aparece,
-     sem camadas. As faixas de parallax (a mesma imagem recortada com
-     degradê: fachada e rua) só entram depois que a intro termina, por
-     cima da base — mesmo se atrasarem, a base continua cobrindo tudo,
-     sem buraco preto e sem borda em nenhum olhar ou zoom. */
   .scene {
     position: fixed; inset: 0; z-index: 1; overflow: hidden;
     background: #050b14;
@@ -43,12 +34,7 @@
     will-change: transform;
   }
   @media (min-aspect-ratio: 1/1) { .scene { --zoom: 2.45; } }
-  /* Zoom do usuário (pinça/roda/dois toques): sem transição do CSS,
-     a suavidade vem do JS quadro a quadro */
   body.zoom-control .scene { transition: none; }
-  /* Folga fixa (olhar pros lados/cima/baixo) E proporcional (a escala
-     inicial da intro, calculada no JS pra continuar cobrindo a tela
-     mesmo afastada): a imagem cobre a tela inteira o tempo todo. */
   .stage {
     position: absolute; left: 50%; top: 50%;
     translate: -50% -50%;
@@ -68,7 +54,6 @@
   }
   .layer picture, .layer img { display: block; width: 100%; height: 100%; }
   .layer img { object-fit: cover; }
-  /* Faixas do parallax: invisíveis durante a introdução inteira */
   .layer-band { opacity: 0; transition: opacity .7s ease; }
   body.layers-on .layer-band { opacity: 1; }
   .layer-facade {
@@ -89,19 +74,11 @@
               mask-image: linear-gradient(to bottom, transparent 68%, #000 86%);
     }
   }
-  /* Zoom em direção à porta ao entrar na loja */
   body.in-shop .scene {
     transform: scale(var(--zoom, 2.2));
     filter: brightness(.9) saturate(1.06);
   }
 
-  /* Brilho do neon por cima do letreiro e escurecedor que apaga o
-     neon (cacto, cada letra, "entrega", reflexo na rua): degradês
-     suaves posicionados em % da imagem, sem nenhuma cópia da fachada
-     pra decodificar desencontrada. Ficam em camadas próprias que
-     acompanham o parallax da fachada e da rua depois da intro; na
-     intro estão parados, colados na imagem inteira. A intensidade é
-     controlada pelo JS — falha irregular, igual letreiro de verdade. */
   .glow {
     position: absolute; pointer-events: none;
     transform: translate(-50%, -50%);
@@ -115,8 +92,6 @@
       rgba(0,230,130,.11) 54%, rgba(0,230,130,.035) 74%,
       rgba(0,230,130,0) 100%);
   }
-  /* Brilho do nome em branco quente, igual ao letreiro da imagem
-     final — nada de amarelo por cima dele */
   .glow-name {
     --o: .46;
     background: radial-gradient(ellipse at center,
@@ -130,8 +105,6 @@
       rgba(0,255,165,.42) 0%, rgba(0,230,140,.16) 40%,
       rgba(0,230,140,.05) 66%, rgba(0,230,140,0) 100%);
   }
-  /* Opacidade 1 = neon apagado, 0 = aceso. O degradê some antes da
-     borda do elemento: nunca vira retângulo. */
   .dimmer {
     position: absolute; pointer-events: none;
     transform: translate(-50%, -50%);
@@ -157,12 +130,6 @@
       rgba(1,6,7,.16) 64%, rgba(1,6,7,0) 78%);
   }
 
-  /* Introdução: anima a própria imagem principal, sem cena nova.
-     Ela já nasce afastada, escurecida e com o neon apagado (antes de
-     qualquer script rodar, então nunca aparece a fachada acesa
-     primeiro); o JS só aproxima devagar com zoom suave na mesma
-     imagem e acende cacto e nome por cima dela, até terminar
-     exatamente no tamanho e na posição da imagem final. */
   body.intro .scene {
     transform: scale(.92);
     filter: brightness(.48) saturate(.62);
@@ -170,8 +137,6 @@
   body.intro .dimmer { opacity: 1; }
   body.intro .glow { opacity: 0; }
 
-  /* Escurece a fachada quando a loja abre por cima — mas ela continua
-     visível atrás, pra parecer que entrou na loja de verdade */
   .scene-shade {
     position: fixed; inset: 0; z-index: 2; pointer-events: none;
     background: rgba(2,5,10,.42);
@@ -196,14 +161,6 @@
     100% { transform: translate(0,0); }
   }
 
-  /* ---------- Plaquinhas do letreiro: LOGIN / SHOP / FAQ ----------
-     Pregadas na fachada, embaixo do nome CABO BRISA: vivem dentro
-     do stage, em % da imagem, então acompanham a cena ao olhar pros
-     lados, pra cima, pra baixo e no zoom — e continuam clicáveis.
-     O tamanho da letra é calculado no JS a partir da largura do
-     stage, pra plaquinha manter a proporção do letreiro em
-     qualquer tela. Na introdução acendem por último, uma de cada
-     vez (classe .lit, na ordem LOGIN, SHOP, FAQ). */
   main {
     position: fixed; inset: 0; z-index: 5; pointer-events: none;
     transition: opacity .5s ease, visibility 0s linear 0s;
@@ -213,14 +170,11 @@
     transition: opacity .5s ease, visibility 0s linear .5s;
   }
   .scene {
-    touch-action: none; /* um dedo olha ao redor, dois dedos dão zoom */
+    touch-action: none;
     cursor: grab;
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
   .scene.dragging { cursor: grabbing; }
-  /* Folhas da palmeira balançando: cópia da própria imagem recortada
-     na copa, deformada por shader (WebGL) por cima da fachada, com
-     as bordas em degradê. Acompanha o parallax da fachada. */
   .palm-canvas {
     position: absolute; pointer-events: none; will-change: transform;
   }
@@ -229,7 +183,6 @@
     display: flex; gap: .5em; flex-wrap: nowrap;
     transition: opacity .45s ease, visibility 0s linear 0s;
   }
-  /* Dentro da loja as plaquinhas somem com a câmera entrando */
   body.in-shop nav.plaques {
     opacity: 0; visibility: hidden;
     transition: opacity .45s ease, visibility 0s linear .45s;
@@ -249,7 +202,6 @@
     opacity: 0; visibility: hidden; pointer-events: none;
     transition: box-shadow .18s ease, background .18s ease, filter .18s ease;
   }
-  /* área de toque um pouco maior que a plaquinha desenhada */
   .plaque::after { content: ""; position: absolute; inset: -.6em -.18em; }
   .plaque-login { --pc: #35b6ff; }
   .plaque-shop  { --pc: #00ff96; }
@@ -260,7 +212,6 @@
   }
   body.btns-settled .plaque.lit { animation: none; }
   body.in-shop .plaque { pointer-events: none; }
-  /* acendendo na introdução: tenta, falha, firma — igual ao letreiro */
   @keyframes plaqueOn {
     0% { opacity: 0; filter: brightness(.6); }
     16% { opacity: .9; filter: brightness(1.5); }
@@ -270,7 +221,6 @@
     76% { opacity: 1; filter: brightness(1.25); }
     100% { opacity: 1; filter: brightness(1); }
   }
-  /* encostar o dedo / passar o mouse: acende mais forte, com falhadinha */
   .plaque.lit:hover, .plaque.lit:focus-visible, .plaque.lit:active {
     background: color-mix(in srgb, var(--pc) 16%, rgba(2,9,13,.55));
     box-shadow: 0 0 .9em var(--pc), 0 0 1.9em color-mix(in srgb, var(--pc) 55%, transparent),
@@ -285,7 +235,7 @@
   }
 
   .toast {
-    position: fixed; left: 50%; z-index: 12;
+    position: fixed; left: 50%; z-index: 30;
     bottom: calc(36px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
     transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
     max-width: min(92vw, 430px); text-align: center;
@@ -297,72 +247,6 @@
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-  /* ---------- Fachada apagada esperando o toque ----------
-     O site abre com o neon apagado e só esse texto discreto
-     embaixo, pulsando de leve igual letreiro longe. Tocar em
-     qualquer lugar acende: roda a introdução com som de neon.
-     Se ninguém tocar, fica assim, com as folhas balançando. */
-  .tap-prompt {
-    position: fixed; left: 50%; z-index: 8;
-    bottom: calc(clamp(54px, 10vh, 96px) +
-      max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    transform: translateX(-50%);
-    appearance: none; background: none; border: none; cursor: pointer;
-    padding: 14px 18px; white-space: nowrap;
-    font-family: inherit; font-size: 13.5px; font-weight: 600;
-    letter-spacing: .16em; color: rgba(255,255,255,.78);
-    text-shadow: 0 0 12px rgba(0,255,150,.35), 0 1px 10px rgba(0,0,0,.9);
-    opacity: 0; visibility: hidden; pointer-events: none;
-    transition: opacity .6s ease, visibility 0s linear .6s;
-  }
-  body.waiting .tap-prompt {
-    opacity: 1; visibility: visible; pointer-events: auto;
-    transition: opacity .9s ease .35s, visibility 0s linear 0s;
-    animation: promptPulse 2.8s ease-in-out infinite;
-  }
-  @keyframes promptPulse {
-    0%, 100% { filter: brightness(.72); }
-    50% { filter: brightness(1.14); }
-  }
-  .tap-prompt:focus-visible {
-    outline: 2px solid rgba(255,255,255,.8); outline-offset: 2px;
-    border-radius: 999px;
-  }
-
-  /* Ícone discreto de som no canto: desliga o neon sonoro sem
-     acender nem pular a introdução. Some dentro da loja. */
-  .sound-btn {
-    position: fixed; z-index: 9;
-    right: calc(16px + env(safe-area-inset-right, 0px));
-    bottom: calc(16px +
-      max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    width: 42px; height: 42px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    appearance: none; cursor: pointer; color: rgba(255,255,255,.82);
-    background: rgba(3,10,16,.42); border: 1px solid rgba(255,255,255,.26);
-    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
-    box-shadow: 0 0 14px rgba(0,0,0,.35);
-    transition: opacity .45s ease, color .25s ease,
-      border-color .25s ease, visibility 0s linear 0s;
-    animation: soundIn .9s ease .5s backwards;
-  }
-  @keyframes soundIn { from { opacity: 0; } }
-  .sound-btn svg { width: 21px; height: 21px; display: block; }
-  .sound-btn .slash { display: none; }
-  .sound-btn.muted { color: rgba(255,255,255,.42); }
-  .sound-btn.muted .waves { display: none; }
-  .sound-btn.muted .slash { display: block; }
-  .sound-btn:hover, .sound-btn:focus-visible {
-    color: #fff; border-color: rgba(255,255,255,.55); outline: none;
-  }
-  body.in-shop .sound-btn {
-    opacity: 0; visibility: hidden; pointer-events: none;
-    transition: opacity .45s ease, visibility 0s linear .45s;
-  }
-
-  /* ---------- Loja: uma tela só, sem rolagem, sem cards ----------
-     Produtos flutuando sobre a fachada escurecida, quantidade colada
-     em cada um, carrinho em barrinha fina embaixo. */
   .shop {
     position: fixed; inset: 0; z-index: 7; overflow: hidden;
     display: flex; flex-direction: column;
@@ -427,14 +311,8 @@
   .thumb {
     position: relative; flex: none;
     width: min(23.5vh, 33vw, 156px); height: min(23.5vh, 33vw, 156px);
-    border-radius: 50%; border: 2px solid var(--c);
-    background: radial-gradient(circle at 38% 32%,
-      color-mix(in srgb, var(--c) 55%, #0a1622) 0%,
-      #071019 72%);
-    box-shadow: 0 0 22px color-mix(in srgb, var(--c) 70%, transparent),
-                0 18px 34px rgba(0,0,0,.55);
   }
-  .thumb::before { /* halo da cor do produto, sem card em volta */
+  .thumb::before {
     content: ""; position: absolute; inset: -34%; border-radius: 50%;
     background: radial-gradient(circle, color-mix(in srgb, var(--c) 42%, transparent) 0%,
       color-mix(in srgb, var(--c) 16%, transparent) 45%, transparent 70%);
@@ -447,9 +325,7 @@
     box-shadow: 0 0 22px color-mix(in srgb, var(--c) 70%, transparent),
                 0 18px 34px rgba(0,0,0,.55);
     animation: spin 34s linear infinite, floaty 5.5s ease-in-out infinite alternate;
-    background: #071019;
   }
-  .thumb img.falhou { opacity: 0; }
   @keyframes spin { to { rotate: 360deg; } }
   @keyframes floaty { from { transform: translateY(-4px); } to { transform: translateY(5px); } }
   .product:nth-child(2) .thumb img { animation-duration: 40s, 6.4s; }
@@ -498,7 +374,6 @@
     text-shadow: 0 1px 8px rgba(0,0,0,.8);
   }
 
-  /* Carrinho: barrinha fina embaixo, detalhe abre ao clicar */
   .cart-wrap { flex: none; position: relative; width: 100%; max-width: 760px; margin: 0 auto; }
   .cart-bar {
     display: flex; align-items: center; gap: 14px;
@@ -578,7 +453,6 @@
     font-size: 12.5px; line-height: 1.45; color: rgba(255,255,255,.62);
   }
 
-  /* Tela larga: os 3 produtos lado a lado, flutuando */
   @media (min-width: 921px) {
     .products { flex-direction: row; align-items: center; gap: clamp(20px, 4vw, 64px); }
     .product, .product:nth-child(2) {
@@ -597,14 +471,12 @@
     .step-btn { width: 37px; height: 37px; font-size: 23px; }
     .qty-num { font-size: 22px; }
   }
-  /* Celular baixo: encolhe pra caber tudo sem rolagem */
   @media (max-height: 640px) and (max-width: 920px) {
     .thumb { width: min(21vh, 30vw); height: min(21vh, 30vw); }
     .product p { display: none; }
     .step-btn { width: 38px; height: 38px; }
   }
 
-  /* ---------- Dúvidas ---------- */
   .panel {
     background: rgba(5,9,22,.82);
     border: 1px solid rgba(255,255,255,.16); border-radius: 20px;
@@ -623,6 +495,7 @@
   .modal {
     position: relative; width: min(450px, 100%); padding: 28px 26px 24px;
     transform: translateY(14px) scale(.98); transition: transform .35s ease;
+    max-height: 88vh; overflow-y: auto;
   }
   .modal-backdrop.open .modal { transform: none; }
   .modal h2 {
@@ -647,8 +520,6 @@
   .faq-row p { font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.8); }
   .modal .btn-finalizar { display: block; margin-top: 20px; padding: 16px 20px; }
 
-  /* ---------- Login: telinha simples sobre a fachada escurecida,
-     no mesmo estilo neon da plaquinha azul ---------- */
   .login-modal {
     border-color: rgba(53,182,255,.55);
     box-shadow: 0 18px 50px rgba(0,0,0,.5), 0 0 26px rgba(53,182,255,.28),
@@ -660,8 +531,9 @@
                  0 0 38px rgba(53,182,255,.45);
     letter-spacing: .06em; text-transform: uppercase;
   }
+  .login-modal .pista { font-size: 13px; color: rgba(255,255,255,.6); margin-bottom: 4px; }
   .login-modal label {
-    display: block; margin-top: 16px;
+    display: block; margin-top: 14px;
     font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
     color: rgba(255,255,255,.72);
   }
@@ -680,7 +552,7 @@
   }
   .btn-login {
     appearance: none; cursor: pointer; display: block; width: 100%;
-    margin-top: 22px; padding: 15px 20px; border-radius: 999px;
+    margin-top: 20px; padding: 15px 20px; border-radius: 999px;
     background: rgba(53,182,255,.14); color: #fff;
     border: 1.5px solid #35b6ff;
     font-family: inherit; font-size: 15px; font-weight: 800;
@@ -695,229 +567,210 @@
     animation: plaqueFlicker .5s linear;
   }
   .btn-login:active { filter: brightness(1.3); }
-  .btn-login[disabled] { opacity: .55; cursor: default; }
-  .login-erro {
-    display: none; margin-top: 14px;
-    font-size: 13px; line-height: 1.45; color: #ffb3c6;
-    text-shadow: 0 1px 8px rgba(0,0,0,.8);
+  .troca-modo {
+    display: block; margin: 16px auto 0; background: none; border: 0;
+    color: rgba(255,255,255,.72); font-family: inherit; font-size: 13px;
+    text-decoration: underline; cursor: pointer;
   }
-  .login-erro.show { display: block; }
-  .login-alt {
-    appearance: none; cursor: pointer; display: block; width: 100%;
-    margin-top: 14px; padding: 6px; background: none; border: none;
-    color: rgba(255,255,255,.68); font-family: inherit;
-    font-size: 13px; letter-spacing: .06em; text-decoration: underline;
-  }
-  .login-alt:hover, .login-alt:focus-visible { color: #fff; outline: none; }
-  .conta-linha {
-    margin-top: 14px; padding: 13px 15px; border-radius: 12px;
-    background: rgba(2,9,16,.6); border: 1px solid rgba(53,182,255,.35);
-    font-size: 15px; word-break: break-word;
-  }
-  .conta-linha small {
-    display: block; margin-bottom: 4px;
-    font-size: 11px; font-weight: 700; letter-spacing: .12em;
-    text-transform: uppercase; color: rgba(255,255,255,.55);
-  }
-  /* plaquinha LOGIN vira o primeiro nome de quem entrou */
-  body.logado .plaque-login { --pc: #7fffc9; }
+  .troca-modo:hover { color: #35b6ff; }
+  .erro-login { margin-top: 12px; font-size: 13px; color: #ff8f8f; min-height: 18px; }
+  .conta-linha { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0;
+    border-bottom: 1px solid rgba(255,255,255,.12); font-size: 14px; }
+  .conta-linha span { color: rgba(255,255,255,.55); }
 
-  /* ---------- Menu ⋮ ---------- */
-  .icon-btn {
-    position: fixed; z-index: 8; width: 42px; height: 42px; border-radius: 50%;
+  /* ---------- três pontinhos ---------- */
+  .menu-btn {
+    position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 8;
+    appearance: none; cursor: pointer; width: 46px; height: 46px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; gap: 3px;
+    background: rgba(3,9,16,.62);
+    border: 1.5px solid rgba(255,255,255,.6);
+    box-shadow: 0 0 14px rgba(255,255,255,.25), inset 0 0 12px rgba(255,255,255,.08);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    transition: transform .15s ease, box-shadow .15s ease, opacity .4s ease;
+  }
+  .menu-btn i { width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px #fff; }
+  .menu-btn:hover, .menu-btn:focus-visible {
+    transform: translateY(-2px); outline: none;
+    box-shadow: 0 0 20px rgba(255,255,255,.55), inset 0 0 12px rgba(255,255,255,.16);
+  }
+  body.in-shop .menu-btn { opacity: 0; pointer-events: none; }
+  body.waiting .menu-btn, body.intro .menu-btn { opacity: 0; pointer-events: none; }
+
+  .sheet { position: fixed; inset: 0; z-index: 20; }
+  .sheet[hidden] { display: none; }
+  .sheet-bg {
+    position: absolute; inset: 0; background: rgba(1,2,8,.72);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  }
+  .sheet-box {
+    position: absolute; top: 0; right: 0; bottom: 0; width: min(390px, 92vw);
+    background: rgba(5,9,20,.98);
+    border-left: 1px solid rgba(255,255,255,.18);
+    box-shadow: -24px 0 60px rgba(0,0,0,.6);
+    padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .sheet-head h2 {
+    font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 25px;
+    color: #ffd400; -webkit-text-stroke: .8px #fff; text-shadow: 0 0 14px rgba(255,212,0,.55);
+  }
+  .sheet-close {
+    appearance: none; cursor: pointer; width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.4); background: rgba(4,8,20,.5); color: #fff;
+    font-family: inherit; font-size: 18px; line-height: 1;
+  }
+  .sheet-close:hover, .sheet-close:focus-visible { border-color: #fff; outline: none; }
+  .sheet-list { display: grid; gap: 8px; }
+  .sheet-item {
+    appearance: none; cursor: pointer; text-align: left;
+    display: flex; align-items: center; gap: 12px;
+    padding: 15px 16px; border-radius: 14px;
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.14);
+    color: #fff; font-family: inherit; font-size: 15px; font-weight: 600;
+  }
+  .sheet-item:hover, .sheet-item:focus-visible {
+    outline: none; border-color: var(--c);
+    background: color-mix(in srgb, var(--c) 16%, rgba(255,255,255,.05));
+  }
+  .sheet-item i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 9px var(--c); }
+  .sheet-item span { flex: 1; }
+  .sheet-item b { font-weight: 800; color: rgba(255,255,255,.45); }
+  .sheet-foot { margin-top: 16px; font-size: 12px; line-height: 1.6; color: rgba(255,255,255,.5); text-align: center; }
+  .sheet-foot a { color: #00ff96; }
+
+  .doc h3 { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 700; font-size: 18px; margin: 16px 0 8px; }
+  .doc h3:first-child { margin-top: 0; }
+  .doc p { font-size: 14px; line-height: 1.6; color: rgba(255,255,255,.8); margin-bottom: 9px; }
+  .doc .rot { font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: rgba(255,255,255,.45); margin-bottom: 3px; }
+  .doc .bloco { border-left: 2px solid #00ff96; padding-left: 12px; margin-bottom: 13px; }
+  .doc .bloco p { margin: 0; }
+  .doc .nota { border-left: 2px solid #ffd400; padding-left: 12px; font-size: 13px; color: rgba(255,255,255,.6); }
+  .doc .passo { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+  .doc .passo b { flex: 0 0 26px; height: 26px; display: flex; align-items: center; justify-content: center;
+    border: 1px solid #00ff96; border-radius: 4px; color: #00ff96; font-size: 11px; }
+  .doc .passo p { margin: 3px 0 0; }
+  .doc .ficha div { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+  .doc .ficha p { margin: 0; }
+  .btn-sec {
+    appearance: none; cursor: pointer; display: block; width: 100%; padding: 13px; border-radius: 999px;
+    background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.3);
+    font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  }
+  .btn-sec:hover { border-color: #00ff96; color: #00ff96; }
+  .campo { margin-bottom: 10px; }
+  .campo label { display: block; font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
+    color: rgba(255,255,255,.55); margin-bottom: 5px; }
+  .campo input, .campo textarea { width: 100%; padding: 11px; border-radius: 10px;
+    background: rgba(2,9,16,.7); border: 1px solid rgba(255,255,255,.2); color: #fff; font-family: inherit; }
+  .campo input:focus, .campo textarea:focus { outline: none; border-color: #00ff96; }
+  .calc-linha { display: flex; gap: 10px; align-items: center; margin: 12px 0 10px; }
+  .calc-linha input { width: 100px; padding: 11px; border-radius: 10px; background: rgba(2,9,16,.7);
+    border: 1px solid rgba(255,255,255,.2); color: #fff; text-align: center; font-weight: 700; }
+  .calc-saida { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.6); }
+  .calc-saida b { font-family: "Baloo 2", system-ui, sans-serif; font-size: 26px; color: #00ff96; }
+  .quiz-op { display: grid; gap: 7px; margin-top: 10px; }
+  .quiz-op button { appearance: none; cursor: pointer; text-align: left; padding: 13px 15px; border-radius: 10px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); color: #fff; font-family: inherit; font-size: 14px; }
+  .quiz-op button:hover { border-color: #00ff96; color: #00ff96; }
+  .quiz-g { display: block; font-family: "Baloo 2", system-ui, sans-serif; font-size: 38px; color: #00ff96; line-height: 1; }
+  .rank-item { display: flex; gap: 12px; align-items: center; padding: 11px 13px; font-size: 14px;
+    background: rgba(255,255,255,.05); border-left: 2px solid rgba(255,255,255,.14); margin-bottom: 6px; border-radius: 5px; }
+  .rank-item:first-child { border-left-color: #00ff96; }
+  .rank-item .pos { font-weight: 800; color: rgba(255,255,255,.5); width: 18px; font-size: 11px; }
+  .rank-item .g { margin-left: auto; color: #00ff96; font-weight: 800; font-size: 12px; }
+  .vazio { font-size: 13.5px; color: rgba(255,255,255,.55); padding: 12px 0; }
+  .diario-item { border-left: 2px solid #ffd400; padding: 9px 13px; margin-bottom: 7px; font-size: 14px;
+    background: rgba(255,255,255,.05); border-radius: 5px; }
+  .diario-item .quando { display: block; font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase;
+    color: rgba(255,255,255,.5); margin-bottom: 3px; }
+  .aval { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); border-radius: 10px;
+    padding: 13px; margin-bottom: 8px; }
+  .aval .quem { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+  .aval .est { color: #ffd400; font-size: 12px; letter-spacing: 2px; margin-top: 4px; }
+  .aval p { font-size: 13.5px; margin-top: 6px; color: rgba(255,255,255,.8); }
+  .estrelas { display: flex; gap: 4px; margin: 10px 0; }
+  .estrelas button { appearance: none; cursor: pointer; background: none; border: 0; font-size: 26px;
+    padding: 0; color: #ffd400; opacity: .22; }
+  .estrelas button.on { opacity: 1; }
+  .premio { margin-top: 12px; padding: 14px; border: 1px dashed rgba(255,212,0,.55); border-radius: 10px;
+    background: rgba(0,0,0,.35); }
+  .premio .cod { font-family: ui-monospace, monospace; font-size: 19px; font-weight: 800; letter-spacing: .16em;
+    color: #ffd400; user-select: text; }
+  .premio p { font-size: 12.5px; color: rgba(255,255,255,.62); margin-top: 5px; }
+  .pix { display: flex; gap: 6px; margin: 8px 0; }
+  .pix span { flex: 1; padding: 11px; border: 1px dashed rgba(255,212,0,.5); border-radius: 8px;
+    font-family: ui-monospace, monospace; font-size: 12px; color: #ffd400; word-break: break-all;
+    display: flex; align-items: center; user-select: text; }
+  .pix button { border: 0; background: #ffd400; color: #0a0d06; border-radius: 8px; padding: 0 14px;
+    font-family: inherit; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+  .fotos { display: grid; gap: 9px; grid-template-columns: 1fr 1fr; margin: 10px 0; }
+  .fotos img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; border: 1px solid rgba(255,255,255,.14); }
+  .robin { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; margin-bottom: 10px; }
+  .codigo-grande { font-family: "Baloo 2", system-ui, sans-serif; font-size: 24px; letter-spacing: .18em;
+    color: #00ff96; user-select: text; }
+
+  /* ---------- fachada apagada esperando o toque ---------- */
+  .tap-prompt {
+    position: fixed; left: 50%; z-index: 8;
+    bottom: calc(clamp(54px, 10vh, 96px) +
+      max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    transform: translateX(-50%);
+    appearance: none; background: none; border: none; cursor: pointer;
+    padding: 14px 18px; white-space: nowrap;
+    font-family: inherit; font-size: 13.5px; font-weight: 600;
+    letter-spacing: .16em; color: rgba(255,255,255,.78);
+    text-shadow: 0 0 12px rgba(0,255,150,.35), 0 1px 10px rgba(0,0,0,.9);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .6s ease, visibility 0s linear .6s;
+  }
+  body.waiting .tap-prompt {
+    opacity: 1; visibility: visible; pointer-events: auto;
+    transition: opacity .9s ease .35s, visibility 0s linear 0s;
+    animation: promptPulse 2.8s ease-in-out infinite;
+  }
+  @keyframes promptPulse {
+    0%, 100% { filter: brightness(.72); }
+    50% { filter: brightness(1.14); }
+  }
+  .tap-prompt:focus-visible {
+    outline: 2px solid rgba(255,255,255,.8); outline-offset: 2px;
+    border-radius: 999px;
+  }
+
+  /* ---------- ícone de som ---------- */
+  .sound-btn {
+    position: fixed; z-index: 9;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(16px +
+      max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    width: 42px; height: 42px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     appearance: none; cursor: pointer; color: rgba(255,255,255,.82);
     background: rgba(3,10,16,.42); border: 1px solid rgba(255,255,255,.26);
     backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
     box-shadow: 0 0 14px rgba(0,0,0,.35);
-    transition: opacity .45s ease, color .25s ease, border-color .25s ease,
-      transform .2s ease, visibility 0s linear 0s;
+    transition: opacity .45s ease, color .25s ease,
+      border-color .25s ease, visibility 0s linear 0s;
+    animation: soundIn .9s ease .5s backwards;
   }
-  .icon-btn:hover, .icon-btn:focus-visible {
-    color: #fff; border-color: rgba(255,255,255,.55);
-    outline: none; transform: translateY(-2px);
+  @keyframes soundIn { from { opacity: 0; } }
+  .sound-btn svg { width: 21px; height: 21px; display: block; }
+  .sound-btn .slash { display: none; }
+  .sound-btn.muted { color: rgba(255,255,255,.42); }
+  .sound-btn.muted .waves { display: none; }
+  .sound-btn.muted .slash { display: block; }
+  .sound-btn:hover, .sound-btn:focus-visible {
+    color: #fff; border-color: rgba(255,255,255,.55); outline: none;
   }
-  .icon-btn svg { width: 21px; height: 21px; display: block; }
-  #menuBtn {
-    right: calc(16px + env(safe-area-inset-right, 0px));
-    top: calc(16px + env(safe-area-inset-top, 0px));
-  }
-  #chatBtn {
-    left: calc(16px + env(safe-area-inset-left, 0px));
-    bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-  }
-  body.waiting .icon-btn, body.intro .icon-btn {
-    opacity: 0; visibility: hidden; pointer-events: none;
-  }
-  body.in-shop .icon-btn {
+  body.in-shop .sound-btn {
     opacity: 0; visibility: hidden; pointer-events: none;
     transition: opacity .45s ease, visibility 0s linear .45s;
   }
-  .sheet-back[hidden], .sheet[hidden], .chat-panel[hidden] { display: none; }
 
-  .sheet-back {
-    position: fixed; inset: 0; z-index: 10;
-    background: rgba(1,2,8,.6);
-    backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
-    opacity: 0; visibility: hidden;
-    transition: opacity .3s ease, visibility 0s linear .3s;
-  }
-  .sheet-back.open { opacity: 1; visibility: visible; transition: opacity .3s ease; }
-  .sheet {
-    position: fixed; z-index: 11; top: 0; right: 0; bottom: 0;
-    width: min(340px, 90vw);
-    display: flex; flex-direction: column;
-    padding: calc(20px + env(safe-area-inset-top, 0px)) 20px
-      calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    background: rgba(4,8,18,.96);
-    border-left: 1px solid rgba(0,255,150,.35);
-    box-shadow: -18px 0 50px rgba(0,0,0,.6), inset 1px 0 22px rgba(0,255,150,.06);
-    overflow-y: auto;
-    transform: translateX(100%);
-    transition: transform .34s cubic-bezier(.3,.7,.2,1);
-  }
-  .sheet.open { transform: none; }
-  .sheet h2 {
-    font-family: "Baloo 2", system-ui, sans-serif; font-size: 24px;
-    color: #7fffc9; text-shadow: 0 0 14px rgba(0,255,150,.55);
-    margin-bottom: 4px;
-  }
-  .sheet-sub { font-size: 12.5px; color: rgba(255,255,255,.55); margin-bottom: 18px; }
-  .sheet-group { margin-bottom: 18px; }
-  .sheet-group h3 {
-    font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
-    color: rgba(255,255,255,.45); margin-bottom: 8px;
-  }
-  .sheet-link {
-    display: flex; align-items: center; gap: 11px;
-    padding: 12px 13px; border-radius: 13px; margin-bottom: 8px;
-    text-decoration: none; color: #fff; font-family: inherit; text-align: left;
-    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
-    font-size: 14px; font-weight: 600; cursor: pointer; width: 100%;
-    transition: background .15s ease, border-color .15s ease;
-  }
-  .sheet-link:hover, .sheet-link:focus-visible {
-    background: rgba(0,255,150,.12); border-color: rgba(0,255,150,.45); outline: none;
-  }
-  .sheet-link .ic { flex: none; width: 18px; text-align: center; font-size: 15px; }
-  .sheet-link small {
-    display: block; font-weight: 500; font-size: 11.5px;
-    color: rgba(255,255,255,.55); margin-top: 2px;
-  }
-  .sheet-close {
-    position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: 14px;
-    appearance: none; cursor: pointer; width: 38px; height: 38px; border-radius: 50%;
-    border: 1px solid rgba(255,255,255,.35); background: rgba(4,8,20,.6); color: #fff;
-    font-family: inherit; font-size: 18px; line-height: 1;
-  }
-  .sheet-close:hover, .sheet-close:focus-visible { border-color: #fff; outline: none; }
-
-  /* ---------- Chat ao vivo ---------- */
-  .chat-panel {
-    position: fixed; z-index: 11;
-    left: calc(16px + env(safe-area-inset-left, 0px));
-    bottom: calc(70px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    width: min(340px, 88vw);
-    height: min(70vh, 470px);
-    display: flex; flex-direction: column;
-    padding: 15px; border-radius: 20px;
-    background: rgba(4,8,18,.96);
-    border: 1px solid rgba(0,255,150,.4);
-    box-shadow: 0 20px 50px rgba(0,0,0,.6), 0 0 26px rgba(0,255,150,.18);
-    opacity: 0; visibility: hidden; transform: translateY(12px) scale(.98);
-    transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s;
-  }
-  .chat-panel.open {
-    opacity: 1; visibility: visible; transform: none;
-    transition: opacity .3s ease, transform .3s ease;
-  }
-  .chat-head {
-    display: flex; align-items: flex-start; justify-content: space-between;
-    gap: 10px; margin-bottom: 10px; flex: none;
-  }
-  .chat-head strong {
-    display: block; font-family: "Baloo 2", system-ui, sans-serif;
-    font-size: 17px; color: #7fffc9; text-shadow: 0 0 12px rgba(0,255,150,.5);
-  }
-  .chat-head small {
-    display: block; margin-top: 2px; font-size: 11px;
-    color: rgba(255,255,255,.55); letter-spacing: .05em;
-  }
-  .chat-head small .on {
-    display: inline-block; width: 7px; height: 7px; border-radius: 50%;
-    background: #00ff96; box-shadow: 0 0 7px #00ff96; margin-right: 5px;
-    vertical-align: .1em;
-  }
-  .chat-close {
-    appearance: none; cursor: pointer; flex: none;
-    width: 30px; height: 30px; border-radius: 50%;
-    border: 1px solid rgba(255,255,255,.3); background: rgba(4,8,20,.6);
-    color: #fff; font-family: inherit; font-size: 15px; line-height: 1;
-  }
-  .chat-close:hover, .chat-close:focus-visible { border-color: #fff; outline: none; }
-  .chat-log {
-    flex: 1; min-height: 0; overflow-y: auto;
-    display: flex; flex-direction: column; gap: 8px; padding-right: 2px;
-  }
-  .chat-msg {
-    font-size: 13.5px; line-height: 1.45; padding: 9px 12px;
-    border-radius: 12px; background: rgba(255,255,255,.07);
-    max-width: 88%; word-break: break-word;
-  }
-  .chat-msg.mine {
-    align-self: flex-end;
-    background: rgba(0,255,150,.16); border: 1px solid rgba(0,255,150,.4);
-  }
-  .chat-msg.loja { border-left: 2px solid #00ff96; }
-  .chat-msg .hora {
-    display: block; margin-top: 3px; font-size: 10px;
-    color: rgba(255,255,255,.45);
-  }
-  .chat-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; flex: none; }
-  .chat-chip {
-    appearance: none; cursor: pointer; padding: 7px 12px; border-radius: 999px;
-    background: rgba(0,255,150,.1); border: 1px solid rgba(0,255,150,.4);
-    color: #dfffe9; font-family: inherit; font-size: 12px; font-weight: 600;
-  }
-  .chat-chip:hover, .chat-chip:focus-visible { background: rgba(0,255,150,.22); outline: none; }
-  .chat-form { display: flex; gap: 8px; margin-top: 10px; flex: none; }
-  .chat-form input {
-    flex: 1; min-width: 0; padding: 11px 13px; border-radius: 12px;
-    background: rgba(2,9,16,.7); border: 1px solid rgba(0,255,150,.4);
-    color: #fff; font-family: inherit; font-size: 16px;
-  }
-  .chat-form input:focus {
-    outline: none; border-color: #00ff96; box-shadow: 0 0 12px rgba(0,255,150,.4);
-  }
-  .chat-send {
-    appearance: none; cursor: pointer; flex: none; width: 46px; border-radius: 12px;
-    border: 1px solid #00ff96; background: rgba(0,255,150,.18); color: #fff;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .chat-send:hover, .chat-send:focus-visible { background: rgba(0,255,150,.3); outline: none; }
-  .chat-send svg { width: 19px; height: 19px; }
-  @media (max-height: 560px) {
-    .chat-panel { height: 78vh; }
-    .chat-chips { display: none; }
-  }
-
-  /* Movimento reduzido desliga só o ambiente secundário (grão,
-     produtos girando). Introdução, deriva da câmera e balanço das
-     folhas continuam: são a cena viva da tela inicial — e a
-     introdução é curta e tocar pula direto pro final. */
-  @media (prefers-reduced-motion: reduce) {
-    .grain, .thumb img, .tap-prompt, .sound-btn, .plaque.lit, .plaque.lit:hover,
-    .plaque.lit:focus-visible, .plaque.lit:active, .btn-login:hover { animation: none; }
-    .scene-shade, main, .shop, .modal, .modal-backdrop, .cart-detail,
-    .sheet, .sheet-back, .chat-panel { transition: none; }
-    body.in-shop .scene { transform: none; }
-  }
-  /* Clique na plaquinha: pisca 2 vezes rápido, igual neon falhando,
-     antes de abrir a tela. Fica depois do bloco de movimento
-     reduzido e com especificidade maior que a regra que assenta as
-     plaquinhas (body.btns-settled), senão a piscada do clique era
-     cancelada e a plaquinha não piscava nunca. Os mergulhos caem
-     aos 45ms e 147ms — é nesses instantes que o tec elétrico toca. */
+  /* piscada da plaquinha ao clicar, antes de abrir a tela */
   .plaque.lit.tap-flicker,
   body.btns-settled .plaque.lit.tap-flicker {
     animation: plaqueTapFlicker .32s linear both;
@@ -930,6 +783,14 @@
     62% { opacity: 1; filter: brightness(1.55); }
     100% { opacity: 1; filter: brightness(1.15); }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .grain, .thumb img, .plaque.lit, .plaque.lit:hover,
+    .plaque.lit:focus-visible, .plaque.lit:active, .btn-login:hover,
+    .tap-prompt, .sound-btn { animation: none; }
+    .scene-shade, main, .shop, .modal, .modal-backdrop, .cart-detail { transition: none; }
+    body.in-shop .scene { transform: none; }
+  }
 </style>
 <noscript><style>
   body.intro .scene { transform: none; filter: none; }
@@ -937,7 +798,7 @@
   body.intro .dimmer { opacity: 0; }
   body.intro .glow { opacity: calc(var(--o, .5) * .92); }
   .plaque { opacity: 1; visibility: visible; pointer-events: auto; }
-  .tap-prompt, .sound-btn, .icon-btn { display: none; }
+  .tap-prompt, .sound-btn { display: none; }
 </style></noscript>
 </head>
 <body class="intro waiting">
@@ -945,20 +806,20 @@
   <div class="stage" id="stage">
     <div class="layer layer-sky" id="layerSky" aria-hidden="true">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcset="assets/fachada-horizontal.jpg">
-        <img src="assets/fachada-vertical.webp" alt="" fetchpriority="high" decoding="async">
+        <source media="(min-aspect-ratio: 1/1)" srcset="fachada-horizontal.jpg">
+        <img src="fachada-vertical.webp" alt="" fetchpriority="high" decoding="async">
       </picture>
     </div>
     <div class="layer layer-band layer-facade" id="layerFacade" aria-hidden="true">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcset="assets/fachada-horizontal.jpg">
-        <img src="assets/fachada-vertical.webp" alt="" decoding="async">
+        <source media="(min-aspect-ratio: 1/1)" srcset="fachada-horizontal.jpg">
+        <img src="fachada-vertical.webp" alt="" decoding="async">
       </picture>
     </div>
     <div class="layer layer-band layer-street" id="layerStreet" aria-hidden="true">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcset="assets/fachada-horizontal.jpg">
-        <img src="assets/fachada-vertical.webp" alt="" decoding="async">
+        <source media="(min-aspect-ratio: 1/1)" srcset="fachada-horizontal.jpg">
+        <img src="fachada-vertical.webp" alt="" decoding="async">
       </picture>
     </div>
     <div class="neon-layer" id="neonFacade" aria-hidden="true">
@@ -973,7 +834,7 @@
     </div>
     <canvas class="palm-canvas" id="palmCanvas" aria-hidden="true"></canvas>
     <nav class="plaques" id="plaques" aria-label="Cabo Brisa">
-      <button class="plaque plaque-login" id="btnLogin" type="button" aria-label="Login">LOGIN</button>
+      <button class="plaque plaque-login" id="btnLogin" type="button" aria-label="Entrar na conta">LOGIN</button>
       <button class="plaque plaque-shop" id="btnLoja" type="button" aria-label="Abrir a loja">SHOP</button>
       <button class="plaque plaque-faq" id="btnDuvidas" type="button" aria-label="Dúvidas frequentes">FAQ</button>
     </nav>
@@ -982,6 +843,7 @@
 <div class="scene-shade" aria-hidden="true"></div>
 <div class="grade" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
+
 <button class="tap-prompt" id="tapPrompt" type="button">toque para acender</button>
 <button class="sound-btn" id="soundBtn" type="button" aria-label="Desligar som" aria-pressed="true">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -992,106 +854,13 @@
   </svg>
 </button>
 
-<button class="icon-btn" id="menuBtn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="sheet">
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="12" cy="5" r="1.9"></circle>
-    <circle cx="12" cy="12" r="1.9"></circle>
-    <circle cx="12" cy="19" r="1.9"></circle>
-  </svg>
-</button>
-<button class="icon-btn" id="chatBtn" type="button" aria-label="Falar com a loja" aria-expanded="false" aria-controls="chatPanel">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.3 9.3 0 0 1-3.3-.6L4 21l1.7-4.2A8.2 8.2 0 0 1 4.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 7.4 8.4z"></path>
-  </svg>
-</button>
-
-<div class="sheet-back" id="sheetBack" hidden></div>
-<aside class="sheet" id="sheet" aria-label="Menu Cabo Brisa" aria-hidden="true" hidden>
-  <button class="sheet-close" id="sheetClose" type="button" aria-label="Fechar menu">✕</button>
-  <h2>Cabo Brisa</h2>
-  <p class="sheet-sub">Cabo Frio, RJ · entrega na cidade</p>
-
-  <div class="sheet-group">
-    <h3>Contato</h3>
-    <a class="sheet-link" href="https://wa.me/5522981551818" target="_blank" rel="noopener">
-      <span class="ic" aria-hidden="true">✆</span>
-      <span>WhatsApp<small>Pedido e entrega por aqui</small></span>
-    </a>
-    <a class="sheet-link" href="https://t.me/cabobrisa" target="_blank" rel="noopener">
-      <span class="ic" aria-hidden="true">➤</span>
-      <span>Telegram<small>Avisos e novidades</small></span>
-    </a>
-    <button class="sheet-link" type="button" id="sheetChat">
-      <span class="ic" aria-hidden="true">💬</span>
-      <span>Chat do site<small>Fala direto com a loja, aqui dentro</small></span>
-    </button>
-  </div>
-
-  <div class="sheet-group">
-    <h3>Pedido</h3>
-    <a class="sheet-link" href="https://wa.me/5522981551818?text=Ol%C3%A1%2C%20Cabo%20Brisa!%20Quero%20fazer%20um%20pedido." target="_blank" rel="noopener">
-      <span class="ic" aria-hidden="true">🛍</span>
-      <span>Fazer pedido<small>Monta no WhatsApp</small></span>
-    </a>
-    <button class="sheet-link" type="button" id="sheetLoja">
-      <span class="ic" aria-hidden="true">★</span>
-      <span>Ver o cardápio<small>Pastel, hambúrguer e combo</small></span>
-    </button>
-    <button class="sheet-link" type="button" id="sheetFaq">
-      <span class="ic" aria-hidden="true">?</span>
-      <span>Dúvidas frequentes<small>Entrega, pagamento e horário</small></span>
-    </button>
-  </div>
-
-  <div class="sheet-group">
-    <h3>Entrega e pagamento</h3>
-    <button class="sheet-link" type="button" id="sheetEntrega">
-      <span class="ic" aria-hidden="true">⇢</span>
-      <span>Como a entrega funciona<small>Motoboy na cidade de Cabo Frio</small></span>
-    </button>
-    <button class="sheet-link" type="button" id="sheetPix">
-      <span class="ic" aria-hidden="true">♥</span>
-      <span>Pagar no Pix<small>COLE-AQUI-SUA-CHAVE-PIX</small></span>
-    </button>
-  </div>
-
-  <div class="sheet-group">
-    <h3>Doação</h3>
-    <button class="sheet-link" type="button" id="sheetDoacao">
-      <span class="ic" aria-hidden="true">🍲</span>
-      <span>Cesta solidária<small>Ajuda uma família do bairro</small></span>
-    </button>
-  </div>
-</aside>
-
-<div class="chat-panel" id="chatPanel" role="dialog" aria-modal="false" aria-labelledby="chatTitle" hidden>
-  <div class="chat-head">
-    <div>
-      <strong id="chatTitle">Cabo Brisa</strong>
-      <small><span class="on" aria-hidden="true"></span><span id="chatStatus">online agora</span></small>
-    </div>
-    <button class="chat-close" id="chatClose" type="button" aria-label="Fechar chat">✕</button>
-  </div>
-  <div class="chat-log" id="chatLog" aria-live="polite"></div>
-  <div class="chat-chips">
-    <button class="chat-chip" type="button" data-chat="Qual o horário de hoje?">Horário</button>
-    <button class="chat-chip" type="button" data-chat="Como funciona a entrega?">Entrega</button>
-    <button class="chat-chip" type="button" data-chat="Como pago?">Pagamento</button>
-    <button class="chat-chip" type="button" data-chat="Quero ver o cardápio de hoje.">Cardápio</button>
-  </div>
-  <form class="chat-form" id="chatForm">
-    <input id="chatInput" type="text" placeholder="Escreve aqui…" autocomplete="off" maxlength="400">
-    <button class="chat-send" type="submit" aria-label="Enviar mensagem">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 12h15M13 6l6 6-6 6"></path>
-      </svg>
-    </button>
-  </form>
-</div>
-
 <main id="home">
   <h1 class="sr-only">Cabo Brisa</h1>
 </main>
+
+<button class="menu-btn" id="btnMenu" type="button" aria-label="Mais informações">
+  <i></i><i></i><i></i>
+</button>
 
 <section class="shop" id="shop" aria-label="Loja Cabo Brisa" hidden>
   <div class="shop-head">
@@ -1101,46 +870,46 @@
 
   <div class="products">
     <article class="product" style="--c:#2fb9ff">
-      <div class="thumb"><img data-nome="pastel" alt="Pastel dourado de meia-lua com borda frisada e brilho azul neon" decoding="async"></div>
+      <div class="thumb"><img src="prensado.jpg" alt="Tablete de prensado" decoding="async"></div>
       <div class="p-info">
-        <h3>Pastel</h3>
-        <p>Crocante por fora, frito na hora do pedido.</p>
+        <h3>Prensado 5g</h3>
+        <p>Cinco gramas fechados, R$5 a grama. É o mínimo da casa.</p>
         <div class="buy-row">
           <span class="price">R$ 25,00</span>
           <div class="stepper">
-            <button class="step-btn" type="button" data-act="-1" data-i="0" aria-label="Diminuir quantidade de pastel" disabled>−</button>
+            <button class="step-btn" type="button" data-act="-1" data-i="0" aria-label="Diminuir quantidade de prensado" disabled>−</button>
             <span class="qty-num" id="qty0" aria-live="polite">0</span>
-            <button class="step-btn" type="button" data-act="1" data-i="0" aria-label="Aumentar quantidade de pastel">+</button>
+            <button class="step-btn" type="button" data-act="1" data-i="0" aria-label="Aumentar quantidade de prensado">+</button>
           </div>
         </div>
       </div>
     </article>
     <article class="product" style="--c:#ff4fa3">
-      <div class="thumb"><img data-nome="hamburguer" alt="Hambúrguer com queijo derretido, alface e tomate, com brilho rosa neon" decoding="async"></div>
+      <div class="thumb"><img src="mdma.jpg" alt="Balas de MDMA" decoding="async"></div>
       <div class="p-info">
-        <h3>Hambúrguer</h3>
-        <p>Suculento, montado na hora do pedido.</p>
+        <h3>MDMA</h3>
+        <p>Uma bala, dose inteira. Dura de cinco a sete horas.</p>
         <div class="buy-row">
           <span class="price">R$ 50,00</span>
           <div class="stepper">
-            <button class="step-btn" type="button" data-act="-1" data-i="1" aria-label="Diminuir quantidade de hambúrguer" disabled>−</button>
+            <button class="step-btn" type="button" data-act="-1" data-i="1" aria-label="Diminuir quantidade de MDMA" disabled>−</button>
             <span class="qty-num" id="qty1" aria-live="polite">0</span>
-            <button class="step-btn" type="button" data-act="1" data-i="1" aria-label="Aumentar quantidade de hambúrguer">+</button>
+            <button class="step-btn" type="button" data-act="1" data-i="1" aria-label="Aumentar quantidade de MDMA">+</button>
           </div>
         </div>
       </div>
     </article>
     <article class="product" style="--c:#ffd400">
-      <div class="thumb"><img data-nome="combo" alt="Combo com um pastel e um hambúrguer lado a lado numa bandeja escura com brilho amarelo neon" decoding="async"></div>
+      <div class="thumb"><img src="prensado.jpg" alt="Kit de vinte gramas" decoding="async"></div>
       <div class="p-info">
-        <h3>Combo Pastel + Hambúrguer</h3>
-        <p>Os dois juntos no mesmo pedido, por menos que separados.</p>
+        <h3>Kit 20g</h3>
+        <p>Vinte gramas por R$80, o melhor preço por grama da casa.</p>
         <div class="buy-row">
-          <span class="price">R$ 70,00</span>
+          <span class="price">R$ 80,00</span>
           <div class="stepper">
-            <button class="step-btn" type="button" data-act="-1" data-i="2" aria-label="Diminuir quantidade de combo" disabled>−</button>
+            <button class="step-btn" type="button" data-act="-1" data-i="2" aria-label="Diminuir quantidade de kit" disabled>−</button>
             <span class="qty-num" id="qty2" aria-live="polite">0</span>
-            <button class="step-btn" type="button" data-act="1" data-i="2" aria-label="Aumentar quantidade de combo">+</button>
+            <button class="step-btn" type="button" data-act="1" data-i="2" aria-label="Aumentar quantidade de kit">+</button>
           </div>
         </div>
       </div>
@@ -1152,19 +921,19 @@
       <h2>Carrinho</h2>
       <div class="cart-lines">
         <div class="cart-line zero" id="line0" style="--c:#2fb9ff">
-          <span class="cname"><i aria-hidden="true"></i>Pastel</span>
+          <span class="cname"><i aria-hidden="true"></i>Prensado 5g</span>
           <span class="csub" id="sub0">R$ 0,00</span>
           <span class="cdetail" id="det0">0 × R$ 25,00</span>
         </div>
         <div class="cart-line zero" id="line1" style="--c:#ff4fa3">
-          <span class="cname"><i aria-hidden="true"></i>Hambúrguer</span>
+          <span class="cname"><i aria-hidden="true"></i>MDMA</span>
           <span class="csub" id="sub1">R$ 0,00</span>
           <span class="cdetail" id="det1">0 × R$ 50,00</span>
         </div>
         <div class="cart-line zero" id="line2" style="--c:#ffd400">
-          <span class="cname"><i aria-hidden="true"></i>Combo Pastel + Hambúrguer</span>
+          <span class="cname"><i aria-hidden="true"></i>Kit 20g</span>
           <span class="csub" id="sub2">R$ 0,00</span>
-          <span class="cdetail" id="det2">0 × R$ 70,00</span>
+          <span class="cdetail" id="det2">0 × R$ 80,00</span>
         </div>
         <p class="cart-empty show" id="cartEmpty">Carrinho vazio — escolhe a quantidade nos itens.</p>
       </div>
@@ -1212,31 +981,47 @@
 
 <div class="modal-backdrop" id="loginBackdrop" hidden>
   <div class="panel modal login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
-    <button class="modal-close" id="btnFecharLogin" type="button" aria-label="Fechar login">✕</button>
-    <h2 id="loginTitle">Login</h2>
+    <button class="modal-close" id="btnFecharLogin" type="button" aria-label="Fechar">✕</button>
+    <h2 id="loginTitle">Entrar</h2>
+    <p class="pista" id="loginPista">Acessa sua conta pra agilizar o próximo pedido.</p>
     <form id="loginForm" novalidate>
-      <div id="campoNome" hidden>
+      <div id="camposNovos" hidden>
         <label for="loginNome">Nome</label>
-        <input id="loginNome" name="nome" type="text" autocomplete="given-name" placeholder="Seu nome" maxlength="40">
+        <input id="loginNome" name="nome" type="text" autocomplete="name" maxlength="40" placeholder="Como te chamamos">
+        <label for="loginZap">WhatsApp com DDD</label>
+        <input id="loginZap" name="zap" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="(22) 9 0000-0000">
       </div>
       <label for="loginEmail">E-mail</label>
       <input id="loginEmail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="seu@email.com">
       <label for="loginSenha">Senha</label>
       <input id="loginSenha" name="senha" type="password" autocomplete="current-password" placeholder="••••••••">
-      <p class="login-erro" id="loginErro" role="alert"></p>
-      <button class="btn-login" type="submit" id="btnEntrar">Entrar</button>
-      <button class="login-alt" type="button" id="btnAlternar">Criar conta</button>
+      <button class="btn-login" id="btnEnviarLogin" type="submit">Entrar</button>
+      <p class="erro-login" id="loginErro"></p>
     </form>
+    <button class="troca-modo" id="trocaModo" type="button">Não tenho conta — criar uma</button>
   </div>
 </div>
 
 <div class="modal-backdrop" id="contaBackdrop" hidden>
   <div class="panel modal login-modal" role="dialog" aria-modal="true" aria-labelledby="contaTitle">
-    <button class="modal-close" id="btnFecharConta" type="button" aria-label="Fechar conta">✕</button>
-    <h2 id="contaTitle">Minha conta</h2>
-    <div class="conta-linha"><small>Nome</small><span id="contaNome">—</span></div>
-    <div class="conta-linha"><small>E-mail</small><span id="contaEmail">—</span></div>
-    <button class="btn-login" id="btnSair" type="button">Sair da conta</button>
+    <button class="modal-close" id="btnFecharConta" type="button" aria-label="Fechar">✕</button>
+    <h2 id="contaTitle">Sua conta</h2>
+    <p class="pista">Logado neste aparelho.</p>
+    <div class="conta-linha"><span>Nome</span><b id="contaNome">—</b></div>
+    <div class="conta-linha"><span>WhatsApp</span><b id="contaZap">—</b></div>
+    <div class="conta-linha"><span>E-mail</span><b id="contaEmail">—</b></div>
+    <button class="btn-login" id="btnSair" type="button" style="margin-top:22px">Sair da conta</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-bg" id="sheetBg"></div>
+  <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">Cabo Brisa</h2>
+      <button class="sheet-close" id="sheetClose" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <div id="sheetBody"></div>
   </div>
 </div>
 
@@ -1247,33 +1032,21 @@
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---------- Fachada inteira + olhar ao redor ----------
-     Na introdução, só a imagem inteira (camada base), parada: escuro,
-     cacto falhando, nome acendendo, câmera aproximando. As faixas de
-     parallax (céu 0.22, fachada 0.58, rua 1.0) só entram depois que
-     a intro termina. O stage tem folga fixa dos quatro lados maior
-     que o olhar máximo, então a imagem cobre a tela inteira em
-     qualquer posição — lados, cima, baixo e zoom — sem borda. */
   var VERT = {
     w: 1152, h: 2048, zoom: 2.15,
     cactus: { x: .470, y: .402, w: .24, h: .175 },
     name:   { x: .475, y: .488, w: .46, h: .085 },
     street: { x: .470, y: .805, w: .60, h: .21 },
     door:   { x: .475, y: .635 },
-    /* Recortes do neon apagado (centro e raios, fração da imagem) */
     offCactus:  { cx: .467, cy: .402, rx: .078, ry: .088 },
     offEntrega: { cx: .660, cy: .561, rx: .078, ry: .034 },
     offStreet:  { cx: .485, cy: .865, rx: .270, ry: .165 },
     letters: { cy: .486, ry: .030, rx: .023,
                centers: [.350, .382, .412, .448, .497, .529, .550, .574, .604] },
-    /* copa da palmeira: recorte, centro da copa, degradê das bordas
-       (esq/dir/cima/baixo) e ângulo máximo do balanço (rad) */
-    palm: { file: "assets/fachada-vertical.webp",
+    palm: { file: "fachada-vertical.webp",
             rect: { x: .600, y: .110, w: .400, h: .390 },
             crown: { x: .922, y: .412 },
             feather: [.10, .02, .10, .10], disp: .080 },
-    /* plaquinhas embaixo do nome (centro, largura e letra, fração
-       da largura da imagem) */
     plaques: { cx: .477, cy: .521, w: .305, font: .0185 }
   };
   var HOR = {
@@ -1287,7 +1060,7 @@
     offStreet:  { cx: .500, cy: .920, rx: .205, ry: .115 },
     letters: { cy: .438, ry: .048, rx: .017,
                centers: [.407, .431, .453, .479, .515, .538, .553, .571, .592] },
-    palm: { file: "assets/fachada-horizontal.jpg",
+    palm: { file: "fachada-horizontal.jpg",
             rect: { x: .575, y: 0, w: .425, h: .420 },
             crown: { x: .837, y: .238 },
             feather: [.09, .02, .012, .13], disp: .049 },
@@ -1300,14 +1073,10 @@
     { el: document.getElementById("layerFacade"), f: 0.58 },
     { el: document.getElementById("layerStreet"), f: 1.00 }
   ];
-  /* brilho/escurecedor acompanham a faixa do letreiro no parallax */
   var neonLayers = [
     { el: document.getElementById("neonFacade"), f: 0.58 },
     { el: document.getElementById("neonStreet"), f: 1.00 }
   ];
-  /* copa da palmeira e plaquinhas acompanham a faixa da fachada no
-     parallax, pregadas na cena; as plaquinhas são centradas no
-     ponto delas (translate -50%,-50% entra junto no applyPan) */
   var palmCanvas = document.getElementById("palmCanvas");
   var plaquesEl = document.getElementById("plaques");
   var sceneFollowers = [
@@ -1323,12 +1092,6 @@
     return window.matchMedia("(min-aspect-ratio: 1/1)").matches ? HOR : VERT;
   }
 
-  /* ---------- Zoom do usuário na tela inicial (até 1,5×) ----------
-     Pinça com dois dedos, roda do mouse e dois toques rápidos.
-     O zoom é um scale na cena inteira (camadas e parallax vão
-     juntos), com deslocamento próprio pra arrastar e olhar os
-     detalhes da vitrine. Alvo + interpolação quadro a quadro =
-     suave na ida e na volta, sem brigar com o olhar de um dedo. */
   var ZOOM_MAX = 1.5;
   var zoom = 1, zoomTarget = 1;
   var zoomPanX = 0, zoomPanY = 0, zoomPanTargetX = 0, zoomPanTargetY = 0;
@@ -1361,7 +1124,6 @@
       return;
     }
     if (zoom === 1 && zoomPanX === 0 && zoomPanY === 0) {
-      /* de volta ao normal: devolve a cena pro CSS (zoom da porta) */
       sceneEl.style.transform = "";
       document.body.classList.remove("zoom-control");
     }
@@ -1370,7 +1132,6 @@
     if (ease) zoomEase = ease;
     if (!zoomRaf) zoomRaf = requestAnimationFrame(zoomLoop);
   }
-  /* aproxima mantendo o ponto tocado/apontado parado na tela */
   function focalZoom(newZoom, fx, fy) {
     newZoom = clampZoom(newZoom);
     var cx = window.innerWidth / 2, cy = window.innerHeight / 2;
@@ -1386,12 +1147,6 @@
     wakeZoom(ease || 0.14);
   }
 
-  /* ---------- Neon: estado e escurecedores ----------
-     Cada letreiro tem um escurecedor em degradê suave sobre ele (sem
-     cópia da imagem). neon.* = quanto está apagado (0 aceso, 1
-     apagado). O reflexo verde da rua acompanha o cacto sempre.
-     Posições em % da imagem: não mudam com resize nem com a barra
-     do navegador. */
   var dimCactusEl = document.getElementById("dimCactus");
   var dimEntregaEl = document.getElementById("dimEntrega");
   var dimStreetEl = document.getElementById("dimStreet");
@@ -1403,7 +1158,6 @@
     dimLetterEls.push(ld);
   }
 
-  /* nasce apagado: a introdução acende o neon por cima da imagem */
   var neon = {
     cactus: 1, entrega: 1,
     letters: [1, 1, 1, 1, 1, 1, 1, 1, 1]
@@ -1411,7 +1165,6 @@
   function applyNeon() {
     dimCactusEl.style.opacity = neon.cactus.toFixed(3);
     dimEntregaEl.style.opacity = (neon.entrega * 0.92).toFixed(3);
-    /* reflexo verde enfraquece e volta junto com o cacto */
     dimStreetEl.style.opacity = (neon.cactus * 0.85).toFixed(3);
     var sum = 0;
     for (var i = 0; i < 9; i++) {
@@ -1444,25 +1197,19 @@
       placePct(dimLetterEls[i], cx, cfg.letters.cy,
         cfg.letters.rx * 2.05, cfg.letters.ry * 2.05);
     });
-    /* plaquinhas embaixo do nome, tamanho preso à largura da imagem */
     plaquesEl.style.left = (cfg.plaques.cx * 100) + "%";
     plaquesEl.style.top = (cfg.plaques.cy * 100) + "%";
     plaquesEl.style.width = (cfg.plaques.w * 100) + "%";
     var stageW = stageEl.clientWidth || window.innerWidth;
     plaquesEl.style.fontSize = Math.max(8, stageW * cfg.plaques.font) + "px";
-    /* folga real do stage de cada lado: deriva + olhar nunca
-       passam dela, então a imagem cobre a tela sem borda */
     panSlackX = Math.max(24, (stageEl.offsetWidth - window.innerWidth) / 2);
     panSlackY = Math.max(24, (stageEl.offsetHeight - window.innerHeight) / 2);
-    /* esperando acender: o enquadramento afastado da introdução
-       se mantém mesmo se a tela girar ou a barra mudar */
     if (waiting) {
       sceneEl.style.transition = "none";
       introScale = introStartScale();
       sceneEl.style.transform = "scale(" + introScale + ")";
       sceneEl.style.filter = "brightness(.48) saturate(.62)";
     }
-    /* recorte da copa da palmeira */
     palmCanvas.style.left = (cfg.palm.rect.x * 100) + "%";
     palmCanvas.style.top = (cfg.palm.rect.y * 100) + "%";
     palmCanvas.style.width = (cfg.palm.rect.w * 100) + "%";
@@ -1471,27 +1218,7 @@
     palmLoadTexture(cfg);
   }
 
-  /* ---------- Folhas da palmeira balançando com o vento ----------
-     Uma cópia da própria imagem, recortada só na copa, deformada
-     por shader por cima da fachada (bordas em degradê, então nunca
-     vira retângulo). Só as folhas mexem: o deslocamento nasce zero
-     no centro da copa e cresce até a ponta, e o tronco fica firme
-     (máscara abaixo da copa). Cada folha tem ritmo próprio — a
-     fase e a frequência variam com o ângulo ao redor da copa — e o
-     vento é irregular igual ao neon: acalma, vem uma rajada que
-     balança um pouco mais, acalma de novo, sem ritmo de relógio.
-     Nas rajadas a ponta das folhas desloca uns 12 a 15px, girando
-     em torno de 3 graus a partir da base da copa, num ritmo um
-     pouco mais vivo que o da deriva da câmera pra os dois
-     movimentos não se confundirem; entre rajadas quase para.
-     Brisa noturna, mas visível. A copa vive
-     dentro do stage e acompanha o parallax da fachada, então
-     continua
-     balançando ao olhar pros lados, pra cima, pra baixo e no zoom,
-     sem descolar da cena. Balança já com a fachada apagada,
-     esperando o toque, e continua na introdução (swayTarget). Se o
-     WebGL não estiver disponível, fica a imagem parada de sempre. */
-  var swayLevel = 0, swayTarget = 0; /* 0 parado, 1 brisa cheia */
+  var swayLevel = 0, swayTarget = 0;
   var palmGL = null, palmProg = null, palmUniforms = {}, palmTex = null;
   var palmTexSrc = "", palmTexReady = false, palmFailed = false;
   var gust = 0.5, gustTarget = 0.5, gustNextAt = 0;
@@ -1531,7 +1258,6 @@
         "  vec2 da = vec2(d.x * uAspect, d.y);",
         "  float r = length(da);",
         "  float ang = atan(da.y, da.x);",
-        /* cada folha num ritmo: fase e frequência mudam com o ângulo */
         "  float phase = sin(ang*3.0+1.7)*1.35 + sin(ang*5.0-0.6)*0.85",
         "              + sin(ang*8.0+2.1)*0.45;",
         "  float w1 = 1.30 + 0.35*sin(ang*4.0+0.8);",
@@ -1542,25 +1268,17 @@
         "            + sin(uTime*w3-phase*0.6)*0.11;",
         "  float oscY = sin(uTime*w1*0.83+phase+1.1)*0.6",
         "             + sin(uTime*w2*0.9-phase)*0.4;",
-        /* base da copa firme; cada folha gira em volta dela, então
-           a ponta desloca mais quanto mais longe do centro (r) */
         "  float base = smoothstep(0.008, 0.055, r);",
         "  float tip = smoothstep(0.02, 0.16, r);",
-        /* tronco firme: abaixo da copa só mexe longe do tronco */
         "  float below = smoothstep(0.0, 0.035, d.y);",
         "  float trunkFree = smoothstep(0.010, 0.045, abs(da.x));",
         "  float lowFade = 1.0 - smoothstep(0.09, 0.15, d.y);",
         "  float mask = mix(1.0, trunkFree * lowFade, below);",
-        /* a rajada manda na força do giro; compressão suave no pico
-           pra ponta ficar nos 12-15px. Entre rajadas uGust cai pra
-           perto de zero e a folha quase para. */
         "  float sway = osc * uGust;",
         "  sway = sway / (1.0 + abs(sway) * 0.25);",
         "  vec2 tangent = vec2(-da.y, da.x) / max(r, 0.0001);",
         "  float angle = sway * uDisp * uLevel * base * mask;",
         "  vec2 dq = tangent * (r * angle);",
-        /* rajada também empurra a copa um pouquinho pro lado, e a
-           ponta tem um tremidinho vertical próprio */
         "  dq.x += (uGust - 0.45) * 0.0052 * uLevel * base * mask * tip;",
         "  dq.y += oscY * 0.0026 * uGust * uLevel * base * mask * tip;",
         "  vec2 disp = vec2(dq.x / uAspect, dq.y);",
@@ -1603,10 +1321,10 @@
     if (palmFailed || palmTexSrc === cfg.palm.file) return;
     palmTexSrc = cfg.palm.file;
     palmTexReady = false;
-    palmCanvas.style.opacity = "0"; /* sem textura certa, não mostra nada */
+    palmCanvas.style.opacity = "0";
     var img = new Image();
     img.onload = function () {
-      if (palmTexSrc !== cfg.palm.file) return; /* trocou de formato */
+      if (palmTexSrc !== cfg.palm.file) return;
       palmInit();
       if (!palmGL) return;
       var gl = palmGL;
@@ -1631,42 +1349,32 @@
       palmCanvas.height = h;
     }
   }
-  /* O vento é um estado só, compartilhado: manda no balanço das
-     folhas e no som do vento nas folhas, então a rajada que se vê
-     é a mesma que se ouve. Quem chama é o quadro da palmeira e,
-     quando o som da rua está ligado, o relógio dele — o dt é
-     dividido entre os dois pelo mesmo carimbo, sem acelerar. E
-     anda mesmo sem WebGL/textura, pra rajada nunca congelar. */
+  /* vento compartilhado: manda no balanço e no som das folhas */
   var windLastT = 0;
   function updateWind(now) {
     if (!isFinite(now)) return;
-    /* dt nunca negativo: o carimbo do quadro e o relógio do som
-       podem desencontrar um fio, e dt pra trás faria a rajada
-       divergir até virar NaN — folha e vento somem juntos */
     var dt = windLastT ?
       Math.max(0, Math.min(0.5, (now - windLastT) / 1000)) : 0.016;
     windLastT = Math.max(windLastT, now);
     if (!isFinite(gust)) gust = 0.5;
     if (!isFinite(gustTarget)) gustTarget = 0.5;
     if (!isFinite(swayLevel)) swayLevel = swayTarget;
-    /* balanço entra (e sai) suave, sem tranco */
     swayLevel += (swayTarget - swayLevel) * (1 - Math.exp(-dt / 0.75));
     if (Math.abs(swayTarget - swayLevel) < 0.002) swayLevel = swayTarget;
-    /* vento irregular: acalma, rajada, acalma — alvo e duração sorteados */
     if (now >= gustNextAt) {
       var r = Math.random();
-      if (r < 0.30) {          /* calmaria: folha quase para */
+      if (r < 0.30) {
         gustTarget = 0.06 + Math.random() * 0.10;
         gustNextAt = now + 2000 + Math.random() * 2200;
-      } else if (r < 0.72) {   /* brisa */
+      } else if (r < 0.72) {
         gustTarget = 0.38 + Math.random() * 0.24;
         gustNextAt = now + 2600 + Math.random() * 2600;
-      } else {                 /* rajada: ponta desloca 12-15px */
+      } else {
         gustTarget = 1.00 + Math.random() * 0.30;
         gustNextAt = now + 2200 + Math.random() * 1800;
       }
     }
-    var tau = gustTarget > gust ? 0.55 : 1.7; /* rajada chega logo, calma demora */
+    var tau = gustTarget > gust ? 0.55 : 1.7;
     gust += (gustTarget - gust) * (1 - Math.exp(-dt / tau));
     gust = Math.max(0, Math.min(1.45, gust));
   }
@@ -1703,36 +1411,15 @@
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  /* Olhar máximo (px, na faixa da rua): sempre menor que a folga do
-     stage (40px dos lados, 52px em cima/embaixo), então nenhuma
-     camada mostra borda, em nenhuma tela. */
   var maxPanX = 32, maxPanY = 32;
   function clampPanX(v) { return Math.max(-maxPanX, Math.min(maxPanX, v)); }
   function clampPanY(v) { return Math.max(-maxPanY, Math.min(maxPanY, v)); }
 
   var panX = 0, panY = 0, panTargetX = 0, panTargetY = 0;
   var panEase = 0.08, rafId = null;
-  /* Deriva da câmera parada: quando ninguém está mexendo, a cena
-     desliza sozinha igual segurar o celular filmando a loja —
-     12 a 18px pra cada lado, uns 8px pra cima e pra baixo, ciclo
-     lento e irregular de 8 a 12 segundos (duas senoides de
-     períodos diferentes somadas, fases sorteadas a cada abertura,
-     então o padrão não se repete), com zoom entre 1.00 e 1.03.
-     A deriva é um translate+scale no stage inteiro, então
-     plaquinhas e palmeira acompanham pregadas na fachada.
-     O relógio da deriva só anda enquanto ela está ativa: encostou
-     pra olhar ou dar zoom, ela congela onde está e obedece o
-     dedo; soltou e ficou uns 3 segundos sem mexer, o relógio
-     volta a andar acelerando suave de onde parou, sem pulo.
-     Enquanto ninguém toca ela não pausa sozinha — o quadro é
-     reagendado sempre, e roda mesmo se o aparelho estiver com
-     animações reduzidas: é o movimento que mantém a cena viva. */
   var driftX = 0, driftY = 0, driftScale = 1;
   var driftClock = 0, driftEnv = 0;
   var driftActiveSince = null, driftClockAtStart = 0, driftEnvAtStart = 0;
-  /* fases perto do ponto de maior velocidade, com direção
-     sorteada: os primeiros 10s já mostram a deriva inteira, em
-     qualquer abertura; o zoom pode começar em qualquer ponto */
   var driftPhase = [];
   [0, 0].forEach(function () {
     var base = Math.random() < 0.5 ? 0 : Math.PI;
@@ -1741,12 +1428,10 @@
   });
   driftPhase.push(Math.random() * Math.PI * 2);
   driftPhase.push(Math.random() * Math.PI * 2);
-  var panSlackX = 40, panSlackY = 52; /* medidos em positionNeon */
+  var panSlackX = 40, panSlackY = 52;
   var lastInteraction = Date.now();
 
   function applyPan() {
-    /* olhar + deriva somados nunca passam da folga do stage:
-       nenhuma camada mostra borda, em nenhuma tela */
     var limX = Math.max(6, panSlackX - 4), limY = Math.max(6, panSlackY - 4);
     var ex = Math.max(-limX - driftX, Math.min(limX - driftX, panX));
     var ey = Math.max(-limY - driftY, Math.min(limY - driftY, panY));
@@ -1757,17 +1442,12 @@
     });
   }
   function driftFrame(now) {
-    requestAnimationFrame(driftFrame); /* nunca para de reagendar */
+    requestAnimationFrame(driftFrame);
     if (introActive || inShop || modalOpen || dragging ||
         pinch || pointerCount() > 0 || Date.now() - lastInteraction < 3000) {
-      driftActiveSince = null; /* congelada onde está: quem manda é a pessoa */
+      driftActiveSince = null;
       return;
     }
-    /* relógio de parede desde que a deriva (re)começou, com a
-       aceleração suave integrada: anda certo mesmo se os quadros
-       vierem espaçados, e retoma de onde congelou, sem pulo. A
-       amplitude entra junto na primeira vez, pra cena sair do
-       centro sem tranco. */
     if (driftActiveSince === null) {
       driftActiveSince = now;
       driftClockAtStart = driftClock;
@@ -1812,16 +1492,15 @@
   }
 
   var mainEl = document.getElementById("home");
-  var inShop = false, modalOpen = false, introActive = true; /* nasce apagada */
-  var waiting = true; /* fachada apagada esperando o toque pra acender */
+  var inShop = false, modalOpen = false, introActive = true;
+  var waiting = true;
   var dragging = false, dragId = null, dragMoved = false;
   var dragStartX = 0, dragStartY = 0, dragStartPanX = 0, dragStartPanY = 0;
   var dragStartZoomPanX = 0, dragStartZoomPanY = 0, dragStartTime = 0;
   var mouseIdleTimer = null;
-  /* gestos: 1 dedo olha ao redor (ou arrasta o zoom), 2 dedos pinçam */
-  var pointers = {};        /* pointerId -> {x, y} fora dos botões */
-  var pinch = null;         /* estado da pinça em andamento */
-  var lastTap = null;       /* {t, x, y} pra detectar dois toques */
+  var pointers = {};
+  var pinch = null;
+  var lastTap = null;
 
   function lookEnabled() { return !inShop && !modalOpen && !introActive; }
   function pointerCount() { return Object.keys(pointers).length; }
@@ -1851,23 +1530,15 @@
     sceneEl.classList.add("dragging");
   }
 
-  /* Plaquinhas e controles ficam de fora — toque neles nunca vira
-     arrasto nem zoom. Os gestos ouvem a janela porque a cena (com
-     as plaquinhas pregadas nela) é a superfície de olhar ao redor. */
   window.addEventListener("pointerdown", function (e) {
-    lastInteraction = Date.now(); /* encostou: a deriva congela na hora */
+    lastInteraction = Date.now();
     if (!lookEnabled()) return;
-    if (performance.now() < suppressClickUntil) return; /* toque que pulou a intro */
+    if (Date.now() < suppressClickUntil) return;
     if (e.target.closest && e.target.closest("button, a, input, textarea, select, label")) return;
     if (pointerCount() >= 2) return;
-    /* primeiro dedo (ou clique) na fachada: toquinho elétrico
-       bem baixinho, a cena responde. Segundo dedo da pinça e
-       arrasto não repetem — a trava do som também segura. */
     if (pointerCount() === 0 && e.isPrimary !== false &&
         (e.button === undefined || e.button === 0) &&
         !signHitAt(e.clientX, e.clientY)) {
-      /* no cacto ou no nome, quem responde é a piscada com tec
-         do clique — sem o toquinho genérico por cima dela */
       facadeTouchSound();
     }
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -1884,8 +1555,6 @@
       pointers[e.pointerId].y = e.clientY;
     }
     if (pinch && (String(e.pointerId) === pinch.id1 || String(e.pointerId) === pinch.id2)) {
-      /* pinça: distancia dos dedos vira zoom (máx. 1,5×), o meio dos
-         dedos arrasta junto — o ponto sob os dedos fica sob os dedos */
       var a = pointers[pinch.id1], b = pointers[pinch.id2];
       if (a && b) {
         var dist = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y));
@@ -1898,7 +1567,7 @@
         zoomPanTargetY = (midY - cy) - zoomTarget * qy;
         if (zoomTarget === 1) { zoomPanTargetX = 0; zoomPanTargetY = 0; }
         clampZoomPanTargets();
-        wakeZoom(0.42); /* colado nos dedos, mas sem tranco */
+        wakeZoom(0.42);
       }
       return;
     }
@@ -1908,15 +1577,11 @@
       if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
       if (dragMoved) {
         if (zoomTarget > 1.02) {
-          /* com zoom, arrastar move a imagem junto com o dedo pra
-             olhar os detalhes da vitrine */
           zoomPanTargetX = dragStartZoomPanX + dx;
           zoomPanTargetY = dragStartZoomPanY + dy;
           clampZoomPanTargets();
           wakeZoom(0.38);
         } else {
-          /* sem zoom: olhar pros lados, pra cima (céu/palmeira) e
-             pra baixo (rua molhada/reflexo) */
           panTargetX = clampPanX(dragStartPanX + dx * 0.85);
           panTargetY = clampPanY(dragStartPanY - dy * 0.72);
           wakePan(0.35);
@@ -1924,30 +1589,26 @@
       }
       return;
     }
-    /* Mouse solto (desktop): olhar pra onde o mouse aponta —
-       desligado com zoom, pra não brigar com a inspeção */
     if (e.pointerType === "mouse" && lookEnabled() && !reduced && zoomTarget <= 1.02) {
-      var relX = (e.clientX / window.innerWidth - 0.5) * 2;  /* -1..1 */
+      var relX = (e.clientX / window.innerWidth - 0.5) * 2;
       var relY = (e.clientY / window.innerHeight - 0.5) * 2;
       panTargetX = clampPanX(-relX * maxPanX * 0.8);
       panTargetY = clampPanY(-relY * maxPanY * 0.85);
       wakePan(0.055);
       clearTimeout(mouseIdleTimer);
       mouseIdleTimer = setTimeout(function () {
-        if (!dragging) resetPan(0.035); /* volta ao centro devagar */
+        if (!dragging) resetPan(0.035);
       }, 2600);
     }
   });
   function endPointer(e, cancelled) {
-    lastInteraction = Date.now(); /* soltou: deriva só daqui a uns 3s */
+    lastInteraction = Date.now();
     var wasPinch = pinch &&
       (String(e.pointerId) === pinch.id1 || String(e.pointerId) === pinch.id2);
     delete pointers[e.pointerId];
     if (wasPinch) {
       pinch = null;
-      /* pinçou de volta até quase o normal: assenta no normal, suave */
       if (zoomTarget < 1.05) { resetZoom(0.15); resetPan(0.06); }
-      /* o dedo que sobrou continua como arrasto, sem pulo nem toque */
       var ids = Object.keys(pointers);
       if (ids.length === 1 && lookEnabled()) {
         var p = pointers[ids[0]];
@@ -1966,15 +1627,12 @@
     var isTap = !cancelled && !dragMoved && now - dragStartTime < 300;
     if (isTap && lastTap && now - lastTap.t < 350 &&
         Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 56) {
-      /* dois toques rápidos: aproxima no ponto tocado ou volta */
       lastTap = null;
       if (zoomTarget > 1.02) { resetZoom(0.13); resetPan(0.06); }
       else { focalZoom(ZOOM_MAX, e.clientX, e.clientY); wakeZoom(0.13); }
       return;
     }
     lastTap = isTap ? { t: now, x: e.clientX, y: e.clientY } : null;
-    /* soltou sem zoom: volta pro centro devagar. Com zoom, fica
-       onde parou pra continuar olhando os detalhes. */
     if (zoomTarget <= 1.02) resetPan(0.045);
   }
   window.addEventListener("pointerup", function (e) { endPointer(e, false); });
@@ -1983,7 +1641,6 @@
     if (!dragging && !pinch && lookEnabled() && zoomTarget <= 1.02) resetPan(0.04);
   });
 
-  /* Roda do mouse (e pinça de trackpad): zoom no ponto do cursor */
   window.addEventListener("wheel", function (e) {
     lastInteraction = Date.now();
     if (!lookEnabled()) return;
@@ -1996,7 +1653,6 @@
     if (zoomTarget === 1) resetPan(0.06);
     wakeZoom(0.18);
   }, { passive: false });
-  /* dois cliques do mouse já viram dois toques acima; sem zoom do navegador */
   window.addEventListener("dblclick", function (e) {
     if (lookEnabled() && !(e.target.closest && e.target.closest("button, a, input"))) e.preventDefault();
   });
@@ -2004,39 +1660,13 @@
     if (lookEnabled()) e.preventDefault();
   });
 
-  window.addEventListener("resize", positionNeon);
-  window.addEventListener("orientationchange", positionNeon);
-  positionNeon();
-  applyNeon();
-
-  /* ---------- Som da rua e do neon, gerado por WebAudio ----------
-     Sem arquivo externo. Na introdução: um estalinho elétrico
-     curto em cada falha do cacto e das letras (rajadinha de
-     ruído filtrado, igual starter de letreiro tentando pegar) e
-     um zumbido grave bem baixinho — 60/120 Hz da rede — enquanto
-     o neon está aceso, engasgando junto nas falhas e sumindo
-     depois da introdução. Por baixo, a rua à noite fica presente
-     o tempo todo: vento nas folhas da palmeira acompanhando as
-     mesmas rajadas do balanço, um trânsito bem distante de vez
-     em quando e grilos bem baixinhos. Abrir a loja ou o FAQ
-     abaixa a rua pela metade; fechar volta. Cada interação tem
-     seu sonzinho no mesmo clima elétrico: tec de LED nas
-     plaquinhas, sopro subindo ao abrir e descendo ao fechar,
-     plim de garrafa nos produtos, dois tecs ao finalizar e um
-     toquinho quase nada na fachada. Clique rápido não empilha:
-     cada som tem uma trava de repetição e o sopro novo apaga o
-     anterior. Tudo passa pelo mesmo master: o ícone no canto
-     desliga tudo de uma vez, inclusive os cliques. O
-     contexto só nasce no toque que acende (regra do navegador),
-     então antes dele a rua fica em silêncio, esperando junto. */
+  /* ================= som ================= */
   var soundOn = true;
   var audioCtx = null, masterGain = null, noiseBuf = null;
   var humGain = null, humOscs = [], humStopTimer = null;
   var soundBtn = document.getElementById("soundBtn");
   function ensureAudio() {
     if (audioCtx) {
-      /* suspended ou interrupted (iOS): resume direto no gesto,
-         senão o som fica preso e o clique parece mudo */
       if (audioCtx.state !== "running") {
         var p = audioCtx.resume();
         if (p && p.catch) p.catch(function () {});
@@ -2062,8 +1692,6 @@
     }
     return true;
   }
-  /* estalinho: 2 a 4 tiques de ruído agudo bem curtos, com um
-     corpinho grave por baixo. intensity 0..1 manda no volume. */
   function crackle(intensity) {
     if (!audioCtx || intensity <= 0 || !isFinite(audioCtx.currentTime)) return;
     var t0 = audioCtx.currentTime;
@@ -2100,7 +1728,6 @@
     osc.connect(lp); lp.connect(og); og.connect(masterGain);
     osc.start(t0); osc.stop(t0 + 0.06);
   }
-  /* zumbido grave do letreiro aceso; o nível acompanha as falhas */
   var HUM_MAX = 0.018;
   function humStart() {
     if (!audioCtx) return;
@@ -2135,12 +1762,7 @@
       humOscs = []; humGain = null;
     }, seconds * 1000 + 250);
   }
-  /* ---------- Rua à noite: vento, trânsito longe, grilos ----------
-     Um barramento próprio (streetGain) entre a rua e o master:
-     é nele que a loja e o FAQ abaixam a rua pela metade, e é ele
-     que silencia a rua quando a fachada volta a esperar o toque.
-     O master continua mandando em tudo: ícone desligado, rua,
-     neon e cliques das plaquinhas somem juntos. */
+
   var streetGain = null, streetNoiseBuf = null;
   var streetStarted = false, streetPresent = false, faqOpen = false;
   var windGain = null, windFilter = null;
@@ -2151,14 +1773,12 @@
     try {
       streetGain.gain.setTargetAtTime(target,
         audioCtx.currentTime, tau || 0.35);
-    } catch (err) { /* som nunca pode quebrar a tela */ }
+    } catch (err) {}
   }
   function streetSetPresent(on) {
     streetPresent = on;
     updateStreetGain(on ? 0.55 : 0.3);
   }
-  /* ruído rosado de 4s em loop: corpo do vento e do trânsito,
-     sem o chiado áspero do ruído branco e sem repetir audível */
   function makeStreetNoise() {
     var len = Math.floor(audioCtx.sampleRate * 4);
     var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
@@ -2183,11 +1803,6 @@
     p.pan.value = pan;
     return p;
   }
-  /* vento nas folhas: uma camada grave de ar passando e outra
-     aguda de folha roçando, as duas seguindo a rajada (gust) que
-     balança a copa — calma, brisa e rajada se ouvem junto com o
-     que se vê. Um tremidinho aleatório pequeno evita o sopro
-     liso de ventilador. */
   function updateStreetWind() {
     updateWind(performance.now());
     if (!audioCtx || !windGain || audioCtx.state !== "running" ||
@@ -2207,9 +1822,6 @@
       !document.hidden && audioCtx.state === "running" &&
       isFinite(audioCtx.currentTime));
   }
-  /* grilo: trinadinho de pulsos curtos num tom agudo, bem
-     baixinho, de um lado ou do outro; às vezes um segundo
-     responde de longe. Intervalo sorteado, sem relógio. */
   function cricketChirp(delay, freq, peak, pan) {
     var t0 = audioCtx.currentTime + delay;
     var osc = audioCtx.createOscillator();
@@ -2243,9 +1855,6 @@
         0.0028 + Math.random() * 0.0012, -side * (0.5 + Math.random() * 0.3));
     }
   }
-  /* trânsito bem distante: um carro passa longe de vez em
-     quando — grave abafado que cresce, atravessa de um lado pro
-     outro e some, com um fio de pneu por cima. Nada de buzina. */
   function trafficPass() {
     var dur = 4.5 + Math.random() * 2.5;
     var dir = Math.random() < 0.5 ? -1 : 1;
@@ -2288,8 +1897,6 @@
     setTimeout(trafficTick, 16000 + Math.random() * 18000);
     if (canStreetPlay()) trafficPass();
   }
-  /* nasce no toque que acende e fica: voltar pra fachada
-     apagada só abaixa o barramento, sem desmontar nada */
   function streetStart() {
     if (!audioCtx) return;
     streetPresent = true;
@@ -2299,7 +1906,6 @@
     streetGain = audioCtx.createGain();
     streetGain.gain.value = 0;
     streetGain.connect(masterGain);
-    /* ar passando, um pouco pro lado da palmeira */
     var windSrc = audioCtx.createBufferSource();
     windSrc.buffer = streetNoiseBuf; windSrc.loop = true;
     windFilter = audioCtx.createBiquadFilter();
@@ -2312,7 +1918,6 @@
     if (windPan) { windGain.connect(windPan); windPan.connect(streetGain); }
     else windGain.connect(streetGain);
     windSrc.start(0, Math.random() * 2);
-    /* folha roçando, mais aguda e só nas rajadas */
     var rustleSrc = audioCtx.createBufferSource();
     rustleSrc.buffer = streetNoiseBuf; rustleSrc.loop = true;
     rustleSrc.playbackRate.value = 1.37;
@@ -2330,22 +1935,13 @@
     updateStreetWind();
     setTimeout(cricketTick, 900 + Math.random() * 2200);
     setTimeout(trafficTick, 7000 + Math.random() * 6000);
-    updateStreetGain(0.55); /* a rua entra suave junto do acender */
+    updateStreetGain(0.55);
   }
 
-  /* ---------- Sons das interações ----------
-     Baixinhos e no mesmo clima elétrico do neon. Clique rápido
-     não empilha nem estoura: cada família de som tem uma trava
-     de repetição (clique mais rápido que ela simplesmente não
-     soa de novo), o sopro novo apaga o anterior na hora, e tudo
-     ainda passa pelo compressor do master. Ícone desligado,
-     nenhum som de interação. */
   var uiSoundLastAt = {};
   function uiGate(name, minMs) {
     var now = performance.now();
-    if (uiSoundLastAt[name] && now - uiSoundLastAt[name] < minMs) {
-      return false;
-    }
+    if (uiSoundLastAt[name] && now - uiSoundLastAt[name] < minMs) return false;
     uiSoundLastAt[name] = now;
     return true;
   }
@@ -2353,16 +1949,10 @@
     if (!soundOn) return false;
     try {
       if (!ensureAudio()) return false;
-      streetStart(); /* interação válida é rua acesa: garante a rua junto */
-    } catch (err) {
-      return false; /* áudio falhou: a interação acontece do mesmo jeito */
-    }
+      streetStart();
+    } catch (err) { return false; }
     return isFinite(audioCtx.currentTime);
   }
-  /* tec de neon: estalinho de contato, corpinho caindo pro tom
-     e zumbidinho firmando. scale manda no volume, humDur na
-     duração do zumbido — plaquinha, confirmação e toquinho na
-     fachada são o mesmo tec em tamanhos diferentes. */
   function neonTec(at, freq, tecFreq, scale, humDur) {
     scale = scale || 1;
     humDur = humDur || 0.15;
@@ -2404,10 +1994,6 @@
       o.start(humAt); o.stop(humAt + humDur + 0.04);
     });
   }
-  /* plaquinhas e letreiro: cada um num tom — LOGIN mais frio,
-     SHOP no meio, FAQ mais agudo, cacto grave, nome no meio —
-     com uma variaçãozinha a cada clique pra não virar som de
-     botão de aplicativo */
   var PLAQUE_TONES = {
     login:  { freq: 1320, tec: 3400 },
     shop:   { freq: 1100, tec: 2900 },
@@ -2415,8 +2001,6 @@
     cactus: { freq: 980,  tec: 2600 },
     name:   { freq: 1240, tec: 3200 }
   };
-  /* o clique chama o resume do AudioContext na hora, dentro do
-     gesto: é isso que destrava o som que o navegador segura */
   function resumeAudioFromGesture() {
     try {
       if (!ensureAudio()) return false;
@@ -2427,14 +2011,9 @@
       return true;
     } catch (err) { return false; }
   }
-  /* dois tecs, um em cada piscada: os mergulhos da piscada caem
-     aos 45ms e 147ms do clique, e os tecs são agendados nesses
-     mesmos instantes no relógio do áudio — sincronizados com a
-     luz, sem depender de timer. Um fio mais forte que o tec
-     antigo, que no alto-falante do celular sumia. */
   function neonTecPair(kind) {
-    resumeAudioFromGesture(); /* mesmo com som desligado: destrava */
-    if (!soundOn) return; /* desligado: nem consome a trava */
+    resumeAudioFromGesture();
+    if (!soundOn) return;
     if (!uiGate("tecPair", 260)) return;
     if (!uiAudioReady()) return;
     try {
@@ -2444,12 +2023,8 @@
       neonTec(t0 + 0.045, tone.freq * detune, tone.tec, 1.55, 0.11);
       neonTec(t0 + 0.147, tone.freq * detune * 1.03, tone.tec * 1.05,
         1.35, 0.15);
-    } catch (err) { /* tec falhou: a piscada acontece do mesmo jeito */ }
+    } catch (err) {}
   }
-  /* abrir loja/FAQ/login: sopro elétrico suave subindo, como o
-     letreiro ganhando força; fechar e voltar: o mesmo sopro
-     descendo, mais curto. Um sopro por vez — o novo apaga o
-     anterior, então abrir e fechar rápido não empilha. */
   var activeBreath = null;
   function stopBreath() {
     if (!activeBreath || !audioCtx) { activeBreath = null; return; }
@@ -2464,7 +2039,7 @@
     });
   }
   function breathSoundInner(opening, delay) {
-    if (!soundOn) return; /* desligado: nem consome a trava */
+    if (!soundOn) return;
     if (!uiGate("breath", 90)) return;
     if (!uiAudioReady()) return;
     stopBreath();
@@ -2490,12 +2065,10 @@
     src.start(t0, Math.random() * 2);
     src.stop(t0 + dur + 0.05);
     sources.push(src);
-    /* o letreiro ganhando (ou perdendo) força por baixo do sopro */
     [[1, 0.30], [2, 0.12]].forEach(function (pair) {
       var o = audioCtx.createOscillator();
       o.type = pair[0] === 1 ? "triangle" : "sine";
-      o.frequency.setValueAtTime(
-        (opening ? 118 : 168) * pair[0], t0);
+      o.frequency.setValueAtTime((opening ? 118 : 168) * pair[0], t0);
       o.frequency.exponentialRampToValueAtTime(
         (opening ? 176 : 104) * pair[0], t0 + dur);
       var og = audioCtx.createGain();
@@ -2510,12 +2083,8 @@
       if (activeBreath === mine) activeBreath = null;
     }, ((delay || 0) + dur) * 1000 + 120);
   }
-  /* produto: plim grave e macio, tipo garrafa encostando —
-     fundamental com parciais de vidro que morrem rápido.
-     Adicionar num tom, tirar um tom abaixo; a quantidade sobe
-     o tom um fio, pra clique repetido não enjoar. */
   function plimSoundInner(added, qtyAfter) {
-    if (!soundOn) return; /* desligado: nem consome a trava */
+    if (!soundOn) return;
     if (!uiGate("plim", 85)) return;
     if (!uiAudioReady()) return;
     var base = added ? 625 : 525;
@@ -2546,10 +2115,8 @@
     src.start(t0, Math.random() * 0.05);
     src.stop(t0 + 0.03);
   }
-  /* finalizar: dois tecs de neon em sequência, o segundo um
-     tom acima — confirmação sem virar sininho de aplicativo */
   function finalizeSoundInner() {
-    if (!soundOn) return; /* desligado: nem consome a trava */
+    if (!soundOn) return;
     if (!uiGate("finalize", 700)) return;
     if (!uiAudioReady()) return;
     var detune = 0.996 + Math.random() * 0.008;
@@ -2557,16 +2124,12 @@
     neonTec(t0, 1180 * detune, 3100, 0.82, 0.11);
     neonTec(t0 + 0.17, 1430 * detune, 3650, 0.95, 0.14);
   }
-  /* tocar na fachada fora das plaquinhas: quase nada, só um
-     toquinho elétrico bem baixinho pra cena responder */
   function facadeTouchSoundInner() {
-    if (!soundOn) return; /* desligado: nem consome a trava */
+    if (!soundOn) return;
     if (!uiGate("facade", 230)) return;
     if (!uiAudioReady()) return;
     neonTec(audioCtx.currentTime, 880 + Math.random() * 80, 2350, 0.22, 0.07);
   }
-
-  /* som de interação nunca pode abortar a ação da tela */
   function breathSound(opening, delay) {
     try { breathSoundInner(opening, delay); } catch (err) {}
   }
@@ -2579,7 +2142,6 @@
   function facadeTouchSound() {
     try { facadeTouchSoundInner(); } catch (err) {}
   }
-
   function setSound(on) {
     soundOn = on;
     soundBtn.classList.toggle("muted", !on);
@@ -2590,8 +2152,6 @@
         masterGain.gain.setTargetAtTime(on ? 1 : 0,
           audioCtx.currentTime, 0.04);
       } catch (err) {}
-      /* religou depois de voltar pra aba: a rua volta junto,
-         mas esperando o toque continua em silêncio */
       if (on && !waiting && audioCtx.state === "suspended") {
         audioCtx.resume();
       }
@@ -2599,32 +2159,12 @@
   }
   soundBtn.addEventListener("click", function () { setSound(!soundOn); });
 
-  /* ---------- Introdução: anima a própria imagem principal ----------
-     Sem cena nova e sem elemento novo: é a mesma fachada o tempo
-     todo. Começa afastada e escurecida, como longe e apagada; a
-     câmera só aproxima devagar, zoom suave na mesma imagem, nada
-     muda de lugar (parallax desligado, pan zerado). O cacto acende
-     por cima da imagem falhando duas vezes até firmar, com o
-     brilho verde no chão acompanhando cada falha (applyNeon liga o
-     reflexo ao cacto); depois o nome acende letra por letra em
-     branco quente — é o letreiro da própria imagem, sem texto
-     desenhado por cima — com o A final falhando antes de firmar, e
-     o "entrega" acende por último, sozinho. Termina exatamente na
-     imagem principal, mesmo tamanho e mesma posição (escala 1, sem
-     filtro), e só aí as faixas de parallax entram e a tela vira
-     interativa, sem pulo nenhum. Tocar pula direto pro final.
-     O som acompanha os mesmos passos: estalinho em cada falha
-     do cacto e das letras, zumbido baixinho com o neon aceso,
-     sumindo depois que a introdução termina. */
   var introDone = false, flickerStarted = false;
   var buttonsShown = false, suppressClickUntil = 0;
-  var introScale = 1, settleTimer = null; /* zoom da porta lê estes */
+  var introScale = 1, settleTimer = null;
   var introTimers = [], introAnim = null;
   var INTRO_MS = 2700;
 
-  /* Plaquinhas acendem por último, uma de cada vez: LOGIN, SHOP,
-     FAQ, cada uma tentando e firmando igual ao letreiro. Quem toca
-     pra pular a intro vê as três já acesas, direto no final. */
   var plaqueEls = Array.prototype.slice.call(
     document.querySelectorAll(".plaque"));
   function showButtons(instant) {
@@ -2665,10 +2205,6 @@
       if (crack) crackle(crack);
     };
   }
-  /* Menor escala que ainda cobre a tela inteira: a intro começa o
-     mais afastada possível sem mostrar borda nenhuma, em qualquer
-     tela. Mede contra a viewport grande (lvw/lvh), pra barra do
-     navegador sumir no meio não abrir buraco. */
   function introStartScale() {
     var rect = stageEl.getBoundingClientRect();
     var vw = window.innerWidth, vh = window.innerHeight;
@@ -2691,31 +2227,21 @@
     introActive = false;
     waiting = false;
     document.body.classList.remove("waiting");
-    /* pulou no toque: um estalinho curto de letreiro firmando;
-       de qualquer jeito o zumbido some depois da introdução */
     if (skipped === true) crackle(0.3);
     humFadeOut(skipped === true ? 0.9 : 1.5);
-    swayTarget = 1; /* brisa entra suave, mesmo pulando */
-    /* primeira rajada logo depois da intro, forte e demorada: as
-       folhas balançam 12-15px já nos primeiros segundos, pra pessoa
-       perceber o vento antes de a deriva misturar os movimentos —
-       sem esperar o sorteio do vento */
+    swayTarget = 1;
     gust = Math.max(gust, 0.55);
     gustTarget = 1.28;
     gustNextAt = performance.now() + 5200;
-    /* deriva começa logo depois das plaquinhas (~0,8s); se a intro
-       foi pulada no toque, valem os 3s de quietude de sempre */
     lastInteraction = Date.now() - (skipped === true ? 0 : 2200);
     introDone = true;
     introScale = 1;
-    lastTap = null; /* o toque que pulou não conta pro zoom */
+    lastTap = null;
     clearIntroTimers();
     if (introAnim) { introAnim.cancel(); introAnim = null; }
     neon.cactus = 0; neon.entrega = 0;
     for (var i = 0; i < 9; i++) neon.letters[i] = 0;
     applyNeon();
-    /* volta pra imagem principal exata: escala 1, sem filtro, mesma
-       posição — a troca pro interativo não dá pulo */
     sceneEl.style.transition = "none";
     sceneEl.style.transform = "";
     sceneEl.style.filter = "";
@@ -2723,7 +2249,6 @@
     void sceneEl.offsetWidth;
     sceneEl.style.transition = "";
     document.body.classList.remove("intro");
-    /* só agora as faixas de parallax entram, alinhadas com a imagem */
     document.body.classList.add("layers-on");
     showButtons(skipped === true);
     if (!flickerStarted) {
@@ -2736,18 +2261,18 @@
     introActive = true;
     waiting = false;
     document.body.classList.remove("waiting");
-    try { humStart(); } catch (err) {} /* zumbido nasce zerado e sobe com o cacto */
+    try { humStart(); } catch (err) {}
     introDone = false;
     clearIntroTimers();
     if (introAnim) { introAnim.cancel(); introAnim = null; }
     document.body.classList.add("intro");
     document.body.classList.remove("layers-on", "zoom-control");
-    /* imagem inteira como uma coisa só, parada no centro;
-       plaquinhas apagadas até o fim, folhas balançando */
     panX = 0; panY = 0; panTargetX = 0; panTargetY = 0;
-    swayTarget = 1; /* o vento não para pro letreiro acender */
+    swayTarget = 0; swayLevel = Math.min(swayLevel, 0.04);
     driftX = 0; driftY = 0; driftScale = 1;
     driftClock = 0; driftEnv = 0; driftActiveSince = null;
+    gust = 0.3; gustTarget = 0.3;
+    gustNextAt = performance.now() + 2600;
     stageEl.style.transform = "";
     buttonsShown = false;
     plaqueEls.forEach(function (el) { el.classList.remove("lit"); });
@@ -2766,7 +2291,6 @@
     sceneEl.style.filter = "brightness(.48) saturate(.62)";
     void sceneEl.offsetWidth;
     if (sceneEl.animate) {
-      /* zoom suave e contínuo na mesma imagem, clareando junto */
       introAnim = sceneEl.animate([
         { transform: "scale(" + start + ")",
           filter: "brightness(.48) saturate(.62)", offset: 0 },
@@ -2789,17 +2313,13 @@
         sceneEl.style.filter = "brightness(1) saturate(1)";
       });
     }
-    /* cacto tenta acender: falha duas vezes e firma; o reflexo
-       verde na rua, o estalinho e o zumbido acompanham cada falha
-       — zumbido sobe quando pega, engasga quando apaga */
     introAt(550, cactusTo(0.18, 0.8, 0.55));
     introAt(660, cactusTo(0.95, 0.95, 0.06));
     introAt(790, cactusTo(0.06, 0.75, 0.85));
     introAt(900, cactusTo(0.88, 0.9, 0.12));
     introAt(1030, cactusTo(0.08, 0.7, 0.95));
     introAt(1150, cactusTo(0, 0.38, 1));
-    /* nome letra por letra, tiquezinho suave em cada uma;
-       o A final falha antes de firmar, com estalo maior */
+    introAt(1200, function () { swayTarget = 1; });
     for (var li2 = 0; li2 < 8; li2++) {
       introAt(1180 + li2 * 70, letterTo(li2, 0, 0.3));
     }
@@ -2808,21 +2328,14 @@
     introAt(1910, letterTo(8, 0, 0.42));
     introAt(1980, letterTo(8, 0.5, 0.55));
     introAt(2060, letterTo(8, 0, 0.36));
-    /* "entrega" acende sozinho, com uma falhadinha */
     introAt(2080, entregaTo(0.15, 0.3));
     introAt(2150, entregaTo(0.75, 0.45));
     introAt(2220, entregaTo(0, 0.28));
-    /* por último as plaquinhas, uma de cada vez: LOGIN, SHOP, FAQ;
-       a câmera assenta e a tela vira interativa sem pulo */
     introAt(2280, function () { showButtons(false); });
-    introAt(INTRO_MS + 80, finishIntro); /* teto de segurança */
+    introAt(INTRO_MS + 80, finishIntro);
   }
 
-  /* Fachada apagada esperando: é assim que o site abre — neon
-     apagado, texto discreto embaixo, folhas balançando. Se a
-     pessoa não tocar, fica esperando. Fechar e abrir de novo
-     (cache ou volta depois de um tempo fora, na tela inicial)
-     volta pra esse estado; dentro da loja/Dúvidas não interrompe. */
+  /* fachada apagada esperando o toque */
   function enterWaiting() {
     if (inShop || modalOpen) return;
     waiting = true;
@@ -2831,7 +2344,7 @@
     clearIntroTimers();
     if (introAnim) { introAnim.cancel(); introAnim = null; }
     humFadeOut(0.35);
-    streetSetPresent(false); /* apagada esperando: rua em silêncio */
+    streetSetPresent(false);
     pointers = {}; pinch = null; dragging = false; dragId = null;
     lastTap = null;
     zoom = 1; zoomTarget = 1;
@@ -2851,38 +2364,45 @@
     neon.cactus = 1; neon.entrega = 1;
     for (var i = 0; i < 9; i++) neon.letters[i] = 1;
     applyNeon();
-    /* folhas balançando enquanto espera, brisa de verdade */
     swayTarget = 1;
     if (swayLevel < 0.35) swayLevel = 0.35;
     if (gustTarget < 0.4) {
       gustTarget = 0.62;
       gustNextAt = performance.now() + 3400;
     }
-    /* mesmo enquadramento afastado e escuro do começo da intro:
-       tocar acende sem nenhum pulo de imagem */
     sceneEl.style.transition = "none";
     sceneEl.style.transformOrigin = "50% 50%";
     introScale = introStartScale();
     sceneEl.style.transform = "scale(" + introScale + ")";
     sceneEl.style.filter = "brightness(.48) saturate(.62)";
   }
-  /* o toque que acende: libera o som e roda a introdução */
   function beginIntro() {
     if (!waiting) return;
     waiting = false;
     document.body.classList.remove("waiting");
-    lastTap = null; /* esse toque não conta pro zoom de dois toques */
+    lastTap = null;
     lastInteraction = Date.now();
     suppressClickUntil = performance.now() + 450;
     try {
       ensureAudio();
-      streetStart(); /* a rua entra junto: vento, grilos, trânsito longe */
-    } catch (err) { /* sem áudio, a introdução acende do mesmo jeito */ }
-    crackle(0.28); /* cliquinho do interruptor */
+      streetStart();
+    } catch (err) {}
+    crackle(0.28);
     startIntro();
   }
+
+  function replayIntro() {
+    if (inShop || modalOpen) return;
+    pointers = {}; pinch = null; dragging = false; dragId = null;
+    lastTap = null;
+    zoom = 1; zoomTarget = 1;
+    zoomPanX = 0; zoomPanY = 0; zoomPanTargetX = 0; zoomPanTargetY = 0;
+    cancelAnimationFrame(zoomRaf); zoomRaf = null;
+    clearTimeout(settleTimer);
+    enterWaiting();
+  }
   window.addEventListener("pageshow", function (e) {
-    if (e.persisted) enterWaiting();
+    if (e.persisted) replayIntro();
   });
   var hiddenSince = null;
   document.addEventListener("visibilitychange", function () {
@@ -2893,19 +2413,11 @@
     }
     var away = hiddenSince ? Date.now() - hiddenSince : 0;
     hiddenSince = null;
-    if (away >= 5000) enterWaiting();
-    /* voltou pra aba com a loja acesa (intro, rua, loja ou FAQ):
-       o som retoma de onde parou. Só esperando o toque — fachada
-       apagada — é que fica suspenso até a pessoa acender. */
+    if (away >= 5000) replayIntro();
     if (audioCtx && audioCtx.state === "suspended" && !waiting) {
       audioCtx.resume();
     }
   });
-  /* esperando: tocar em qualquer lugar acende (menos no ícone de
-     som, que só liga/desliga). Na introdução, tocar pula direto
-     pro final, sem clicar no botão atrás — mas se o toque já foi
-     num botão que apareceu no fim da intro, ele vale: a intro
-     termina e o botão responde. */
   document.addEventListener("pointerdown", function (e) {
     if (e.target.closest && e.target.closest("#soundBtn")) return;
     if (waiting) { beginIntro(); return; }
@@ -2918,8 +2430,8 @@
     finishIntro(true);
   }, true);
   document.addEventListener("click", function (e) {
-    if (performance.now() < suppressClickUntil &&
-        !(e.target.closest && e.target.closest("#soundBtn"))) {
+    if (Date.now() < suppressClickUntil &&
+        !(e.target.closest && e.target.closest("button, a"))) {
       e.preventDefault();
       e.stopPropagation();
     }
@@ -2946,15 +2458,9 @@
     }
   }, true);
 
-  /* ---------- Neon falhando com realismo ----------
-     Falha irregular, de vez em quando, sem ritmo certo: às vezes o
-     cacto (com o reflexo verde junto), às vezes só uma letra
-     enfraquece e volta, raramente o nome todo. O "entrega" da
-     vitrine falha separado, em outro momento — nunca junto. */
   function rand(a, b) { return a + Math.random() * (b - a); }
   var flickerBusy = false, entregaBusy = false;
 
-  /* passos [esperaMs, quantoApaga]; termina sempre aceso */
   function dipSteps(maxOff, pulses) {
     var steps = [];
     for (var i = 0; i < pulses; i++) {
@@ -2969,7 +2475,6 @@
     steps.forEach(function (s) {
       at += s[0];
       var v = s[1], when = at;
-      /* falha de ambiente nunca briga com a introdução */
       setTimeout(function () { if (!introActive) setter(v); }, when);
     });
     setTimeout(function () {
@@ -2978,7 +2483,7 @@
     }, at + 60);
   }
   function pickLetter() {
-    var weights = [1, 2.2, 1, 1, 1, 1, 0.7, 1, 2.2]; /* os A's falham mais */
+    var weights = [1, 2.2, 1, 1, 1, 1, 0.7, 1, 2.2];
     var total = 0, i;
     for (i = 0; i < 9; i++) total += weights[i];
     var r = Math.random() * total;
@@ -2996,19 +2501,16 @@
     };
     var r = Math.random();
     if (r < 0.42) {
-      /* cacto falha; o reflexo na rua acompanha (applyNeon) */
       var pulses = Math.random() < 0.55 ? 1 : (Math.random() < 0.7 ? 2 : 3);
       playSteps(function (v) { neon.cactus = v; applyNeon(); },
         dipSteps(rand(0.55, 0.95), pulses), done);
     } else if (r < 0.84) {
-      /* só uma letra enfraquece e volta */
       var idx = pickLetter();
       var steps = Math.random() < 0.45
         ? [[0, rand(0.38, 0.68)], [rand(160, 420), rand(0.18, 0.42)], [rand(70, 160), 0]]
         : dipSteps(rand(0.45, 0.8), Math.random() < 0.6 ? 1 : 2);
       playSteps(function (v) { neon.letters[idx] = v; applyNeon(); }, steps, done);
     } else {
-      /* nome todo dá um soluço curto */
       playSteps(function (v) {
         for (var i = 0; i < 9; i++) neon.letters[i] = v;
         applyNeon();
@@ -3028,142 +2530,23 @@
       });
   }
 
-  enterWaiting();
-
-  /* ---------- Toast ---------- */
-  var toast = document.getElementById("toast"), toastTimer = null;
-  function showToast(msg) {
-    toast.textContent = msg;
-    toast.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 3400);
-  }
-
-  /* ---------- Miniaturas dos produtos ----------
-     Tenta o caminho de sempre e, se o arquivo não estiver lá,
-     os vizinhos prováveis (mesmo nome na raiz, outras extensões).
-     Se nada responder, fica o disco colorido do produto — nunca
-     um buraco. */
-  Array.prototype.forEach.call(document.querySelectorAll(".thumb img"), function (img) {
-    var n = img.getAttribute("data-nome");
-    var tentativas = [
-      "assets/" + n + ".webp", n + ".webp",
-      "assets/" + n + ".jpg", n + ".jpg",
-      "assets/" + n + ".png", n + ".png",
-      "assets/" + n + ".jpeg", n + ".jpeg"
-    ];
-    var i = 0;
-    img.addEventListener("error", function () {
-      i++;
-      if (i >= tentativas.length) { img.classList.add("falhou"); return; }
-      img.src = tentativas[i];
-    });
-    img.src = tentativas[0];
-  });
-
-  /* ---------- Carrinho ---------- */
-  var WHATSAPP = "5522981551818";
-  var PRODUCTS = [
-    { name: "Pastel", price: 25 },
-    { name: "Hambúrguer", price: 50 },
-    { name: "Combo Pastel + Hambúrguer", price: 70 }
-  ];
-  var qty = [0, 0, 0];
-  var shopEl = document.getElementById("shop");
-  var btnFinalizar = document.getElementById("btnFinalizar");
-  function fmt(v) { return "R$ " + v.toFixed(2).replace(".", ","); }
-
-  function updateCart() {
-    var total = 0, items = 0;
-    PRODUCTS.forEach(function (p, i) {
-      var sub = qty[i] * p.price;
-      total += sub; items += qty[i];
-      document.getElementById("qty" + i).textContent = qty[i];
-      document.getElementById("sub" + i).textContent = fmt(sub);
-      document.getElementById("det" + i).textContent = qty[i] + " × " + fmt(p.price);
-      document.getElementById("line" + i).classList.toggle("zero", qty[i] === 0);
-      document.querySelector('.step-btn[data-act="-1"][data-i="' + i + '"]').disabled = qty[i] === 0;
-    });
-    document.getElementById("cartTotal").textContent = fmt(total);
-    document.getElementById("cartEmpty").classList.toggle("show", items === 0);
-    if (items === 0) {
-      btnFinalizar.classList.add("disabled");
-      btnFinalizar.setAttribute("aria-disabled", "true");
-      btnFinalizar.href = "https://wa.me/" + WHATSAPP;
-    } else {
-      var lines = ["Olá, Cabo Brisa! Quero fazer um pedido:"];
-      if (conta) lines.push("Em nome de: " + conta.nome);
-      PRODUCTS.forEach(function (p, i) {
-        if (qty[i] > 0) lines.push("• " + qty[i] + "× " + p.name + " — " + fmt(qty[i] * p.price));
-      });
-      lines.push("Total: " + fmt(total));
-      btnFinalizar.classList.remove("disabled");
-      btnFinalizar.setAttribute("aria-disabled", "false");
-      btnFinalizar.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(lines.join("\n"));
-    }
-  }
-  Array.prototype.forEach.call(document.querySelectorAll(".step-btn"), function (btn) {
-    btn.addEventListener("click", function () {
-      var i = parseInt(btn.getAttribute("data-i"), 10);
-      var d = parseInt(btn.getAttribute("data-act"), 10);
-      var before = qty[i];
-      qty[i] = Math.max(0, Math.min(99, qty[i] + d));
-      updateCart();
-      /* plim só quando a quantidade muda de verdade */
-      if (qty[i] !== before) plimSound(d > 0, qty[i]);
-    });
-  });
-  btnFinalizar.addEventListener("click", function (e) {
-    if (qty[0] + qty[1] + qty[2] === 0) {
-      e.preventDefault();
-      showToast("Escolhe pelo menos um item pra finalizar o pedido.");
-      return;
-    }
-    finalizeSound(); /* dois tecs de confirmação, pedido a caminho */
-  });
-  updateCart();
-
-  /* Detalhe do carrinho: abre/fecha clicando na barrinha */
-  var cartWrap = document.getElementById("cartWrap");
-  var cartToggle = document.getElementById("cartToggle");
-  cartToggle.addEventListener("click", function () {
-    var open = cartWrap.classList.toggle("open");
-    cartToggle.setAttribute("aria-expanded", open ? "true" : "false");
-  });
-
-  /* ---------- Plaquinhas e letreiro reagindo ao toque ----------
-     Clicou numa plaquinha: ela pisca 2 vezes rápido, igual neon
-     falhando, com um tec elétrico em cada piscada, e só depois
-     da piscada — uns 320ms do clique — abre a tela. O clique
-     chama o resume do AudioContext antes de tudo, pra o som não
-     ficar preso pelo navegador. O mesmo vale pro cacto e pro
-     nome CABO BRISA pregados na fachada: clicou, o letreiro
-     pisca 2 vezes com o tec junto, como letreiro de verdade
-     reagindo ao toque — o reflexo verde na rua acompanha a
-     falha do cacto, igual na introdução. Arrastar pra olhar ao
-     redor começando no letreiro continua arrastando: só toque
-     curto e parado conta como clique no letreiro. */
+  /* ================= letreiro responde ao toque ================= */
   var plaqueOpening = false;
   function plaqueTap(el, kind, openFn) {
-    if (plaqueOpening) return; /* clique duplo não abre duas vezes */
+    if (plaqueOpening) return;
     plaqueOpening = true;
     resumeAudioFromGesture();
     el.classList.remove("tap-flicker");
-    void el.offsetWidth; /* reinicia a animação mesmo em clique repetido */
+    void el.offsetWidth;
     el.classList.add("tap-flicker");
     neonTecPair(kind);
     setTimeout(function () {
       el.classList.remove("tap-flicker");
       plaqueOpening = false;
-      if (waiting) return; /* voltou pra fachada apagada: não abre */
+      if (waiting) return;
       openFn();
     }, 320);
   }
-  /* onde o toque caiu na imagem: "cactus", "name" ou nada. A
-     conta usa o retângulo real do stage (já com deriva e zoom)
-     e desconta o parallax da faixa da fachada, onde o letreiro
-     vive — então acerta o cacto e o nome em qualquer posição
-     do olhar e do zoom. */
   function signHitAt(x, y) {
     if (waiting || introActive || inShop || modalOpen) return null;
     var cfg = currentCfg();
@@ -3193,10 +2576,9 @@
     neonTecPair(kind);
     signBlinkTimers.forEach(clearTimeout);
     signBlinkTimers = [];
-    /* mergulhos aos 45ms e 147ms, nos mesmos instantes dos tecs */
     [[45, 0.92], [96, 0.04], [147, 0.88], [198, 0]].forEach(function (s) {
       signBlinkTimers.push(setTimeout(function () {
-        if (waiting || introActive) return; /* apagada: não acende */
+        if (waiting || introActive) return;
         if (kind === "cactus") {
           neon.cactus = s[1];
         } else {
@@ -3208,7 +2590,7 @@
   }
   window.addEventListener("click", function (e) {
     if (waiting || introActive || inShop || modalOpen) return;
-    if (performance.now() < suppressClickUntil) return;
+    if (Date.now() < suppressClickUntil) return;
     if (e.target.closest &&
         e.target.closest("button, a, input, textarea, select, label")) return;
     if (dragMoved || Date.now() - dragStartTime > 700) return;
@@ -3216,7 +2598,476 @@
     if (hit) signBlink(hit);
   });
 
-  /* ---------- Tela inicial <-> loja (zoom na porta) ---------- */
+  var toast = document.getElementById("toast"), toastTimer = null;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 3400);
+  }
+
+  /* ================= contas (no próprio aparelho) ================= */
+  var CHAVE_CONTAS = "cb_contas";
+  var CHAVE_SESSAO = "cb_sessao";
+
+  function contasLer() {
+    try { return JSON.parse(localStorage.getItem(CHAVE_CONTAS) || "[]"); }
+    catch (e) { return []; }
+  }
+  function contasGravar(lista) {
+    localStorage.setItem(CHAVE_CONTAS, JSON.stringify(lista));
+  }
+  function sessaoLer() {
+    try { return JSON.parse(localStorage.getItem(CHAVE_SESSAO) || "null"); }
+    catch (e) { return null; }
+  }
+  function sessaoGravar(conta) {
+    localStorage.setItem(CHAVE_SESSAO, JSON.stringify({
+      nome: conta.nome, zap: conta.zap, email: conta.email
+    }));
+  }
+  function sessaoLimpar() { localStorage.removeItem(CHAVE_SESSAO); }
+
+  var btnLogin = document.getElementById("btnLogin");
+  var loginBd = document.getElementById("loginBackdrop");
+  var contaBd = document.getElementById("contaBackdrop");
+  var modo = "entrar";
+
+  function atualizarPlaqueLogin() {
+    var s = sessaoLer();
+    if (s && s.nome) {
+      btnLogin.textContent = s.nome.split(" ")[0].slice(0, 10);
+      btnLogin.setAttribute("aria-label", "Sua conta");
+    } else {
+      btnLogin.textContent = "LOGIN";
+      btnLogin.setAttribute("aria-label", "Entrar na conta");
+    }
+    atualizarCarrinho();
+  }
+  function mudarModo(novo) {
+    modo = novo;
+    var criar = modo === "criar";
+    document.getElementById("loginTitle").textContent = criar ? "Criar conta" : "Entrar";
+    document.getElementById("loginPista").textContent = criar
+      ? "Só o nome e o WhatsApp, o resto é opcional."
+      : "Acessa sua conta pra agilizar o próximo pedido.";
+    document.getElementById("camposNovos").hidden = !criar;
+    document.getElementById("btnEnviarLogin").textContent = criar ? "Criar conta" : "Entrar";
+    document.getElementById("trocaModo").textContent = criar
+      ? "Já tenho conta — entrar"
+      : "Não tenho conta — criar uma";
+    document.getElementById("loginErro").textContent = "";
+  }
+  function abrirLogin(qual) {
+    if (introActive) finishIntro(true);
+    breathSound(true, 0.07);
+    mudarModo(qual || "entrar");
+    loginBd.hidden = false;
+    requestAnimationFrame(function () {
+      loginBd.classList.add("open");
+      document.getElementById("loginEmail").focus({ preventScroll: true });
+    });
+  }
+  function fecharLogin() {
+    breathSound(false);
+    loginBd.classList.remove("open");
+    setTimeout(function () { if (!loginBd.classList.contains("open")) loginBd.hidden = true; }, 400);
+    document.getElementById("loginErro").textContent = "";
+  }
+  function abrirConta() {
+    if (introActive) finishIntro(true);
+    var s = sessaoLer();
+    if (!s) { abrirLogin("entrar"); return; }
+    breathSound(true, 0.07);
+    document.getElementById("contaNome").textContent = s.nome || "—";
+    document.getElementById("contaZap").textContent = s.zap || "—";
+    document.getElementById("contaEmail").textContent = s.email || "—";
+    contaBd.hidden = false;
+    requestAnimationFrame(function () {
+      contaBd.classList.add("open");
+      document.getElementById("btnFecharConta").focus({ preventScroll: true });
+    });
+  }
+  function fecharConta() {
+    breathSound(false);
+    contaBd.classList.remove("open");
+    setTimeout(function () { if (!contaBd.classList.contains("open")) contaBd.hidden = true; }, 400);
+  }
+
+  btnLogin.addEventListener("click", function () {
+    plaqueTap(this, "login", abrirConta);
+  });
+  document.getElementById("btnFecharLogin").addEventListener("click", fecharLogin);
+  document.getElementById("btnFecharConta").addEventListener("click", fecharConta);
+  document.getElementById("trocaModo").addEventListener("click", function () {
+    mudarModo(modo === "entrar" ? "criar" : "entrar");
+  });
+  loginBd.addEventListener("click", function (e) { if (e.target === loginBd) fecharLogin(); });
+  contaBd.addEventListener("click", function (e) { if (e.target === contaBd) fecharConta(); });
+
+  document.getElementById("btnSair").addEventListener("click", function () {
+    sessaoLimpar();
+    atualizarPlaqueLogin();
+    fecharConta();
+    showToast("Saiu da conta.");
+  });
+
+  document.getElementById("loginForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var erroEl = document.getElementById("loginErro");
+    var email = document.getElementById("loginEmail").value.trim().toLowerCase();
+    var senha = document.getElementById("loginSenha").value;
+    erroEl.textContent = "";
+
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      erroEl.textContent = "Digita um e-mail válido.";
+      return;
+    }
+    if (senha.length < 4) {
+      erroEl.textContent = "A senha precisa de pelo menos 4 caracteres.";
+      return;
+    }
+
+    var contas = contasLer();
+
+    if (modo === "criar") {
+      var nome = document.getElementById("loginNome").value.trim();
+      var zap = document.getElementById("loginZap").value.trim();
+      if (nome.length < 2) { erroEl.textContent = "Digita seu nome."; return; }
+      if (contas.some(function (c) { return c.email === email; })) {
+        erroEl.textContent = "Esse e-mail já tem conta. Tenta entrar.";
+        return;
+      }
+      var nova = { nome: nome, zap: zap, email: email, senha: btoa(senha) };
+      contas.push(nova);
+      contasGravar(contas);
+      sessaoGravar(nova);
+      atualizarPlaqueLogin();
+      fecharLogin();
+      showToast("Conta criada. Bem-vindo, " + nome.split(" ")[0] + ".");
+      return;
+    }
+
+    var conta = contas.filter(function (c) { return c.email === email; })[0];
+    if (!conta) { erroEl.textContent = "Não achei conta com esse e-mail."; return; }
+    if (conta.senha !== btoa(senha)) { erroEl.textContent = "Senha errada."; return; }
+    sessaoGravar(conta);
+    atualizarPlaqueLogin();
+    fecharLogin();
+    showToast("Entrou como " + conta.nome.split(" ")[0] + ".");
+  });
+
+  /* ================= três pontinhos ================= */
+  var MENU = [
+    { id: "como",      titulo: "Como funciona",       cor: "#00ff96" },
+    { id: "calc",      titulo: "Calculadora e quiz",  cor: "#2fb9ff" },
+    { id: "ranking",   titulo: "Quem mais compra",    cor: "#00ff96" },
+    { id: "diario",    titulo: "Diário da casa",      cor: "#ffd400" },
+    { id: "avaliacoes",titulo: "Avaliações",          cor: "#ff4fa3" },
+    { id: "doacao",    titulo: "Doação de cesta",     cor: "#ffd400" },
+    { id: "indique",   titulo: "Indique e ganhe",     cor: "#00ff96" },
+    { id: "anonimo",   titulo: "Pedido anônimo",      cor: "#2fb9ff" }
+  ];
+  var sheetEl = document.getElementById("sheet");
+  var sheetBody = document.getElementById("sheetBody");
+  var sheetTitle = document.getElementById("sheetTitle");
+  var lastFocus = null;
+
+  function abrirMenu() {
+    if (introActive) finishIntro(true);
+    lastFocus = document.activeElement;
+    modalOpen = true;
+    breathSound(true, 0.07);
+    resetPan(0.08);
+    sheetTitle.textContent = "Cabo Brisa";
+    sheetBody.innerHTML =
+      '<div class="sheet-list">' + MENU.map(function (m) {
+        return '<button class="sheet-item" style="--c:' + m.cor + '" data-p="' + m.id + '"><i></i><span>' + m.titulo + '</span><b>›</b></button>';
+      }).join("") + '</div>' +
+      '<p class="sheet-foot">Cabo Brisa · Cabo Frio<br>maconha e MDMA · +18<br>' +
+      '<a href="https://www.instagram.com/cabobrisa.delivery/" target="_blank" rel="noopener">@cabobrisa.delivery</a></p>';
+    sheetEl.hidden = false;
+    Array.prototype.forEach.call(sheetBody.querySelectorAll(".sheet-item"), function (b) {
+      b.addEventListener("click", function () { abrirPainel(b.dataset.p); });
+    });
+  }
+  function fecharMenu() {
+    modalOpen = false;
+    breathSound(false);
+    sheetEl.hidden = true;
+    if (lastFocus) lastFocus.focus({ preventScroll: true });
+  }
+  document.getElementById("btnMenu").addEventListener("click", abrirMenu);
+  document.getElementById("sheetClose").addEventListener("click", fecharMenu);
+  document.getElementById("sheetBg").addEventListener("click", fecharMenu);
+
+  function abrirPainel(id) {
+    var item = MENU.filter(function (m) { return m.id === id; })[0];
+    if (!item) return;
+    sheetTitle.textContent = item.titulo;
+    sheetBody.innerHTML =
+      '<button class="btn-sec" id="voltaMenu" style="margin-bottom:14px">‹ Voltar ao menu</button>' +
+      '<div class="doc" id="doc"></div>';
+    document.getElementById("voltaMenu").addEventListener("click", abrirMenu);
+    var doc = document.getElementById("doc");
+
+    if (id === "como") doc.innerHTML =
+      '<h3>Como pedir</h3><p>Quatro passos, sem cadastro.</p>' +
+      '<div class="passo"><b>1</b><p>Escolhe os itens na loja e põe no carrinho.</p></div>' +
+      '<div class="passo"><b>2</b><p>Finaliza e o WhatsApp abre com o resumo pronto.</p></div>' +
+      '<div class="passo"><b>3</b><p>Manda o endereço e o Pix. O comprovante volta pelo mesmo chat.</p></div>' +
+      '<div class="passo"><b>4</b><p>A gente chama o motoboy do 99 e te manda nome e placa.</p></div>' +
+      '<h3>Como ler o cardápio</h3>' +
+      '<div class="bloco"><p class="rot">Dose</p><p>5g de maconha dá 1 baseado. Uma bala de MDMA já é uma dose inteira.</p></div>' +
+      '<div class="bloco"><p class="rot">Tempo</p><p>Maconha bate em 5 a 10 minutos. MDMA bate em 30 a 60.</p></div>' +
+      '<div class="bloco"><p class="rot">Duração</p><p>Maconha dura de 2 a 3 horas. MDMA dura de 4 a 6.</p></div>' +
+      '<div class="bloco"><p class="rot">Primeira vez</p><p>Uma tragada ou meia bala já bastam. Não repita antes de 30 minutos e beba água.</p></div>' +
+      '<p class="nota">Até 40g de maconha é o que a lei costuma tratar como uso pessoal. Não é laudo nem receita.</p>' +
+      '<h3>A ficha</h3><div class="ficha">' +
+      '<div><p class="rot">Produto</p><p>Maconha prensada e MDMA em bala.</p></div>' +
+      '<div><p class="rot">Origem</p><p>Comprada de terceiros e revendida.</p></div>' +
+      '<div><p class="rot">Embalagem</p><p>Fechada, sem identificação por fora. Peso conferido antes de sair.</p></div>' +
+      '<div><p class="rot">Pagamento</p><p>Pix. O comprovante é obrigatório antes da saída.</p></div>' +
+      '<div><p class="rot">Mínimo</p><p>R$20 em produto. Com a amostra grátis na primeira compra, você paga só a entrega.</p></div></div>';
+
+    if (id === "calc") {
+      doc.innerHTML =
+        '<h3>Quantos baseados dá?</h3><p>5g por baseado, na régua da casa.</p>' +
+        '<div class="calc-linha"><input id="cg" type="number" min="0" step="1" value="5"><span class="calc-saida">gramas</span></div>' +
+        '<p class="calc-saida">Dá para <b id="cs">1</b> baseado(s).</p>' +
+        '<h3 style="margin-top:22px">Qual tamanho serve?</h3><div id="quiz"></div>';
+      var cg = document.getElementById("cg"), cs = document.getElementById("cs");
+      function calc() { cs.textContent = Math.max(0, Math.floor((parseFloat(cg.value) || 0) / 5)); }
+      cg.addEventListener("input", calc); calc();
+      montarQuiz(document.getElementById("quiz"));
+    }
+
+    if (id === "ranking") {
+      doc.innerHTML = '<p>Ranking do mês. O primeiro leva uma caneca da Cabo Brisa com a frase "melhor cliente do mês".</p><div id="rk" class="vazio">carregando…</div>';
+      fetch("/api/ranking").then(function (r) { return r.json(); }).then(function (lista) {
+        var el = document.getElementById("rk");
+        if (!Array.isArray(lista) || !lista.length) { el.textContent = "Ninguém no ranking ainda neste mês."; return; }
+        el.className = "";
+        el.innerHTML = lista.slice(0, 10).map(function (x, i) {
+          return '<div class="rank-item"><span class="pos">' + (i + 1) + '</span><span>' + (x.nome || "Anônimo") + '</span><span class="g">' + (x.gramas || x.total || 0) + 'g</span></div>';
+        }).join("");
+      }).catch(function () { document.getElementById("rk").textContent = "Ninguém no ranking ainda."; });
+    }
+
+    if (id === "diario") {
+      doc.innerHTML = '<p>O que chegou, o que saiu, o que mudou de preço.</p><div id="dr" class="vazio">carregando…</div>';
+      fetch("/api/diario").then(function (r) { return r.json(); }).then(function (lista) {
+        var el = document.getElementById("dr");
+        if (!Array.isArray(lista) || !lista.length) { el.textContent = "Nada novo por aqui."; return; }
+        el.className = "";
+        el.innerHTML = lista.slice(0, 15).map(function (x) {
+          return '<div class="diario-item"><span class="quando">' + (x.quando || x.data || "") + '</span>' + (x.texto || x.mensagem || "") + '</div>';
+        }).join("");
+      }).catch(function () { document.getElementById("dr").textContent = "Nada novo por aqui."; });
+    }
+
+    if (id === "avaliacoes") {
+      doc.innerHTML = '<p>Só avalia quem tem número de pedido. Avaliação rende R$2 de desconto na próxima compra.</p>' +
+        '<div id="av" class="vazio">carregando…</div>' +
+        '<h3 style="margin-top:20px">Deixar avaliação</h3>' +
+        '<div class="estrelas" id="est"></div>' +
+        '<div class="campo"><label for="com">Comentário</label><textarea id="com" rows="3" maxlength="240"></textarea></div>' +
+        '<div class="campo"><label for="pav">Número do pedido</label><input id="pav" maxlength="8"></div>' +
+        '<button class="btn-sec" id="envAval">Enviar</button><div id="premioCaixa"></div>';
+      var nota = 0, est = document.getElementById("est");
+      for (var s = 1; s <= 5; s++) {
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = "★"; b.dataset.n = s;
+        b.addEventListener("click", function () {
+          nota = parseInt(this.dataset.n, 10);
+          Array.prototype.forEach.call(est.children, function (c) {
+            c.classList.toggle("on", parseInt(c.dataset.n, 10) <= nota);
+          });
+        });
+        est.appendChild(b);
+      }
+      fetch("/api/avaliacoes").then(function (r) { return r.json(); }).then(function (lista) {
+        var el = document.getElementById("av");
+        if (!Array.isArray(lista) || !lista.length) { el.textContent = "Nenhuma avaliação ainda."; return; }
+        el.className = "";
+        el.innerHTML = lista.slice(0, 8).map(function (x) {
+          return '<div class="aval"><span class="quem">' + (x.nome || "Cliente") + '</span>' +
+            '<div class="est">' + "★".repeat(x.nota || 5) + '</div><p>' + (x.comentario || "") + '</p></div>';
+        }).join("");
+      }).catch(function () { document.getElementById("av").textContent = "Nenhuma avaliação ainda."; });
+
+      document.getElementById("envAval").addEventListener("click", function () {
+        var com = document.getElementById("com").value.trim();
+        var ped = document.getElementById("pav").value.trim();
+        if (!nota) { showToast("Escolhe de 1 a 5 estrelas."); return; }
+        if (!ped) { showToast("Precisa do número do pedido."); return; }
+        fetch("/api/avaliacao", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pedido: ped, nota: nota, comentario: com })
+        }).then(function (r) { return r.json(); }).then(function (j) {
+          if (j && j.cupom) {
+            document.getElementById("premioCaixa").innerHTML =
+              '<div class="premio"><p class="rot">Sua recompensa</p><span class="cod">' + j.cupom + '</span>' +
+              '<p>R$2 de desconto, uma vez, na próxima compra.</p></div>';
+          }
+          showToast("Avaliação enviada.");
+        }).catch(function () { showToast("Não deu pra enviar agora."); });
+      });
+    }
+
+    if (id === "doacao") {
+      doc.innerHTML =
+        '<img class="robin" src="robin.jpg" alt="Robin Hood">' +
+        '<h3>Tirar de quem tem e dar a quem precisa</h3>' +
+        '<p>Uma cesta com arroz, feijão, óleo, leite e farinha sai por cerca de R$90. Toda doação entra no diário e a entrega é fotografada.</p>' +
+        '<p class="rot">Pix para doação</p>' +
+        '<div class="pix"><span id="pixk">chave Pix em breve</span><button id="copiarPix">Copiar</button></div>' +
+        '<p class="nota">Qualquer valor. Não é pedido, é doação.</p>' +
+        '<div class="fotos"><img src="cesta1.jpg" alt="Cesta montada"><img src="cesta2.jpg" alt="Cestas separadas"></div>';
+      document.getElementById("copiarPix").addEventListener("click", function () {
+        copiar(document.getElementById("pixk").textContent);
+      });
+    }
+
+    if (id === "indique") {
+      var cod = localStorage.getItem("cb_codigo");
+      if (!cod) {
+        cod = "CB" + Math.random().toString(36).slice(2, 6).toUpperCase();
+        localStorage.setItem("cb_codigo", cod);
+      }
+      doc.innerHTML = '<p>Manda seu código pra alguém. Quem usar ganha R$2 de desconto.</p>' +
+        '<p class="rot">Seu código</p><p class="codigo-grande" id="meuCod">' + cod + '</p>' +
+        '<button class="btn-sec" id="copLink" style="margin-top:14px">Copiar link</button>' +
+        '<button class="btn-sec" id="comp" style="margin-top:8px">Compartilhar</button>';
+      document.getElementById("copLink").addEventListener("click", function () {
+        copiar(location.origin + "/?ind=" + cod);
+      });
+      document.getElementById("comp").addEventListener("click", function () {
+        var link = location.origin + "/?ind=" + cod;
+        if (navigator.share) {
+          navigator.share({ title: "Cabo Brisa", text: "Usa meu código " + cod + " e ganha R$2 de desconto.", url: link }).catch(function () {});
+        } else copiar(link);
+      });
+    }
+
+    if (id === "anonimo") {
+      doc.innerHTML =
+        '<h3>Pedido anônimo</h3><p>Você não cria cadastro e não manda documento nenhum.</p>' +
+        '<p>O pedido vai pro WhatsApp com o número e o endereço que você digitou. O motoboy chega, entrega na porta e vai embora. Ninguém na portaria precisa saber o que é.</p>' +
+        '<p>O endereço existe só no pedido aberto e é apagado depois da entrega. A loja não guarda nome completo, CPF nem e-mail, e o histórico do WhatsApp é apagado depois de 24h.</p>' +
+        '<p class="nota">Se comprar de novo daqui a um mês, digita o endereço outra vez. Não fica arquivo de quem mora onde.</p>';
+    }
+  }
+
+  function copiar(txt) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { showToast("Copiado."); })
+        .catch(function () { showToast("Não deu pra copiar."); });
+    } else {
+      var t = document.createElement("textarea");
+      t.value = txt; document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); showToast("Copiado."); } catch (e) { showToast("Copie na mão: " + txt); }
+      t.remove();
+    }
+  }
+
+  var QUIZ = [
+    { q: "Quantas vezes por semana você fuma?", o: ["Quase todo dia", "Fim de semana", "De vez em quando"] },
+    { q: "Você fuma sozinho ou divide?", o: ["Sempre divido", "Depende do dia", "Fumo sozinho"] },
+    { q: "Quanto tempo quer que dure?", o: ["O mês inteiro", "Umas duas semanas", "Só a próxima semana"] }
+  ];
+  function montarQuiz(raiz) {
+    var passo = 0, pontos = 0;
+    function render() {
+      if (passo >= QUIZ.length) {
+        var sug = pontos >= 5 ? "Kit 20g" : "Prensado 5g";
+        raiz.innerHTML = '<span class="quiz-g">' + sug + '</span><p>Pelo seu jeito de fumar, é o tamanho que fecha.</p>';
+        return;
+      }
+      var it = QUIZ[passo];
+      raiz.innerHTML = '<p class="rot">' + (passo + 1) + " de " + QUIZ.length + '</p><h3>' + it.q + '</h3>' +
+        '<div class="quiz-op">' + it.o.map(function (o, i) {
+          return '<button data-v="' + (it.o.length - i) + '">' + o + '</button>';
+        }).join("") + '</div>';
+      Array.prototype.forEach.call(raiz.querySelectorAll(".quiz-op button"), function (b) {
+        b.addEventListener("click", function () {
+          pontos += parseInt(b.dataset.v, 10);
+          passo++;
+          render();
+        });
+      });
+    }
+    render();
+  }
+
+  /* ================= loja ================= */
+  var WHATSAPP = "5522981551818";
+  var PRODUCTS = [
+    { name: "Prensado 5g", price: 25 },
+    { name: "MDMA", price: 50 },
+    { name: "Kit 20g", price: 80 }
+  ];
+  var qty = [0, 0, 0];
+  var shopEl = document.getElementById("shop");
+  var btnFinalizar = document.getElementById("btnFinalizar");
+  function fmt(v) { return "R$ " + v.toFixed(2).replace(".", ","); }
+
+  function atualizarCarrinho() {
+    var total = 0, items = 0;
+    PRODUCTS.forEach(function (p, i) {
+      var sub = qty[i] * p.price;
+      total += sub; items += qty[i];
+      document.getElementById("qty" + i).textContent = qty[i];
+      document.getElementById("sub" + i).textContent = fmt(sub);
+      document.getElementById("det" + i).textContent = qty[i] + " × " + fmt(p.price);
+      document.getElementById("line" + i).classList.toggle("zero", qty[i] === 0);
+      document.querySelector('.step-btn[data-act="-1"][data-i="' + i + '"]').disabled = qty[i] === 0;
+    });
+    document.getElementById("cartTotal").textContent = fmt(total);
+    document.getElementById("cartEmpty").classList.toggle("show", items === 0);
+    if (items === 0) {
+      btnFinalizar.classList.add("disabled");
+      btnFinalizar.setAttribute("aria-disabled", "true");
+      btnFinalizar.href = "https://wa.me/" + WHATSAPP;
+    } else {
+      var s = sessaoLer();
+      var lines = ["Olá, Cabo Brisa! Quero fazer um pedido:"];
+      PRODUCTS.forEach(function (p, i) {
+        if (qty[i] > 0) lines.push("• " + qty[i] + "× " + p.name + " — " + fmt(qty[i] * p.price));
+      });
+      lines.push("Total: " + fmt(total));
+      if (s && s.nome) lines.push("Em nome de: " + s.nome);
+      btnFinalizar.classList.remove("disabled");
+      btnFinalizar.setAttribute("aria-disabled", "false");
+      btnFinalizar.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(lines.join("\n"));
+    }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".step-btn"), function (btn) {
+    btn.addEventListener("click", function () {
+      var i = parseInt(btn.getAttribute("data-i"), 10);
+      var d = parseInt(btn.getAttribute("data-act"), 10);
+      var before = qty[i];
+      qty[i] = Math.max(0, Math.min(99, qty[i] + d));
+      atualizarCarrinho();
+      if (qty[i] !== before) plimSound(d > 0, qty[i]);
+    });
+  });
+  btnFinalizar.addEventListener("click", function (e) {
+    if (qty[0] + qty[1] + qty[2] === 0) {
+      e.preventDefault();
+      showToast("Escolhe pelo menos um item pra finalizar o pedido.");
+      return;
+    }
+    finalizeSound();
+  });
+
+  var cartWrap = document.getElementById("cartWrap");
+  var cartToggle = document.getElementById("cartToggle");
+  cartToggle.addEventListener("click", function () {
+    var open = cartWrap.classList.toggle("open");
+    cartToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
   var shopTimer = null, homeTimer = null;
   function showShop() {
     shopEl.hidden = false;
@@ -3233,15 +3084,14 @@
   }
   function enterShop() {
     if (inShop) return;
-    if (introActive) finishIntro(); /* botão no fim da intro vale */
+    if (introActive) finishIntro();
     inShop = true;
-    updateStreetGain(); /* dentro da loja, a rua cai pela metade */
-    breathSound(true, 0.07); /* sopro subindo atrás do tec da plaquinha */
+    updateStreetGain();
+    breathSound(true, 0.07);
     clearTimeout(homeTimer);
     clearTimeout(mouseIdleTimer);
     clearTimeout(settleTimer);
     var wasZoomed = zoom > 1.001 || introScale < 0.999;
-    /* zoom do usuário zera: quem manda agora é o zoom na porta */
     zoom = 1; zoomTarget = 1;
     zoomPanX = 0; zoomPanY = 0; zoomPanTargetX = 0; zoomPanTargetY = 0;
     cancelAnimationFrame(zoomRaf); zoomRaf = null;
@@ -3249,7 +3099,6 @@
     document.body.classList.remove("zoom-control");
     sceneEl.style.transition = "";
     if (!wasZoomed) {
-      /* origem na porta, a partir da posição real da imagem */
       var cfg = currentCfg();
       var rect = stageEl.getBoundingClientRect();
       sceneEl.style.transformOrigin =
@@ -3257,12 +3106,11 @@
         (rect.top + cfg.door.y * rect.height) + "px";
       sceneEl.style.transform = reduced ? "" : "scale(" + cfg.zoom + ")";
     } else {
-      /* já estava aproximado: zooma do centro, sem pulo de origem */
       sceneEl.style.transformOrigin = "50% 50%";
       sceneEl.style.transform = reduced ? "" : "scale(" + currentCfg().zoom + ")";
     }
     introScale = 1;
-    resetPan(0.16); /* recentra antes/durante o zoom na porta */
+    resetPan(0.16);
     mainEl.classList.add("ui-hidden");
     mainEl.setAttribute("aria-hidden", "true");
     document.body.classList.add("in-shop");
@@ -3271,12 +3119,12 @@
   function exitShop() {
     if (!inShop) return;
     inShop = false;
-    updateStreetGain(); /* voltou pra rua: som da rua inteiro de novo */
-    breathSound(false); /* sopro descendo, mais curto */
+    updateStreetGain();
+    breathSound(false);
     clearTimeout(shopTimer);
     hideShop();
     document.body.classList.remove("in-shop");
-    sceneEl.style.transform = ""; /* câmera volta pra rua */
+    sceneEl.style.transform = "";
     homeTimer = setTimeout(function () {
       if (inShop) return;
       mainEl.classList.remove("ui-hidden");
@@ -3289,194 +3137,13 @@
   });
   document.getElementById("btnVoltar").addEventListener("click", exitShop);
 
-  /* ---------- Conta: entrar, criar conta e sair ----------
-     Tenta sempre o servidor primeiro. Se a API não responder (fora
-     do ar, sem rede), cai pro armazenamento do próprio aparelho pra
-     ninguém ficar sem entrar. Se a API respondeu dizendo que a
-     senha não confere, é ela que vale. */
-  var API = "https://api.cabostore.de";
-  var conta = null;
-  var contaModo = "entrar";
-  var btnLoginEl = document.getElementById("btnLogin");
-  var loginBackdrop = document.getElementById("loginBackdrop");
-  var loginForm = document.getElementById("loginForm");
-  var campoNome = document.getElementById("campoNome");
-  var loginErro = document.getElementById("loginErro");
-  var btnEntrar = document.getElementById("btnEntrar");
-  var btnAlternar = document.getElementById("btnAlternar");
-  var contaBackdrop = document.getElementById("contaBackdrop");
-
-  function lerContas() {
-    try { return JSON.parse(localStorage.getItem("cb_contas") || "{}"); }
-    catch (e) { return {}; }
-  }
-  function gravarContas(o) {
-    try { localStorage.setItem("cb_contas", JSON.stringify(o)); } catch (e) {}
-  }
-  function contaLocal(email, senha, nome) {
-    var contas = lerContas();
-    if (contaModo === "criar") {
-      if (contas[email]) throw new Error("Esse e-mail já tem conta aqui.");
-      contas[email] = { nome: nome, senha: btoa(senha) };
-      gravarContas(contas);
-      return { nome: nome, email: email };
-    }
-    var c = contas[email];
-    if (!c || c.senha !== btoa(senha)) {
-      throw new Error("E-mail ou senha não conferem.");
-    }
-    return { nome: c.nome, email: email };
-  }
-  function setConta(u) {
-    conta = u;
-    document.body.classList.toggle("logado", !!u);
-    btnLoginEl.textContent = u
-      ? u.nome.split(" ")[0].slice(0, 9).toUpperCase() : "LOGIN";
-    updateCart();
-  }
-  function erroLogin(msg) {
-    loginErro.textContent = msg;
-    loginErro.classList.add("show");
-  }
-  function limpaErro() {
-    loginErro.classList.remove("show");
-    loginErro.textContent = "";
-  }
-  function modoConta(m) {
-    contaModo = m;
-    limpaErro();
-    var criar = m === "criar";
-    campoNome.hidden = !criar;
-    document.getElementById("loginTitle").textContent = criar ? "Criar conta" : "Login";
-    btnEntrar.textContent = criar ? "Criar conta" : "Entrar";
-    btnAlternar.textContent = criar ? "Já tenho conta" : "Criar conta";
-    document.getElementById("loginSenha").setAttribute(
-      "autocomplete", criar ? "new-password" : "current-password");
-  }
-  function guardaSessaoLocal(u) {
-    try {
-      if (u) localStorage.setItem("cb_sessao", JSON.stringify(u));
-      else localStorage.removeItem("cb_sessao");
-    } catch (e) {}
-  }
-  function sessaoLocal() {
-    try {
-      var u = JSON.parse(localStorage.getItem("cb_sessao") || "null");
-      if (u && u.nome && u.email) setConta(u);
-    } catch (e) {}
-  }
-  /* confere com o servidor quem já está logado neste aparelho */
-  function carregaSessao() {
-    fetch(API + "/api/me", { credentials: "include" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (d && d.usuario) { setConta(d.usuario); guardaSessaoLocal(d.usuario); }
-        else if (d && d.email) { setConta(d); guardaSessaoLocal(d); }
-        else sessaoLocal();
-      })
-      .catch(sessaoLocal);
-  }
-
-  loginForm.addEventListener("submit", function (e) {
-    e.preventDefault();
-    limpaErro();
-    var nome = document.getElementById("loginNome").value.trim();
-    var email = document.getElementById("loginEmail").value.trim().toLowerCase();
-    var senha = document.getElementById("loginSenha").value;
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return erroLogin("Escreve um e-mail válido.");
-    }
-    if (senha.length < 4) return erroLogin("A senha precisa de pelo menos 4 caracteres.");
-    if (contaModo === "criar" && nome.length < 2) return erroLogin("Escreve seu nome.");
-    btnEntrar.disabled = true;
-    var respondeu = false;
-    fetch(API + (contaModo === "criar" ? "/api/cadastro" : "/api/login"), {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome: nome, email: email, senha: senha })
-    }).then(function (r) {
-      respondeu = true;
-      return r.json().catch(function () { return {}; }).then(function (d) {
-        if (!r.ok) throw new Error(d.erro || "Não deu pra entrar agora.");
-        return d;
-      });
-    }).then(function (d) {
-      var u = d.usuario || d;
-      setConta(u);
-      guardaSessaoLocal(u);
-      loginForm.reset();
-      closeLogin();
-      showToast("Bem-vindo, " + u.nome.split(" ")[0] + "!");
-    }).catch(function (err) {
-      if (respondeu) { erroLogin(err.message); return; }
-      /* API fora do ar: entra no próprio aparelho */
-      try {
-        var u = contaLocal(email, senha, nome);
-        setConta(u);
-        guardaSessaoLocal(u);
-        loginForm.reset();
-        closeLogin();
-        showToast("Bem-vindo, " + u.nome.split(" ")[0] + "!");
-      } catch (err2) {
-        erroLogin(err2.message || "Não deu pra entrar agora.");
-      }
-    }).then(function () { btnEntrar.disabled = false; });
-  });
-  btnAlternar.addEventListener("click", function () {
-    modoConta(contaModo === "criar" ? "entrar" : "criar");
-  });
-
-  function openConta() {
-    if (introActive) finishIntro(true);
-    lastFocus = document.activeElement;
-    modalOpen = true;
-    breathSound(true, 0.07);
-    lastInteraction = Date.now();
-    resetPan(0.08);
-    document.getElementById("contaNome").textContent = conta ? conta.nome : "—";
-    document.getElementById("contaEmail").textContent = conta ? conta.email : "—";
-    contaBackdrop.hidden = false;
-    requestAnimationFrame(function () {
-      contaBackdrop.classList.add("open");
-      document.getElementById("btnSair").focus({ preventScroll: true });
-    });
-  }
-  function closeConta() {
-    var wasOpen = contaBackdrop.classList.contains("open");
-    modalOpen = false;
-    if (wasOpen) breathSound(false);
-    lastInteraction = Date.now();
-    contaBackdrop.classList.remove("open");
-    setTimeout(function () {
-      if (!contaBackdrop.classList.contains("open")) contaBackdrop.hidden = true;
-    }, 400);
-    if (lastFocus) lastFocus.focus({ preventScroll: true });
-  }
-  document.getElementById("btnSair").addEventListener("click", function () {
-    fetch(API + "/api/sair", { method: "POST", credentials: "include" })
-      .catch(function () {});
-    setConta(null);
-    guardaSessaoLocal(null);
-    closeConta();
-    showToast("Você saiu da conta.");
-  });
-  document.getElementById("btnFecharConta").addEventListener("click", closeConta);
-  contaBackdrop.addEventListener("click", function (e) {
-    if (e.target === contaBackdrop) closeConta();
-  });
-
-  /* ---------- Dúvidas (FAQ) e Login ----------
-     Telinhas por cima da fachada escurecida, no estilo neon das
-     plaquinhas. */
   var backdrop = document.getElementById("duvidasBackdrop");
-  var lastFocus = null;
   function openDuvidas() {
     if (introActive) finishIntro(true);
     lastFocus = document.activeElement;
     modalOpen = true;
     faqOpen = true;
-    updateStreetGain(); /* FAQ aberto: rua pela metade */
+    updateStreetGain();
     breathSound(true, 0.07);
     resetPan(0.08);
     backdrop.hidden = false;
@@ -3489,7 +3156,7 @@
     var wasOpen = faqOpen;
     modalOpen = false;
     faqOpen = false;
-    updateStreetGain(); /* fechou: rua inteira de volta */
+    updateStreetGain();
     if (wasOpen) breathSound(false);
     backdrop.classList.remove("open");
     setTimeout(function () { if (!backdrop.classList.contains("open")) backdrop.hidden = true; }, 400);
@@ -3501,260 +3168,30 @@
   document.getElementById("btnFecharDuvidas").addEventListener("click", closeDuvidas);
   backdrop.addEventListener("click", function (e) { if (e.target === backdrop) closeDuvidas(); });
 
-  function openLogin() {
-    if (introActive) finishIntro(true);
-    lastFocus = document.activeElement;
-    modalOpen = true;
-    breathSound(true, 0.07); /* sopro subindo; a rua só abaixa na loja/FAQ */
-    lastInteraction = Date.now();
-    resetPan(0.08);
-    modoConta("entrar");
-    loginBackdrop.hidden = false;
-    requestAnimationFrame(function () {
-      loginBackdrop.classList.add("open");
-      document.getElementById("loginEmail").focus({ preventScroll: true });
-    });
-  }
-  function closeLogin() {
-    var wasOpen = loginBackdrop.classList.contains("open");
-    modalOpen = false;
-    if (wasOpen) breathSound(false);
-    lastInteraction = Date.now();
-    loginBackdrop.classList.remove("open");
-    setTimeout(function () {
-      if (!loginBackdrop.classList.contains("open")) loginBackdrop.hidden = true;
-    }, 400);
-    if (lastFocus) lastFocus.focus({ preventScroll: true });
-  }
-  btnLoginEl.addEventListener("click", function () {
-    if (conta) { plaqueTap(this, "login", openConta); return; }
-    plaqueTap(this, "login", openLogin);
-  });
-  document.getElementById("btnFecharLogin").addEventListener("click", closeLogin);
-  loginBackdrop.addEventListener("click", function (e) {
-    if (e.target === loginBackdrop) closeLogin();
-  });
-
-  /* ---------- Menu ⋮ ----------
-     Só aparece depois que a fachada acendeu e some dentro da loja.
-     Abre e fecha com o mesmo sopro das outras telas. */
-  var menuBtn = document.getElementById("menuBtn");
-  var sheet = document.getElementById("sheet");
-  var sheetBack = document.getElementById("sheetBack");
-  var sheetOpen = false;
-
-  function abreSheet() {
-    if (sheetOpen) return;
-    sheetOpen = true;
-    resumeAudioFromGesture();
-    breathSound(true, 0.06);
-    resetPan(0.08);
-    sheetBack.hidden = false;
-    sheet.hidden = false;
-    sheet.setAttribute("aria-hidden", "false");
-    menuBtn.setAttribute("aria-expanded", "true");
-    requestAnimationFrame(function () {
-      sheetBack.classList.add("open");
-      sheet.classList.add("open");
-      document.getElementById("sheetClose").focus({ preventScroll: true });
-    });
-  }
-  function fechaSheet() {
-    if (!sheetOpen) return;
-    sheetOpen = false;
-    breathSound(false);
-    sheetBack.classList.remove("open");
-    sheet.classList.remove("open");
-    sheet.setAttribute("aria-hidden", "true");
-    menuBtn.setAttribute("aria-expanded", "false");
-    setTimeout(function () {
-      if (!sheetOpen) { sheetBack.hidden = true; sheet.hidden = true; }
-    }, 360);
-  }
-  menuBtn.addEventListener("click", function () {
-    if (sheetOpen) fechaSheet(); else abreSheet();
-  });
-  document.getElementById("sheetClose").addEventListener("click", fechaSheet);
-  sheetBack.addEventListener("click", fechaSheet);
-
-  function fechaEAbre(fn, espera) {
-    fechaSheet();
-    setTimeout(fn, espera || 220);
-  }
-  document.getElementById("sheetFaq").addEventListener("click", function () {
-    fechaEAbre(function () { document.getElementById("btnDuvidas").click(); });
-  });
-  document.getElementById("sheetLoja").addEventListener("click", function () {
-    fechaEAbre(function () { document.getElementById("btnLoja").click(); });
-  });
-  document.getElementById("sheetChat").addEventListener("click", function () {
-    fechaEAbre(abreChat, 200);
-  });
-  document.getElementById("sheetEntrega").addEventListener("click", function () {
-    showToast("Entrega de motoboy em Cabo Frio. O endereço e a taxa são combinados no WhatsApp.");
-  });
-  document.getElementById("sheetDoacao").addEventListener("click", function () {
-    showToast("Doação de cesta: qualquer valor no Pix vira cesta pra uma família do bairro.");
-  });
-  document.getElementById("sheetPix").addEventListener("click", function () {
-    var chave = "COLE-AQUI-SUA-CHAVE-PIX";
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(chave).then(function () {
-        showToast("Chave Pix copiada.");
-      }, function () { showToast("Chave Pix: " + chave); });
-    } else {
-      showToast("Chave Pix: " + chave);
-    }
-  });
-
-  /* ---------- Chat ao vivo com a loja ----------
-     A conversa fica no servidor, presa a uma chave sorteada
-     guardada neste aparelho, e o painel busca as respostas de
-     tempos em tempos — a loja responde pelo painel do admin e a
-     mensagem chega aqui sozinha, sem recarregar. Se a API não
-     responder, a conversa continua pela tela e o envio cai pro
-     WhatsApp. */
-  var chatBtn = document.getElementById("chatBtn");
-  var chatPanel = document.getElementById("chatPanel");
-  var chatLog = document.getElementById("chatLog");
-  var chatForm = document.getElementById("chatForm");
-  var chatInput = document.getElementById("chatInput");
-  var chatStatus = document.getElementById("chatStatus");
-  var chatOpen = false, chatRaf = null, chatUltimoId = 0, chatVisto = {};
-  var chatChave = (function () {
-    var k = null;
-    try { k = localStorage.getItem("cb_chat"); } catch (e) {}
-    if (!k) {
-      k = "c" + Math.random().toString(36).slice(2) +
-        Date.now().toString(36);
-      try { localStorage.setItem("cb_chat", k); } catch (e) {}
-    }
-    return k;
-  })();
-
-  function horaCurta(iso) {
-    var d = iso ? new Date(iso) : new Date();
-    if (isNaN(d.getTime())) d = new Date();
-    return ("0" + d.getHours()).slice(-2) + ":" +
-      ("0" + d.getMinutes()).slice(-2);
-  }
-  function poeBolha(texto, minha, hora, id) {
-    if (id && chatVisto[id]) return;
-    if (id) chatVisto[id] = true;
-    var p = document.createElement("p");
-    p.className = "chat-msg" + (minha ? " mine" : " loja");
-    p.textContent = texto;
-    var h = document.createElement("span");
-    h.className = "hora";
-    h.textContent = hora || horaCurta();
-    p.appendChild(h);
-    chatLog.appendChild(p);
-    chatLog.scrollTop = chatLog.scrollHeight;
-  }
-  function buscaChat() {
-    fetch(API + "/api/chat?chave=" + encodeURIComponent(chatChave) +
-      "&desde=" + chatUltimoId, { credentials: "include" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (!d || !d.mensagens) return;
-        chatStatus.textContent = "online agora";
-        d.mensagens.forEach(function (m) {
-          chatUltimoId = Math.max(chatUltimoId, m.id);
-          poeBolha(m.texto, m.de === "cliente", horaCurta(m.criado_em), m.id);
-        });
-      })
-      .catch(function () {
-        chatStatus.textContent = "sem conexão";
-      });
-  }
-  function ligaChat() {
-    if (chatRaf) return;
-    buscaChat();
-    chatRaf = setInterval(function () {
-      if (!document.hidden) buscaChat();
-    }, 2500);
-  }
-  function abreChat() {
-    if (chatOpen) return;
-    chatOpen = true;
-    resumeAudioFromGesture();
-    breathSound(true, 0.06);
-    chatPanel.hidden = false;
-    chatBtn.setAttribute("aria-expanded", "true");
-    ligaChat();
-    requestAnimationFrame(function () {
-      chatPanel.classList.add("open");
-      chatInput.focus({ preventScroll: true });
-      chatLog.scrollTop = chatLog.scrollHeight;
-    });
-  }
-  function fechaChat() {
-    if (!chatOpen) return;
-    chatOpen = false;
-    breathSound(false);
-    chatPanel.classList.remove("open");
-    chatBtn.setAttribute("aria-expanded", "false");
-    setTimeout(function () {
-      if (!chatOpen) chatPanel.hidden = true;
-    }, 320);
-  }
-  chatBtn.addEventListener("click", function () {
-    if (chatOpen) fechaChat(); else abreChat();
-  });
-  document.getElementById("chatClose").addEventListener("click", fechaChat);
-
-  function enviaChat(texto) {
-    var limpo = String(texto || "").trim().slice(0, 400);
-    if (!limpo) { chatInput.focus(); return; }
-    chatInput.value = "";
-    plimSound(true, 1);
-    poeBolha(limpo, true, null, null);
-    fetch(API + "/api/chat", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chave: chatChave,
-        nome: conta ? conta.nome : "",
-        texto: limpo
-      })
-    }).then(function (r) {
-      if (!r.ok) throw new Error("falhou");
-      chatStatus.textContent = "online agora";
-      buscaChat();
-    }).catch(function () {
-      /* sem API: a mensagem já está na tela, segue pelo WhatsApp */
-      chatStatus.textContent = "sem conexão";
-      var msg = "Olá, Cabo Brisa! " + limpo +
-        (conta ? "\n\nEm nome de: " + conta.nome : "");
-      window.open("https://wa.me/" + WHATSAPP + "?text=" +
-        encodeURIComponent(msg), "_blank", "noopener");
-    });
-  }
-  chatForm.addEventListener("submit", function (e) {
-    e.preventDefault();
-    enviaChat(chatInput.value);
-  });
-  Array.prototype.forEach.call(document.querySelectorAll(".chat-chip"), function (c) {
-    c.addEventListener("click", function () {
-      enviaChat(c.getAttribute("data-chat"));
-    });
-  });
-
   document.addEventListener("keydown", function (e) {
     lastInteraction = Date.now();
-    if (e.key === "Escape" && sheetOpen) fechaSheet();
-    if (e.key === "Escape" && chatOpen) fechaChat();
     if (e.key === "Escape" && backdrop.classList.contains("open")) closeDuvidas();
-    if (e.key === "Escape" && loginBackdrop.classList.contains("open")) closeLogin();
-    if (e.key === "Escape" && contaBackdrop.classList.contains("open")) closeConta();
+    if (e.key === "Escape" && !sheetEl.hidden) fecharMenu();
+    if (e.key === "Escape" && !loginBd.hidden) fecharLogin();
+    if (e.key === "Escape" && !contaBd.hidden) fecharConta();
     if (e.key === "Escape" && inShop && cartWrap.classList.contains("open")) {
       cartWrap.classList.remove("open");
       cartToggle.setAttribute("aria-expanded", "false");
     }
   });
 
-  carregaSessao();
+  atualizarPlaqueLogin();
+  atualizarCarrinho();
+
+  try {
+    positionNeon();
+    applyNeon();
+    enterWaiting();
+  } catch (e) {
+    document.body.classList.remove("intro");
+    document.body.classList.add("layers-on");
+    showButtons(true);
+  }
 })();
 </script>
 </body>
