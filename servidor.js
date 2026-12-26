@@ -69,6 +69,18 @@ const pool = new Pool({
     ? { rejectUnauthorized: false } : false
 });
 
+/* Colunas que o código usa. Se a tabela já existir com outro
+   formato (o caso do estoque antigo), isto acrescenta o que falta
+   sem apagar nada e sem derrubar o boot. */
+async function garanteColunas(tabela, colunas) {
+  for (const c of colunas) {
+    try {
+      await pool.query(
+        "ALTER TABLE " + tabela + " ADD COLUMN IF NOT EXISTS " + c);
+    } catch (e) { /* tabela ainda não existe: o CREATE cuida */ }
+  }
+}
+
 async function criaTabelas() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS pedidos (
@@ -82,6 +94,12 @@ async function criaTabelas() {
       criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
+  await garanteColunas("pedidos", [
+    "nome TEXT", "telefone TEXT", "endereco TEXT", "itens TEXT",
+    "total NUMERIC(10,2) DEFAULT 0", "obs TEXT",
+    "criado_em TIMESTAMPTZ DEFAULT NOW()"
+  ]);
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS usuarios (
       id SERIAL PRIMARY KEY,
@@ -91,6 +109,7 @@ async function criaTabelas() {
       criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS sessoes (
       token TEXT PRIMARY KEY,
@@ -99,17 +118,72 @@ async function criaTabelas() {
       expira_em TIMESTAMPTZ NOT NULL
     );
   `);
+
+  /* Estoque em tabela própria: a antiga `estoque` tinha outro
+     formato (uma coluna por produto) e quebrava o upsert por
+     `produto`. Aqui nada encosta nela. */
   await pool.query(`
-    CREATE TABLE IF NOT EXISTS estoque (
+    CREATE TABLE IF NOT EXISTS estoque_produtos (
       produto TEXT PRIMARY KEY,
       unidades INTEGER NOT NULL DEFAULT 0
     );
   `);
-  await pool.query(`
-    INSERT INTO estoque (produto, unidades) VALUES
-      ('prensado', 0), ('mdma', 0), ('kit', 0)
-    ON CONFLICT (produto) DO NOTHING;
-  `);
+
+  try {
+    await pool.query(`
+      INSERT INTO estoque_produtos (produto, unidades) VALUES
+        ('prensado', 0), ('mdma', 0), ('kit', 0)
+      ON CONFLICT (produto) DO NOTHING;
+    `);
+  } catch (e) { console.warn("seed de estoque:", e.message); }
+
+  await migraEstoqueAntigo();
+}
+
+/* Traz pro formato novo o que já estiver cadastrado na tabela
+   antiga, seja qual for o formato dela. Nunca sobrescreve um
+   número maior já existente. Falha aqui não derruba o boot. */
+async function migraEstoqueAntigo() {
+  try {
+    const cols = await pool.query(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_name = 'estoque'`);
+    const nomes = cols.rows.map(function (r) { return r.column_name; });
+    if (!nomes.length) return;
+
+    if (nomes.indexOf("produto") !== -1 && nomes.indexOf("unidades") !== -1) {
+      await pool.query(`
+        INSERT INTO estoque_produtos (produto, unidades)
+        SELECT produto, COALESCE(unidades, 0) FROM estoque
+        WHERE produto IS NOT NULL
+        ON CONFLICT (produto) DO UPDATE
+          SET unidades = GREATEST(estoque_produtos.unidades, EXCLUDED.unidades);
+      `);
+      console.log("estoque antigo migrado (formato produto/unidades)");
+      return;
+    }
+
+    const mapa = { prensado: "prensado", mdma: "mdma", cocaina: "mdma", kit: "kit" };
+    const achadas = Object.keys(mapa).filter(function (c) {
+      return nomes.indexOf(c) !== -1;
+    });
+    if (!achadas.length) return;
+
+    const r = await pool.query(
+      "SELECT " + achadas.join(", ") + " FROM estoque LIMIT 1");
+    if (!r.rows.length) return;
+    for (const c of achadas) {
+      const n = parseInt(r.rows[0][c], 10) || 0;
+      await pool.query(
+        `INSERT INTO estoque_produtos (produto, unidades) VALUES ($1, $2)
+         ON CONFLICT (produto) DO UPDATE
+           SET unidades = GREATEST(estoque_produtos.unidades, EXCLUDED.unidades)`,
+        [mapa[c], n]);
+    }
+    console.log("estoque antigo migrado (colunas por produto)");
+  } catch (e) {
+    console.warn("migração de estoque ignorada:", e.message);
+  }
 }
 
 /* ---------- Senha e sessão ---------- */
@@ -279,7 +353,8 @@ app.post("/api/pedidos", async function (req, res) {
 /* ---------- Estoque ---------- */
 app.get("/api/estoque", async function (req, res) {
   try {
-    const r = await pool.query("SELECT produto, unidades FROM estoque");
+    const r = await pool.query(
+      "SELECT produto, unidades FROM estoque_produtos");
     const out = {};
     r.rows.forEach(function (l) { out[l.produto] = l.unidades; });
     res.json(out);
@@ -310,12 +385,12 @@ app.get("/api/admin/pedidos", exigeAdmin, async function (req, res) {
 });
 
 app.post("/api/admin/estoque", exigeAdmin, async function (req, res) {
-  const produto = String(req.body.produto || "");
+  const produto = String(req.body.produto || "").trim();
   const unidades = Math.max(0, parseInt(req.body.unidades, 10) || 0);
   if (!produto) return res.status(400).json({ erro: "Falta o produto." });
   try {
     await pool.query(
-      `INSERT INTO estoque (produto, unidades) VALUES ($1,$2)
+      `INSERT INTO estoque_produtos (produto, unidades) VALUES ($1,$2)
        ON CONFLICT (produto) DO UPDATE SET unidades = $2`,
       [produto, unidades]
     );
@@ -349,13 +424,15 @@ app.use(function (req, res) {
   res.status(404).json({ erro: "Rota não encontrada." });
 });
 
+/* O servidor sobe mesmo se a preparação do banco falhar: assim a
+   API responde (e o log mostra o motivo) em vez de o deploy morrer
+   calado com status 1. */
 criaTabelas()
+  .catch(function (err) {
+    console.error("Falha ao preparar o banco:", err.message);
+  })
   .then(function () {
     app.listen(PORT, function () {
       console.log("API no ar na porta " + PORT);
     });
-  })
-  .catch(function (err) {
-    console.error("Falha ao preparar o banco:", err);
-    process.exit(1);
   });
