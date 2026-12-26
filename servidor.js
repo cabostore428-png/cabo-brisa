@@ -1,569 +1,361 @@
-/* ===== Cabo Brisa — servidor v15 (PostgreSQL) ===== */
-/* Atenção: a coluna `cocaina` guarda UNIDADES de MDMA desde a v15. */
-
-const express = require('express');
-const { Pool, types } = require('pg');
-const bcrypt = require('bcryptjs');
-const cookie = require('cookie-parser');
-const crypto = require('crypto');
-
-types.setTypeParser(20, v => Number(v));
-types.setTypeParser(1700, v => parseFloat(v));
+/* Cabo Brisa — API
+   Pedidos, estoque, painel do admin e contas (cadastro, login,
+   sessão por cookie e saída). Sem framework além do express e do
+   driver do Postgres: senha com scrypt, sessão com token aleatório,
+   cookie httpOnly. O site fica no Cloudflare; aqui só a API. */
+const express = require("express");
+const crypto = require("crypto");
+const { Pool } = require("pg");
 
 const app = express();
+const PORT = process.env.PORT || 10000;
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
+const SITE_ORIGIN = process.env.SITE_ORIGIN || "https://cabostore.de";
+const TG_TOKEN = process.env.TELEGRAM_TOKEN || "";
+const TG_CHAT = process.env.TELEGRAM_CHAT_ID || "";
+const PROD = process.env.NODE_ENV !== "development";
 
+app.set("trust proxy", 1);
+app.use(express.json({ limit: "64kb" }));
+
+/* ---------- CORS com credenciais ----------
+   O cookie de sessão só viaja se a origem for liberada e
+   Access-Control-Allow-Credentials estiver ligado. */
+const ORIGENS = [
+  SITE_ORIGIN,
+  "https://www.cabostore.de",
+  "http://localhost:3000",
+  "http://localhost:5500",
+  "http://127.0.0.1:5500"
+];
+app.use(function (req, res, next) {
+  const o = req.headers.origin;
+  if (o && ORIGENS.indexOf(o) !== -1) {
+    res.setHeader("Access-Control-Allow-Origin", o);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-admin-token");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
+
+/* ---------- Cookies na mão (sem dependência extra) ---------- */
+function lerCookies(req) {
+  const out = {};
+  (req.headers.cookie || "").split(";").forEach(function (p) {
+    const i = p.indexOf("=");
+    if (i > 0) {
+      out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
+    }
+  });
+  return out;
+}
+function setCookie(res, nome, valor, maxAgeSeg) {
+  res.append("Set-Cookie", nome + "=" + encodeURIComponent(valor) +
+    "; Path=/; HttpOnly; SameSite=None" + (PROD ? "; Secure" : "") +
+    "; Max-Age=" + maxAgeSeg);
+}
+function limpaCookie(res, nome) {
+  res.append("Set-Cookie", nome + "=; Path=/; HttpOnly; SameSite=None" +
+    (PROD ? "; Secure" : "") + "; Max-Age=0");
+}
+
+/* ---------- Banco ---------- */
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.includes('sslmode')
-    ? undefined
-    : { rejectUnauthorized: false },
-  max: 5,
-  idleTimeoutMillis: 30000
+  ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.indexOf("localhost") === -1
+    ? { rejectUnauthorized: false } : false
 });
 
-const NL = String.fromCharCode(10);
-const ADMIN = process.env.ADMIN || process.env.ADMIN_TOKEN || '';
-const PORT = process.env.PORT || 3000;
-
-const PERMITIDAS = [
-  'https://cabostore.de',
-  'https://www.cabostore.de',
-  'https://api.cabostore.de'
-];
-
-const STATUS_VALIDOS = [
-  'aguardando pix', 'pix confirmado', 'motoboy chamado',
-  'a caminho', 'entregue', 'cancelado'
-];
-
-const TABELAS = ['usuarios', 'pedidos', 'avaliacoes', 'conversas', 'mensagens',
-  'estoque', 'cupons', 'diario', 'lotes', 'destaques'];
-
-const ah = fn => (req, res) => fn(req, res).catch(e => {
-  console.error(e);
-  if (!res.headersSent) res.status(500).json({ erro: 'servidor' });
-});
-
-app.set('trust proxy', 1);
-app.use(express.json({ limit: '64kb' }));
-app.use(cookie());
-
-app.use((req, res, next) => {
-  const origem = req.headers.origin;
-  if (origem && PERMITIDAS.indexOf(origem) >= 0) {
-    res.setHeader('Access-Control-Allow-Origin', origem);
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-admin-token');
-    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-  }
-  if (req.method === 'OPTIONS') return res.sendStatus(204);
-  next();
-});
-
-/* ---------- bloqueio quando o site está fora do ar ---------- */
-
-app.use(async (req, res, next) => {
-  if (!req.path.startsWith('/api')) return next();
-  if (req.path.startsWith('/api/admin')) return next();
-  if (req.path === '/api' || req.path === '/api/estado') return next();
-  try {
-    const s = (await pool.query("SELECT valor FROM sistema WHERE chave = 'fora_do_ar'")).rows[0];
-    if (s && s.valor === '1') return res.status(503).json({ erro: 'fora do ar' });
-  } catch (e) {}
-  next();
-});
-
-/* ---------- arquivos estáticos ---------- */
-
-app.use((req, res, next) => {
-  if (/\.db$|^\/(server|index)\.js$|^\/package(-lock)?\.json$|^\/node_modules\//.test(req.path)) {
-    return res.status(404).send('Não encontrado');
-  }
-  next();
-});
-
-app.use(express.static(__dirname, { dotfiles: 'ignore', extensions: ['html'] }));
-
-/* ---------- schema ---------- */
-
-const SCHEMA = `
-CREATE TABLE IF NOT EXISTS usuarios (
-  id SERIAL PRIMARY KEY, nome TEXT NOT NULL, zap TEXT, email TEXT UNIQUE NOT NULL,
-  senha TEXT NOT NULL, indicado_por TEXT, criado_em BIGINT NOT NULL);
-CREATE TABLE IF NOT EXISTS sessoes (
-  token TEXT PRIMARY KEY, usuario_id INTEGER NOT NULL, criado_em BIGINT NOT NULL);
-CREATE TABLE IF NOT EXISTS pedidos (
-  id SERIAL PRIMARY KEY, codigo TEXT NOT NULL, senha TEXT NOT NULL,
-  usuario_id INTEGER, maconha NUMERIC(10,2) DEFAULT 0, cocaina NUMERIC(10,2) DEFAULT 0,
-  amostra INTEGER DEFAULT 0, endereco TEXT, cep TEXT, cupom TEXT,
-  indicacao TEXT, total NUMERIC(10,2) DEFAULT 0, status TEXT NOT NULL, criado_em BIGINT NOT NULL);
-CREATE TABLE IF NOT EXISTS avaliacoes (
-  id SERIAL PRIMARY KEY, usuario_id INTEGER, nome TEXT, nota INTEGER NOT NULL,
-  texto TEXT, pedido TEXT, verificado INTEGER DEFAULT 0, criado_em BIGINT NOT NULL);
-CREATE TABLE IF NOT EXISTS conversas (
-  id SERIAL PRIMARY KEY, usuario_id INTEGER, aberta_em BIGINT NOT NULL);
-CREATE TABLE IF NOT EXISTS mensagens (
-  id SERIAL PRIMARY KEY, conversa_id INTEGER NOT NULL, de TEXT NOT NULL,
-  texto TEXT NOT NULL, criado_em BIGINT NOT NULL);
-CREATE TABLE IF NOT EXISTS estoque (
-  id SERIAL PRIMARY KEY, maconha NUMERIC(10,2) NOT NULL, cocaina NUMERIC(10,2) NOT NULL);
-CREATE TABLE IF NOT EXISTS cupons (
-  codigo TEXT PRIMARY KEY, usos INTEGER DEFAULT 0, limite INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS diario (
-  id SERIAL PRIMARY KEY, texto TEXT NOT NULL, quando TEXT, criado_em BIGINT NOT NULL);
-CREATE TABLE IF NOT EXISTS lotes (
-  id SERIAL PRIMARY KEY, titulo TEXT, foto TEXT, texto TEXT, preco_g NUMERIC(10,2),
-  criado_em BIGINT NOT NULL);
-CREATE TABLE IF NOT EXISTS destaques (
-  id SERIAL PRIMARY KEY, nome TEXT NOT NULL, g INTEGER DEFAULT 0, criado_em BIGINT NOT NULL);
-CREATE TABLE IF NOT EXISTS sistema (chave TEXT PRIMARY KEY, valor TEXT);
-CREATE INDEX IF NOT EXISTS ix_pedidos_codigo ON pedidos (codigo);
-CREATE INDEX IF NOT EXISTS ix_mensagens_conversa ON mensagens (conversa_id);
-`;
-
-async function iniciarBanco() {
-  await pool.query(SCHEMA);
-  await pool.query('ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS nome TEXT');
-  await pool.query('ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS zap TEXT');
-  await pool.query('ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS itens TEXT');
-  await pool.query('INSERT INTO estoque (id, maconha, cocaina) VALUES (1, 1000, 200) ON CONFLICT (id) DO NOTHING');
-
-  const agora = Date.now();
-  await pool.query(`INSERT INTO diario (texto, quando, criado_em)
-    SELECT $1, $2, $3 WHERE NOT EXISTS (SELECT 1 FROM diario)`,
-    ['Lote novo entrou, prensado a R$ 5 o grama.', 'hoje', agora]);
-  await pool.query(`INSERT INTO diario (texto, quando, criado_em)
-    SELECT $1, $2, $3 WHERE (SELECT COUNT(*) FROM diario) < 2`,
-    ['Primeira compra agora tem 1 g de amostra grátis.', 'esta semana', agora]);
-}
-
-/* ---------- helpers ---------- */
-
-function avisarTelegram(texto) {
-  const token = process.env.TELEGRAM_TOKEN;
-  const destino = process.env.TELEGRAM_CHAT;
-  if (!token || !destino) return;
-  fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: destino, text: texto, disable_web_page_preview: true })
-  }).then(r => { if (!r.ok) return r.text().then(t => console.log('tg', r.status, t)); })
-    .catch(e => console.log('tg', e.message));
-}
-
-async function usuarioDoReq(req) {
-  const t = req.cookies && req.cookies.cb;
-  if (!t) return null;
-  const s = (await pool.query('SELECT usuario_id FROM sessoes WHERE token = $1', [t])).rows[0];
-  if (!s) return null;
-  return (await pool.query('SELECT id, nome, zap, email, indicado_por FROM usuarios WHERE id = $1', [s.usuario_id])).rows[0] || null;
-}
-
-function tokenAdmin(req) {
-  return req.query.admin || req.headers['x-admin-token'] || '';
-}
-
-function exigirAdmin(req, res) {
-  if (!ADMIN || tokenAdmin(req) !== ADMIN) {
-    res.status(403).json({ erro: 'sem acesso' });
-    return false;
-  }
-  return true;
-}
-
-function codigoPedido() {
-  const l = 'ABCDEFGHJKLMNPQRSTUVWXYZ', n = '23456789';
-  let a = '';
-  for (let i = 0; i < 3; i++) a += l[crypto.randomInt(l.length)];
-  for (let j = 0; j < 2; j++) a += n[crypto.randomInt(n.length)];
-  return a;
-}
-
-function senhaPedido() { return crypto.randomBytes(2).toString('hex'); }
-
-/* ---------- contas ---------- */
-
-app.post('/api/cadastro', ah(async (req, res) => {
-  const { nome, zap, email, senha, indicacao } = req.body || {};
-  if (!nome || !email || !senha || senha.length < 6) return res.status(400).json({ erro: 'dados' });
-
-  const existe = (await pool.query('SELECT id FROM usuarios WHERE email = $1', [String(email).toLowerCase()])).rows[0];
-  if (existe) return res.status(409).json({ erro: 'e-mail já cadastrado' });
-
-  const hash = bcrypt.hashSync(senha, 10);
-  const r = await pool.query(`INSERT INTO usuarios (nome, zap, email, senha, indicado_por, criado_em)
-    VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-    [String(nome).slice(0, 40), String(zap || '').slice(0, 16), String(email).toLowerCase(), hash,
-      indicacao ? String(indicacao).toUpperCase().slice(0, 8) : null, Date.now()]);
-
-  const token = crypto.randomBytes(24).toString('hex');
-  await pool.query('INSERT INTO sessoes (token, usuario_id, criado_em) VALUES ($1, $2, $3)',
-    [token, r.rows[0].id, Date.now()]);
-  res.cookie('cb', token, { httpOnly: true, sameSite: 'lax', secure: true, maxAge: 1000 * 60 * 60 * 24 * 60 });
-  res.json({ usuario: { nome: nome.split(' ')[0] } });
-}));
-
-app.post('/api/entrar', ah(async (req, res) => {
-  const { email, senha } = req.body || {};
-  const u = (await pool.query('SELECT * FROM usuarios WHERE email = $1', [String(email || '').toLowerCase()])).rows[0];
-  if (!u || !bcrypt.compareSync(String(senha || ''), u.senha)) return res.status(401).json({ erro: 'e-mail ou senha' });
-
-  const token = crypto.randomBytes(24).toString('hex');
-  await pool.query('INSERT INTO sessoes (token, usuario_id, criado_em) VALUES ($1, $2, $3)',
-    [token, u.id, Date.now()]);
-  res.cookie('cb', token, { httpOnly: true, sameSite: 'lax', secure: true, maxAge: 1000 * 60 * 60 * 24 * 60 });
-  res.json({ usuario: { nome: u.nome.split(' ')[0] } });
-}));
-
-app.post('/api/sair', ah(async (req, res) => {
-  const t = req.cookies && req.cookies.cb;
-  if (t) await pool.query('DELETE FROM sessoes WHERE token = $1', [t]);
-  res.clearCookie('cb');
-  res.json({ ok: true });
-}));
-
-app.get('/api/eu', ah(async (req, res) => {
-  const u = await usuarioDoReq(req);
-  res.json({ usuario: u ? { nome: u.nome.split(' ')[0], zap: u.zap } : null });
-}));
-
-/* ---------- estado ---------- */
-
-app.get('/api', (req, res) => res.json({ ok: true, servico: 'cabo brisa' }));
-
-app.get('/api/estado', ah(async (req, res) => {
-  const s = (await pool.query("SELECT valor FROM sistema WHERE chave = 'fora_do_ar'")).rows[0];
-  if (s && s.valor === '1') {
-    return res.json({ noAr: true, estoque: { maconha: 0, cocaina: 0 }, usuario: null });
-  }
-  const e = (await pool.query('SELECT maconha, cocaina FROM estoque WHERE id = 1')).rows[0];
-  const u = await usuarioDoReq(req);
-  res.json({ noAr: false, estoque: { maconha: e.maconha, cocaina: e.cocaina }, usuario: u ? { nome: u.nome.split(' ')[0] } : null });
-}));
-
-/* ---------- ranking ---------- */
-
-app.get('/api/ranking', ah(async (req, res) => {
-  const inicio = new Date();
-  inicio.setDate(1);
-  inicio.setHours(0, 0, 0, 0);
-
-  const lista = (await pool.query(`
-    SELECT u.nome, SUM(p.maconha + p.cocaina) AS g
-    FROM pedidos p JOIN usuarios u ON u.id = p.usuario_id
-    WHERE p.status IN ('pix confirmado', 'entregue') AND p.criado_em >= $1
-    GROUP BY u.id ORDER BY g DESC LIMIT 10
-  `, [inicio.getTime()])).rows;
-
-  if (lista.length < 3) {
-    const d = (await pool.query('SELECT nome, g FROM destaques ORDER BY g DESC LIMIT 3')).rows;
-    for (const x of d) if (!lista.some(y => y.nome === x.nome)) lista.push(x);
-  }
-  res.json(lista);
-}));
-
-app.post('/api/ranking/destaque', ah(async (req, res) => {
-  if (!exigirAdmin(req, res)) return;
-  const { nome, g } = req.body || {};
-  if (!nome) return res.status(400).json({ erro: 'nome' });
-  await pool.query('INSERT INTO destaques (nome, g, criado_em) VALUES ($1, $2, $3)',
-    [String(nome).slice(0, 20), Number(g) || 0, Date.now()]);
-  res.json({ ok: true });
-}));
-
-/* ---------- diário e lotes ---------- */
-
-app.get('/api/diario', ah(async (req, res) => {
-  res.json((await pool.query('SELECT texto, quando FROM diario ORDER BY id DESC LIMIT 20')).rows);
-}));
-
-app.get('/api/lotes', ah(async (req, res) => {
-  res.json((await pool.query('SELECT id, titulo, foto, preco_g FROM lotes ORDER BY id DESC LIMIT 20')).rows);
-}));
-
-app.get('/api/lote/:id', ah(async (req, res) => {
-  const l = (await pool.query('SELECT * FROM lotes WHERE id = $1', [req.params.id])).rows[0];
-  if (!l) return res.status(404).json({ erro: 'não achei' });
-  res.json(l);
-}));
-
-/* ---------- cupom ---------- */
-
-app.get('/api/cupom/:codigo', ah(async (req, res) => {
-  const c = (await pool.query('SELECT * FROM cupons WHERE codigo = $1',
-    [String(req.params.codigo).toUpperCase()])).rows[0];
-  const valido = !!c && (c.limite === 0 || c.usos < c.limite);
-  res.json({ valido });
-}));
-
-app.post('/api/cupom/usar', ah(async (req, res) => {
-  const { codigo } = req.body || {};
-  if (codigo) await pool.query('UPDATE cupons SET usos = usos + 1 WHERE codigo = $1',
-    [String(codigo).toUpperCase()]);
-  res.json({ ok: true });
-}));
-
-/* ---------- pedido ---------- */
-
-app.post('/api/pedido', ah(async (req, res) => {
-  const b = req.body || {};
-  const maconha = Number(b.maconha) || 0;
-  const mdma = Number(b.cocaina) || 0;
-
-  const cli = await pool.connect();
-  try {
-    await cli.query('BEGIN');
-
-    const e = (await cli.query('SELECT maconha, cocaina FROM estoque WHERE id = 1 FOR UPDATE')).rows[0];
-    if (maconha > e.maconha || mdma > e.cocaina) {
-      await cli.query('ROLLBACK');
-      return res.status(409).json({ maconha: e.maconha, cocaina: e.cocaina });
-    }
-
-    const u = await usuarioDoReq(req);
-    const codigo = codigoPedido();
-    const senha = senhaPedido();
-
-    const nomeCli = ((u && u.nome) || String(b.nome || '')).slice(0, 40) || null;
-    const zapCli = ((u && u.zap) || String(b.zap || '')).slice(0, 16) || null;
-    const itensTxt = Array.isArray(b.itens)
-      ? b.itens.slice(0, 12).map(x => String(x).slice(0, 60)).join(NL)
-      : null;
-
-    await cli.query(`INSERT INTO pedidos
-      (codigo, senha, usuario_id, maconha, cocaina, amostra, endereco, cep, cupom, indicacao, total, status, criado_em, nome, zap, itens)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
-      [codigo, senha, u ? u.id : null, maconha, mdma, b.amostra ? 1 : 0,
-        String(b.endereco || '').slice(0, 160), String(b.cep || '').slice(0, 9),
-        b.cupom ? String(b.cupom).toUpperCase() : null, b.indicacao ? String(b.indicacao).toUpperCase() : null,
-        Number(b.total) || 0, 'aguardando pix', Date.now(), nomeCli, zapCli, itensTxt]);
-
-    await cli.query('UPDATE estoque SET maconha = maconha - $1, cocaina = cocaina - $2 WHERE id = 1',
-      [maconha, mdma]);
-
-    await cli.query('COMMIT');
-
-    const soDigitos = String(zapCli || '').replace(/\D/g, '');
-
-    avisarTelegram(
-      'PEDIDO NOVO ' + codigo + NL + NL +
-      'Cliente: ' + (nomeCli || 'sem nome') + NL +
-      'Telefone: ' + (zapCli || 'não informado') + NL +
-      (soDigitos.length >= 10 ? 'Falar: https://wa.me/55' + soDigitos + NL : '') +
-      '---' + NL +
-      (itensTxt || '—') + NL +
-      '---' + NL +
-      'Total: R$ ' + (Number(b.total) || 0).toFixed(2) + NL +
-      'Pagamento: Pix (comprovante no WhatsApp)' + NL +
-      'CEP: ' + (b.cep || '—') + NL +
-      'Endereço: ' + (b.endereco || '—') + NL +
-      (b.amostra ? 'Com amostra grátis' + NL : '') +
-      (b.indicacao ? 'Indicado por: ' + b.indicacao + NL : '') +
-      NL + 'Abrir: https://cabostore.de/admin.html'
+async function criaTabelas() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS pedidos (
+      id SERIAL PRIMARY KEY,
+      nome TEXT NOT NULL,
+      telefone TEXT,
+      endereco TEXT,
+      itens TEXT NOT NULL,
+      total NUMERIC(10,2) NOT NULL DEFAULT 0,
+      obs TEXT,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS usuarios (
+      id SERIAL PRIMARY KEY,
+      nome TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE,
+      senha TEXT NOT NULL,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS sessoes (
+      token TEXT PRIMARY KEY,
+      usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expira_em TIMESTAMPTZ NOT NULL
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS estoque (
+      produto TEXT PRIMARY KEY,
+      unidades INTEGER NOT NULL DEFAULT 0
+    );
+  `);
+  await pool.query(`
+    INSERT INTO estoque (produto, unidades) VALUES
+      ('prensado', 0), ('mdma', 0), ('kit', 0)
+    ON CONFLICT (produto) DO NOTHING;
+  `);
+}
 
-    res.json({ codigo, senha });
-  } catch (e) {
-    await cli.query('ROLLBACK');
-    throw e;
-  } finally {
-    cli.release();
-  }
-}));
+/* ---------- Senha e sessão ---------- */
+function hashSenha(senha) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const h = crypto.scryptSync(senha, salt, 64).toString("hex");
+  return salt + ":" + h;
+}
+function confereSenha(senha, guardado) {
+  const partes = String(guardado || "").split(":");
+  if (partes.length !== 2) return false;
+  const teste = crypto.scryptSync(senha, partes[0], 64);
+  const original = Buffer.from(partes[1], "hex");
+  if (original.length !== teste.length) return false;
+  return crypto.timingSafeEqual(original, teste);
+}
+const DIAS_SESSAO = 30;
+async function abreSessao(res, usuarioId) {
+  const token = crypto.randomBytes(32).toString("hex");
+  const expira = new Date(Date.now() + DIAS_SESSAO * 86400000);
+  await pool.query(
+    "INSERT INTO sessoes (token, usuario_id, expira_em) VALUES ($1,$2,$3)",
+    [token, usuarioId, expira]
+  );
+  setCookie(res, "cb_sessao", token, DIAS_SESSAO * 86400);
+}
+async function usuarioDaSessao(req) {
+  const token = lerCookies(req).cb_sessao;
+  if (!token) return null;
+  const r = await pool.query(
+    `SELECT u.id, u.nome, u.email FROM sessoes s
+     JOIN usuarios u ON u.id = s.usuario_id
+     WHERE s.token = $1 AND s.expira_em > NOW()`,
+    [token]
+  );
+  return r.rows[0] || null;
+}
+function semAcentoEmail(email) {
+  return String(email || "").trim().toLowerCase();
+}
 
-app.get('/api/pedido/:codigo', ah(async (req, res) => {
-  const p = (await pool.query('SELECT * FROM pedidos WHERE codigo = $1',
-    [String(req.params.codigo).toUpperCase()])).rows[0];
-  if (!p) return res.status(404).json({ erro: 'não achei' });
-
-  const u = await usuarioDoReq(req);
-  const dono = u && p.usuario_id === u.id;
-  if (!dono && req.query.s !== p.senha) return res.status(403).json({ erro: 'sem acesso' });
-
-  res.json({
-    codigo: p.codigo, status: p.status, total: p.total, endereco: p.endereco,
-    maconha: p.maconha, cocaina: p.cocaina, amostra: !!p.amostra, criado_em: p.criado_em
-  });
-}));
-
-/* ---------- avaliações ---------- */
-
-app.get('/api/avaliacoes', ah(async (req, res) => {
-  res.json((await pool.query('SELECT nome, nota, texto, verificado FROM avaliacoes ORDER BY id DESC LIMIT 20')).rows);
-}));
-
-app.post('/api/avaliacoes', ah(async (req, res) => {
-  const { nota, texto, pedido } = req.body || {};
-  if (!nota || !texto) return res.status(400).json({ erro: 'dados' });
-
-  const u = await usuarioDoReq(req);
-  const p = pedido
-    ? (await pool.query('SELECT status FROM pedidos WHERE codigo = $1', [String(pedido).toUpperCase()])).rows[0]
-    : null;
-  const verificado = !!(p && (p.status === 'entregue' || p.status === 'pix confirmado'));
-
-  await pool.query(`INSERT INTO avaliacoes (usuario_id, nome, nota, texto, pedido, verificado, criado_em)
-    VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-    [u ? u.id : null, u ? u.nome.split(' ')[0] : null, Number(nota), String(texto).slice(0, 240),
-      pedido ? String(pedido).toUpperCase() : null, verificado ? 1 : 0, Date.now()]);
-
-  res.json({ ok: true, verificado });
-}));
-
-/* ---------- chat ---------- */
-
-app.post('/api/chat/abrir', ah(async (req, res) => {
-  const u = await usuarioDoReq(req);
-  if (u) {
-    const aberta = (await pool.query('SELECT id FROM conversas WHERE usuario_id = $1 ORDER BY id DESC LIMIT 1',
-      [u.id])).rows[0];
-    if (aberta) return res.json({ id: aberta.id });
-  }
-  const r = await pool.query('INSERT INTO conversas (usuario_id, aberta_em) VALUES ($1, $2) RETURNING id',
-    [u ? u.id : null, Date.now()]);
-  res.json({ id: r.rows[0].id });
-}));
-
-app.get('/api/chat/:id', ah(async (req, res) => {
-  res.json((await pool.query('SELECT de, texto, criado_em FROM mensagens WHERE conversa_id = $1 AND id > $2 ORDER BY id',
-    [req.params.id, Number(req.query.desde) || 0])).rows);
-}));
-
-app.post('/api/chat/:id', ah(async (req, res) => {
-  const { texto, de } = req.body || {};
-  if (!texto) return res.status(400).json({ erro: 'vazio' });
-
-  const r = await pool.query('INSERT INTO mensagens (conversa_id, de, texto, criado_em) VALUES ($1,$2,$3,$4) RETURNING id',
-    [req.params.id, de === 'loja' ? 'loja' : 'cliente', String(texto).slice(0, 500), Date.now()]);
-
-  if (de !== 'loja') {
-    const u = await usuarioDoReq(req);
-    avisarTelegram('CHAT NOVO — conversa ' + req.params.id + NL +
-      (u ? u.nome + ' (' + u.zap + ')' : 'visitante sem conta') + NL + '---' + NL +
-      String(texto).slice(0, 300) + NL + '---' + NL + 'Responder: https://cabostore.de/admin.html');
-  }
-  res.json({ id: r.rows[0].id });
-}));
-
-app.get('/api/chat', ah(async (req, res) => {
-  if (!exigirAdmin(req, res)) return;
-  res.json((await pool.query(`SELECT c.id, c.aberta_em,
-    (SELECT texto FROM mensagens WHERE conversa_id = c.id ORDER BY id DESC LIMIT 1) AS ultima
-    FROM conversas c ORDER BY c.id DESC LIMIT 50`)).rows);
-}));
-
-/* ---------- admin ---------- */
-
-app.get('/api/admin/pedidos', ah(async (req, res) => {
-  if (!exigirAdmin(req, res)) return;
-  res.json((await pool.query('SELECT codigo, nome, zap, endereco, total, status, criado_em FROM pedidos ORDER BY id DESC LIMIT 60')).rows);
-}));
-
-app.post('/api/admin/status', ah(async (req, res) => {
-  if (!exigirAdmin(req, res)) return;
-
-  const { codigo, status } = req.body || {};
-  if (!codigo || STATUS_VALIDOS.indexOf(status) < 0) {
-    return res.status(400).json({ erro: 'dados inválidos' });
-  }
-
-  const r = await pool.query('UPDATE pedidos SET status = $1 WHERE codigo = $2',
-    [status, String(codigo).toUpperCase()]);
-
-  if (!r.rowCount) return res.status(404).json({ erro: 'pedido não existe' });
-  res.json({ ok: true });
-}));
-
-app.post('/api/admin/cancelar', ah(async (req, res) => {
-  if (!exigirAdmin(req, res)) return;
-
-  const cli = await pool.connect();
+/* ---------- Telegram ---------- */
+async function avisaTelegram(texto) {
+  if (!TG_TOKEN || !TG_CHAT) return;
   try {
-    await cli.query('BEGIN');
+    await fetch("https://api.telegram.org/bot" + TG_TOKEN + "/sendMessage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: TG_CHAT,
+        text: texto,
+        parse_mode: "HTML",
+        disable_web_page_preview: true
+      })
+    });
+  } catch (e) { /* aviso não pode derrubar o pedido */ }
+}
 
-    const p = (await cli.query('SELECT * FROM pedidos WHERE codigo = $1 FOR UPDATE',
-      [String(req.body.codigo || '').toUpperCase()])).rows[0];
-    if (!p) { await cli.query('ROLLBACK'); return res.status(404).json({ erro: 'não achei' }); }
-    if (p.status === 'cancelado') { await cli.query('ROLLBACK'); return res.json({ ok: true }); }
-
-    await cli.query("UPDATE pedidos SET status = 'cancelado' WHERE id = $1", [p.id]);
-    if (p.status === 'aguardando pix') {
-      await cli.query('UPDATE estoque SET maconha = maconha + $1, cocaina = cocaina + $2 WHERE id = 1',
-        [p.maconha || 0, p.cocaina || 0]);
-    }
-
-    await cli.query('COMMIT');
-    avisarTelegram('PEDIDO CANCELADO ' + p.codigo);
-    res.json({ ok: true });
-  } catch (e) {
-    await cli.query('ROLLBACK');
-    throw e;
-  } finally {
-    cli.release();
+/* ---------- Contas ---------- */
+app.post("/api/cadastro", async function (req, res) {
+  const nome = String(req.body.nome || "").trim().slice(0, 40);
+  const email = semAcentoEmail(req.body.email);
+  const senha = String(req.body.senha || "");
+  if (nome.length < 2) return res.status(400).json({ erro: "Escreve seu nome." });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ erro: "E-mail inválido." });
   }
-}));
+  if (senha.length < 4) {
+    return res.status(400).json({ erro: "A senha precisa de pelo menos 4 caracteres." });
+  }
+  try {
+    const r = await pool.query(
+      `INSERT INTO usuarios (nome, email, senha) VALUES ($1,$2,$3)
+       RETURNING id, nome, email`,
+      [nome, email, hashSenha(senha)]
+    );
+    const u = r.rows[0];
+    await abreSessao(res, u.id);
+    res.status(201).json({ usuario: u });
+  } catch (err) {
+    if (err.code === "23505") {
+      return res.status(409).json({ erro: "Esse e-mail já tem conta." });
+    }
+    console.error("cadastro", err);
+    res.status(500).json({ erro: "Não deu pra criar a conta agora." });
+  }
+});
 
-app.post('/api/admin/estoque', ah(async (req, res) => {
-  if (!exigirAdmin(req, res)) return;
-  const { maconha, cocaina } = req.body || {};
-  await pool.query('UPDATE estoque SET maconha = $1, cocaina = $2 WHERE id = 1',
-    [Number(maconha) || 0, Number(cocaina) || 0]);
+app.post("/api/login", async function (req, res) {
+  const email = semAcentoEmail(req.body.email);
+  const senha = String(req.body.senha || "");
+  if (!email || !senha) {
+    return res.status(400).json({ erro: "Preenche e-mail e senha." });
+  }
+  try {
+    const r = await pool.query(
+      "SELECT id, nome, email, senha FROM usuarios WHERE email = $1", [email]);
+    const u = r.rows[0];
+    if (!u || !confereSenha(senha, u.senha)) {
+      return res.status(401).json({ erro: "E-mail ou senha não conferem." });
+    }
+    await abreSessao(res, u.id);
+    res.json({ usuario: { id: u.id, nome: u.nome, email: u.email } });
+  } catch (err) {
+    console.error("login", err);
+    res.status(500).json({ erro: "Não deu pra entrar agora." });
+  }
+});
+
+app.get("/api/me", async function (req, res) {
+  try {
+    const u = await usuarioDaSessao(req);
+    if (!u) return res.status(401).json({ erro: "Sem sessão." });
+    res.json({ usuario: u });
+  } catch (err) {
+    res.status(500).json({ erro: "Erro ao conferir a sessão." });
+  }
+});
+
+app.post("/api/sair", async function (req, res) {
+  const token = lerCookies(req).cb_sessao;
+  try {
+    if (token) await pool.query("DELETE FROM sessoes WHERE token = $1", [token]);
+  } catch (e) { /* sair sempre dá certo pro cliente */ }
+  limpaCookie(res, "cb_sessao");
   res.json({ ok: true });
-}));
+});
 
-app.post('/api/admin/diario', ah(async (req, res) => {
-  if (!exigirAdmin(req, res)) return;
-  const { texto, quando } = req.body || {};
-  if (!texto) return res.status(400).json({ erro: 'texto' });
-  await pool.query('INSERT INTO diario (texto, quando, criado_em) VALUES ($1, $2, $3)',
-    [String(texto).slice(0, 200), String(quando || 'hoje').slice(0, 20), Date.now()]);
-  res.json({ ok: true });
-}));
+/* ---------- Pedidos ---------- */
+app.post("/api/pedidos", async function (req, res) {
+  const b = req.body || {};
+  const nome = String(b.nome || "").trim().slice(0, 60);
+  const telefone = String(b.telefone || "").trim().slice(0, 24);
+  const endereco = String(b.endereco || "").trim().slice(0, 200);
+  const obs = String(b.obs || "").trim().slice(0, 400);
+  const itens = Array.isArray(b.itens) ? b.itens : [];
+  if (!nome) return res.status(400).json({ erro: "Falta o nome." });
+  if (!itens.length) return res.status(400).json({ erro: "Carrinho vazio." });
+  const total = itens.reduce(function (s, i) {
+    return s + Number(i.preco || 0) * Number(i.qtd || 0);
+  }, 0);
+  try {
+    const r = await pool.query(
+      `INSERT INTO pedidos (nome, telefone, endereco, itens, total, obs)
+       VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, criado_em`,
+      [nome, telefone, endereco, JSON.stringify(itens), total, obs]
+    );
+    const linhas = itens.map(function (i) {
+      return "• " + Number(i.qtd || 0) + "× " + String(i.nome || "") +
+        " — R$ " + (Number(i.preco || 0) * Number(i.qtd || 0)).toFixed(2);
+    }).join("\n");
+    avisaTelegram(
+      "<b>Pedido #" + r.rows[0].id + "</b>\n" + nome +
+      (telefone ? "\n" + telefone : "") +
+      (endereco ? "\n" + endereco : "") +
+      "\n\n" + linhas +
+      "\n\nTotal: R$ " + total.toFixed(2) +
+      (obs ? "\n\nObs: " + obs : "")
+    );
+    res.status(201).json({ id: r.rows[0].id, total: total });
+  } catch (err) {
+    console.error("pedido", err);
+    res.status(500).json({ erro: "Não deu pra registrar o pedido." });
+  }
+});
 
-app.post('/api/admin/cupom', ah(async (req, res) => {
-  if (!exigirAdmin(req, res)) return;
-  const { codigo, limite } = req.body || {};
-  if (!codigo) return res.status(400).json({ erro: 'codigo' });
-  await pool.query(`INSERT INTO cupons (codigo, usos, limite) VALUES ($1, 0, $2)
-    ON CONFLICT (codigo) DO UPDATE SET limite = EXCLUDED.limite`,
-    [String(codigo).toUpperCase(), Number(limite) || 0]);
-  res.json({ ok: true });
-}));
+/* ---------- Estoque ---------- */
+app.get("/api/estoque", async function (req, res) {
+  try {
+    const r = await pool.query("SELECT produto, unidades FROM estoque");
+    const out = {};
+    r.rows.forEach(function (l) { out[l.produto] = l.unidades; });
+    res.json(out);
+  } catch (err) {
+    res.status(500).json({ erro: "Erro ao ler o estoque." });
+  }
+});
 
-/* ---------- autodestruição ---------- */
+/* ---------- Admin ---------- */
+function ehAdmin(req) {
+  if (!ADMIN_TOKEN) return false;
+  const t = req.headers["x-admin-token"] || req.query.token;
+  return t === ADMIN_TOKEN;
+}
+function exigeAdmin(req, res, next) {
+  if (!ehAdmin(req)) return res.status(401).json({ erro: "Token inválido." });
+  next();
+}
 
-app.get('/api/admin/backup', ah(async (req, res) => {
-  if (!exigirAdmin(req, res)) return;
-  const dados = {};
-  for (const t of TABELAS) dados[t] = (await pool.query('SELECT * FROM ' + t)).rows;
-  res.setHeader('Content-Disposition', 'attachment; filename="cabo-backup.json"');
-  res.json({ quando: new Date().toISOString(), dados });
-}));
+app.get("/api/admin/pedidos", exigeAdmin, async function (req, res) {
+  try {
+    const r = await pool.query(
+      "SELECT * FROM pedidos ORDER BY criado_em DESC LIMIT 200");
+    res.json(r.rows);
+  } catch (err) {
+    res.status(500).json({ erro: "Erro ao listar pedidos." });
+  }
+});
 
-app.post('/api/admin/autodestruir', ah(async (req, res) => {
-  if (!exigirAdmin(req, res)) return;
-  if ((req.body || {}).frase !== 'APAGAR TUDO') return res.status(400).json({ erro: 'frase' });
+app.post("/api/admin/estoque", exigeAdmin, async function (req, res) {
+  const produto = String(req.body.produto || "");
+  const unidades = Math.max(0, parseInt(req.body.unidades, 10) || 0);
+  if (!produto) return res.status(400).json({ erro: "Falta o produto." });
+  try {
+    await pool.query(
+      `INSERT INTO estoque (produto, unidades) VALUES ($1,$2)
+       ON CONFLICT (produto) DO UPDATE SET unidades = $2`,
+      [produto, unidades]
+    );
+    res.json({ ok: true, produto: produto, unidades: unidades });
+  } catch (err) {
+    res.status(500).json({ erro: "Erro ao gravar o estoque." });
+  }
+});
 
-  await pool.query('TRUNCATE ' + TABELAS.join(', ') + ' RESTART IDENTITY');
-  await pool.query(`INSERT INTO sistema (chave, valor) VALUES ('fora_do_ar', '1')
-    ON CONFLICT (chave) DO UPDATE SET valor = '1'`);
-  await pool.query(`INSERT INTO sistema (chave, valor) VALUES ('destruido_em', $1)
-    ON CONFLICT (chave) DO UPDATE SET valor = $1`, [String(Date.now())]);
-  await pool.query('INSERT INTO estoque (id, maconha, cocaina) VALUES (1, 0, 0) ON CONFLICT (id) DO NOTHING');
+app.post("/api/admin/apagar-tudo", exigeAdmin, async function (req, res) {
+  if (String(req.body.confirmacao || "") !== "APAGAR TUDO") {
+    return res.status(400).json({ erro: "Escreve APAGAR TUDO pra confirmar." });
+  }
+  try {
+    await pool.query("TRUNCATE pedidos RESTART IDENTITY");
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ erro: "Erro ao apagar." });
+  }
+});
 
-  avisarTelegram('SITE AUTODESTRUÍDO — todos os dados foram apagados.');
-  res.json({ ok: true });
-}));
+app.post("/api/admin/religar", exigeAdmin, async function (req, res) {
+  res.json({ ok: true, religado_em: new Date().toISOString() });
+});
 
-app.post('/api/admin/restaurar', ah(async (req, res) => {
-  if (!exigirAdmin(req, res)) return;
-  await pool.query("UPDATE sistema SET valor = '0' WHERE chave = 'fora_do_ar'");
-  avisarTelegram('Site religado.');
-  res.json({ ok: true });
-}));
+app.get("/", function (req, res) {
+  res.json({ ok: true, servico: "cabo-brisa-api" });
+});
 
-app.use((req, res) => res.status(404).send('Não encontrado'));
+app.use(function (req, res) {
+  res.status(404).json({ erro: "Rota não encontrada." });
+});
 
-iniciarBanco()
-  .then(() => app.listen(PORT, () => console.log('no ar na porta ' + PORT)))
-  .catch(e => { console.error('falha ao iniciar banco', e); process.exit(1); });
+criaTabelas()
+  .then(function () {
+    app.listen(PORT, function () {
+      console.log("API no ar na porta " + PORT);
+    });
+  })
+  .catch(function (err) {
+    console.error("Falha ao preparar o banco:", err);
+    process.exit(1);
+  });
