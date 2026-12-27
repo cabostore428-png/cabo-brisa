@@ -770,6 +770,97 @@
     transition: opacity .45s ease, visibility 0s linear .45s;
   }
 
+  /* ---------- chat ao vivo ---------- */
+  .chat-btn {
+    position: fixed; z-index: 9;
+    left: calc(16px + env(safe-area-inset-left, 0px));
+    bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    width: 46px; height: 46px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    appearance: none; cursor: pointer; color: #fff;
+    background: rgba(3,9,16,.62);
+    border: 1.5px solid rgba(0,255,150,.7);
+    box-shadow: 0 0 14px rgba(0,255,150,.35);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    transition: transform .15s ease, box-shadow .15s ease, opacity .4s ease;
+  }
+  .chat-btn svg { width: 22px; height: 22px; display: block; }
+  .chat-btn:hover, .chat-btn:focus-visible {
+    transform: translateY(-2px); outline: none;
+    box-shadow: 0 0 20px rgba(0,255,150,.7);
+  }
+  .chat-btn .pisca {
+    position: absolute; top: -3px; right: -3px; width: 12px; height: 12px;
+    border-radius: 50%; background: #00ff96; box-shadow: 0 0 10px #00ff96;
+    display: none;
+  }
+  .chat-btn.novo .pisca { display: block; }
+  body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn {
+    opacity: 0; pointer-events: none;
+  }
+
+  .chat-panel {
+    position: fixed; z-index: 21;
+    left: calc(16px + env(safe-area-inset-left, 0px));
+    bottom: calc(72px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    width: min(340px, 88vw); height: min(70vh, 460px);
+    display: flex; flex-direction: column;
+    padding: 15px; border-radius: 18px;
+    background: rgba(5,9,20,.98);
+    border: 1px solid rgba(0,255,150,.45);
+    box-shadow: 0 22px 54px rgba(0,0,0,.65);
+    opacity: 0; visibility: hidden; transform: translateY(12px);
+    transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s;
+  }
+  .chat-panel[hidden] { display: none; }
+  .chat-panel.open {
+    opacity: 1; visibility: visible; transform: none;
+    transition: opacity .3s ease, transform .3s ease;
+  }
+  .chat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex: none; }
+  .chat-head h3 { font-family: "Baloo 2", system-ui, sans-serif; font-size: 18px; color: #7fffc9; }
+  .chat-head small { display: block; margin-top: 2px; font-size: 11px; color: rgba(255,255,255,.55); }
+  .chat-head small b { color: #00ff96; }
+  .chat-close {
+    appearance: none; cursor: pointer; flex: none; width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.3); background: rgba(4,8,20,.6); color: #fff;
+    font-family: inherit; font-size: 15px; line-height: 1;
+  }
+  .chat-log {
+    flex: 1; min-height: 0; overflow-y: auto; margin-top: 10px;
+    display: flex; flex-direction: column; gap: 7px; padding-right: 2px;
+  }
+  .chat-msg {
+    font-size: 13.5px; line-height: 1.45; padding: 9px 12px; border-radius: 11px;
+    background: rgba(255,255,255,.07); max-width: 88%; word-break: break-word;
+  }
+  .chat-msg.mine { align-self: flex-end; background: rgba(0,255,150,.16); border: 1px solid rgba(0,255,150,.4); }
+  .chat-msg.loja { border-left: 2px solid #00ff96; }
+  .chat-msg .hora { display: block; margin-top: 3px; font-size: 10px; color: rgba(255,255,255,.45); }
+  .chat-form { display: flex; gap: 8px; margin-top: 10px; flex: none; }
+  .chat-form input {
+    flex: 1; min-width: 0; padding: 11px 12px; border-radius: 11px;
+    background: rgba(2,9,16,.7); border: 1px solid rgba(0,255,150,.4);
+    color: #fff; font-family: inherit; font-size: 16px;
+  }
+  .chat-form input:focus { outline: none; border-color: #00ff96; }
+  .chat-send {
+    appearance: none; cursor: pointer; flex: none; width: 44px; border-radius: 11px;
+    border: 1px solid #00ff96; background: rgba(0,255,150,.18); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .chat-send svg { width: 18px; height: 18px; }
+
+  /* ---------- frete ---------- */
+  .frete-res {
+    margin-top: 12px; padding: 13px; border-radius: 10px;
+    border: 1px dashed rgba(0,255,150,.5); background: rgba(0,255,150,.07);
+    font-size: 14px; line-height: 1.5;
+  }
+  .frete-res b { font-family: "Baloo 2", system-ui, sans-serif; font-size: 22px; color: #00ff96; }
+  .frete-res.fora { border-color: rgba(255,212,0,.6); background: rgba(255,212,0,.07); }
+  .frete-res.fora b { color: #ffd400; }
+
   /* piscada da plaquinha ao clicar, antes de abrir a tela */
   .plaque.lit.tap-flicker,
   body.btns-settled .plaque.lit.tap-flicker {
@@ -788,7 +879,8 @@
     .grain, .thumb img, .plaque.lit, .plaque.lit:hover,
     .plaque.lit:focus-visible, .plaque.lit:active, .btn-login:hover,
     .tap-prompt, .sound-btn { animation: none; }
-    .scene-shade, main, .shop, .modal, .modal-backdrop, .cart-detail { transition: none; }
+    .scene-shade, main, .shop, .modal, .modal-backdrop, .cart-detail,
+    .chat-panel { transition: none; }
     body.in-shop .scene { transform: none; }
   }
 </style>
@@ -798,7 +890,7 @@
   body.intro .dimmer { opacity: 0; }
   body.intro .glow { opacity: calc(var(--o, .5) * .92); }
   .plaque { opacity: 1; visibility: visible; pointer-events: auto; }
-  .tap-prompt, .sound-btn { display: none; }
+  .tap-prompt, .sound-btn, .chat-btn { display: none; }
 </style></noscript>
 </head>
 <body class="intro waiting">
@@ -1023,6 +1115,32 @@
     </div>
     <div id="sheetBody"></div>
   </div>
+</div>
+
+<button class="chat-btn" id="chatBtn" type="button" aria-label="Falar com a loja" aria-expanded="false" aria-controls="chatPanel">
+  <span class="pisca" aria-hidden="true"></span>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.3 9.3 0 0 1-3.3-.6L4 21l1.7-4.2A8.2 8.2 0 0 1 4.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 7.4 8.4z"></path>
+  </svg>
+</button>
+
+<div class="chat-panel" id="chatPanel" role="dialog" aria-modal="false" aria-labelledby="chatTitle" hidden>
+  <div class="chat-head">
+    <div>
+      <h3 id="chatTitle">Falar com a loja</h3>
+      <small><b id="chatStatus">online agora</b></small>
+    </div>
+    <button class="chat-close" id="chatClose" type="button" aria-label="Fechar chat">✕</button>
+  </div>
+  <div class="chat-log" id="chatLog" aria-live="polite"></div>
+  <form class="chat-form" id="chatForm">
+    <input id="chatInput" type="text" placeholder="Escreve aqui…" autocomplete="off" maxlength="400">
+    <button class="chat-send" type="submit" aria-label="Enviar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12h15M13 6l6 6-6 6"></path>
+      </svg>
+    </button>
+  </form>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1349,7 +1467,6 @@
       palmCanvas.height = h;
     }
   }
-  /* vento compartilhado: manda no balanço e no som das folhas */
   var windLastT = 0;
   function updateWind(now) {
     if (!isFinite(now)) return;
@@ -2335,7 +2452,6 @@
     introAt(INTRO_MS + 80, finishIntro);
   }
 
-  /* fachada apagada esperando o toque */
   function enterWaiting() {
     if (inShop || modalOpen) return;
     waiting = true;
@@ -2530,7 +2646,6 @@
       });
   }
 
-  /* ================= letreiro responde ao toque ================= */
   var plaqueOpening = false;
   function plaqueTap(el, kind, openFn) {
     if (plaqueOpening) return;
@@ -2766,7 +2881,10 @@
     { id: "avaliacoes",titulo: "Avaliações",          cor: "#ff4fa3" },
     { id: "doacao",    titulo: "Doação de cesta",     cor: "#ffd400" },
     { id: "indique",   titulo: "Indique e ganhe",     cor: "#00ff96" },
-    { id: "anonimo",   titulo: "Pedido anônimo",      cor: "#2fb9ff" }
+    { id: "anonimo",   titulo: "Pedido anônimo",      cor: "#2fb9ff" },
+    { id: "frete",     titulo: "Calcular frete",      cor: "#2fb9ff" },
+    { id: "faq",       titulo: "Perguntas frequentes",cor: "#ffb52e" },
+    { id: "chat",      titulo: "Chat com a loja",     cor: "#00ff96" }
   ];
   var sheetEl = document.getElementById("sheet");
   var sheetBody = document.getElementById("sheetBody");
@@ -2804,6 +2922,8 @@
   function abrirPainel(id) {
     var item = MENU.filter(function (m) { return m.id === id; })[0];
     if (!item) return;
+    if (id === "faq") { fecharMenu(); setTimeout(openDuvidas, 220); return; }
+    if (id === "chat") { fecharMenu(); setTimeout(abreChat, 220); return; }
     sheetTitle.textContent = item.titulo;
     sheetBody.innerHTML =
       '<button class="btn-sec" id="voltaMenu" style="margin-bottom:14px">‹ Voltar ao menu</button>' +
@@ -2956,6 +3076,58 @@
         '<p>O pedido vai pro WhatsApp com o número e o endereço que você digitou. O motoboy chega, entrega na porta e vai embora. Ninguém na portaria precisa saber o que é.</p>' +
         '<p>O endereço existe só no pedido aberto e é apagado depois da entrega. A loja não guarda nome completo, CPF nem e-mail, e o histórico do WhatsApp é apagado depois de 24h.</p>' +
         '<p class="nota">Se comprar de novo daqui a um mês, digita o endereço outra vez. Não fica arquivo de quem mora onde.</p>';
+    }
+
+    if (id === "frete") {
+      doc.innerHTML =
+        '<h3>Calcular frete</h3>' +
+        '<p>Digita o CEP da entrega. A taxa é por bairro, em Cabo Frio.</p>' +
+        '<div class="campo"><label for="cep">CEP</label>' +
+        '<input id="cep" inputmode="numeric" maxlength="9" placeholder="28900-000"></div>' +
+        '<button class="btn-sec" id="verFrete">Ver taxa</button>' +
+        '<div id="freteRes"></div>' +
+        '<p class="nota" style="margin-top:14px">Acima de R$80 em produto a entrega sai de graça. Fora da lista, a gente combina no WhatsApp.</p>';
+      var cepEl = document.getElementById("cep");
+      var resEl = document.getElementById("freteRes");
+      function calcula() {
+        var cep = cepEl.value.replace(/\D/g, "");
+        if (cep.length !== 8) {
+          resEl.innerHTML = '<div class="frete-res fora">Digita os 8 números do CEP.</div>';
+          return;
+        }
+        var p5 = parseInt(cep.slice(0, 5), 10);
+        var faixas = [
+          [28900, 28902, "Centro", 5],
+          [28903, 28904, "Passagem", 6],
+          [28905, 28906, "Vila Nova", 6],
+          [28907, 28908, "Palmeiras / Braga", 7],
+          [28909, 28910, "Foguete", 8],
+          [28911, 28912, "Jardim Esperança", 7],
+          [28913, 28914, "São Cristóvão / Ogiva", 8],
+          [28915, 28916, "Porto do Carro", 7],
+          [28917, 28919, "Tamoios / Peró", 12]
+        ];
+        var achou = faixas.filter(function (f) { return p5 >= f[0] && p5 <= f[1]; })[0];
+        if (!achou) {
+          resEl.innerHTML = '<div class="frete-res fora">Ainda não atendo esse CEP por tabela. ' +
+            'Chama no WhatsApp que a gente combina a taxa.</div>';
+          return;
+        }
+        var total = qty[0] * 25 + qty[1] * 50 + qty[2] * 80;
+        var gratis = total >= 80;
+        resEl.innerHTML = '<div class="frete-res">' + achou[2] + '<br>Taxa: <b>' +
+          (gratis ? "grátis" : "R$ " + achou[3] + ",00") + '</b>' +
+          (gratis ? '' : '<br><span style="font-size:12px;color:rgba(255,255,255,.6)">Total a partir de R$80 zera a taxa.</span>') +
+          '</div>';
+      }
+      document.getElementById("verFrete").addEventListener("click", calcula);
+      cepEl.addEventListener("input", function () {
+        var v = cepEl.value.replace(/\D/g, "").slice(0, 8);
+        cepEl.value = v.length > 5 ? v.slice(0, 5) + "-" + v.slice(5) : v;
+      });
+      cepEl.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); calcula(); }
+      });
     }
   }
 
@@ -3179,6 +3351,129 @@
       cartToggle.setAttribute("aria-expanded", "false");
     }
   });
+
+  /* ================= chat ao vivo ================= */
+  var chatBtn = document.getElementById("chatBtn");
+  var chatPanel = document.getElementById("chatPanel");
+  var chatLog = document.getElementById("chatLog");
+  var chatForm = document.getElementById("chatForm");
+  var chatInput = document.getElementById("chatInput");
+  var chatStatus = document.getElementById("chatStatus");
+  var chatAberto = false, chatTimer = null, chatUltimo = 0, chatVistos = {};
+  var chatChave = (function () {
+    var k = null;
+    try { k = localStorage.getItem("cb_chat"); } catch (e) {}
+    if (!k) {
+      k = "c" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      try { localStorage.setItem("cb_chat", k); } catch (e) {}
+    }
+    return k;
+  })();
+
+  function horaCurta(iso) {
+    var d = iso ? new Date(iso) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+  }
+  function poeBolha(texto, minha, hora, id) {
+    if (id && chatVistos[id]) return;
+    if (id) chatVistos[id] = true;
+    var p = document.createElement("p");
+    p.className = "chat-msg" + (minha ? " mine" : " loja");
+    p.textContent = texto;
+    var h = document.createElement("span");
+    h.className = "hora";
+    h.textContent = hora || horaCurta();
+    p.appendChild(h);
+    chatLog.appendChild(p);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+  function buscaChat() {
+    fetch("/api/chat?chave=" + encodeURIComponent(chatChave) + "&desde=" + chatUltimo)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.mensagens) return;
+        chatStatus.textContent = "online agora";
+        d.mensagens.forEach(function (m) {
+          chatUltimo = Math.max(chatUltimo, m.id);
+          var minha = m.de === "cliente";
+          poeBolha(m.texto, minha, horaCurta(m.criado_em), m.id);
+          if (!minha && !chatAberto) chatBtn.classList.add("novo");
+        });
+      })
+      .catch(function () { chatStatus.textContent = "sem conexão"; });
+  }
+  function abreChat() {
+    if (chatAberto) return;
+    if (introActive) finishIntro(true);
+    chatAberto = true;
+    chatBtn.classList.remove("novo");
+    resumeAudioFromGesture();
+    breathSound(true, 0.06);
+    chatPanel.hidden = false;
+    chatBtn.setAttribute("aria-expanded", "true");
+    if (!chatTimer) {
+      buscaChat();
+      chatTimer = setInterval(function () {
+        if (!document.hidden) buscaChat();
+      }, 2500);
+    }
+    requestAnimationFrame(function () {
+      chatPanel.classList.add("open");
+      chatInput.focus({ preventScroll: true });
+      chatLog.scrollTop = chatLog.scrollHeight;
+    });
+  }
+  function fechaChat() {
+    if (!chatAberto) return;
+    chatAberto = false;
+    breathSound(false);
+    chatPanel.classList.remove("open");
+    chatBtn.setAttribute("aria-expanded", "false");
+    setTimeout(function () { if (!chatAberto) chatPanel.hidden = true; }, 320);
+  }
+  chatBtn.addEventListener("click", function () {
+    if (chatAberto) fechaChat(); else abreChat();
+  });
+  document.getElementById("chatClose").addEventListener("click", fechaChat);
+
+  function enviaChat(texto) {
+    var limpo = String(texto || "").trim().slice(0, 400);
+    if (!limpo) { chatInput.focus(); return; }
+    chatInput.value = "";
+    plimSound(true, 1);
+    poeBolha(limpo, true, null, null);
+    var s = sessaoLer();
+    fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chave: chatChave,
+        nome: s && s.nome ? s.nome : "",
+        texto: limpo
+      })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("falhou");
+      chatStatus.textContent = "online agora";
+      buscaChat();
+    }).catch(function () {
+      chatStatus.textContent = "sem conexão";
+      var msg = "Olá, Cabo Brisa! " + limpo + (s && s.nome ? "\n\nEm nome de: " + s.nome : "");
+      window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    });
+  }
+  chatForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    enviaChat(chatInput.value);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && chatAberto) fechaChat();
+  });
+  buscaChat();
+  setInterval(function () {
+    if (!document.hidden && !chatAberto) buscaChat();
+  }, 15000);
 
   atualizarPlaqueLogin();
   atualizarCarrinho();
