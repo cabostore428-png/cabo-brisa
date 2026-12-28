@@ -442,7 +442,7 @@ app.get("/api/estoque", async function (req, res) {
 const ultimoAviso = {};
 
 app.get("/api/chat", async function (req, res) {
-  const chave = String(req.query.chave || "").slice(0, 40);
+  const chave = String(req.query.chave || "").trim().slice(0, 40);
   const desde = Math.max(0, parseInt(req.query.desde, 10) || 0);
   if (!chave) return res.status(400).json({ erro: "Falta a chave." });
   try {
@@ -452,14 +452,16 @@ app.get("/api/chat", async function (req, res) {
       [chave, desde]);
     res.json({ mensagens: r.rows });
   } catch (err) {
+    console.error("chat get", err.message);
     res.status(500).json({ erro: "Erro ao ler a conversa." });
   }
 });
 
 app.post("/api/chat", async function (req, res) {
-  const chave = String(req.body.chave || "").slice(0, 40);
-  const texto = String(req.body.texto || "").trim().slice(0, 400);
-  const nome = String(req.body.nome || "").trim().slice(0, 40);
+  const body = req.body || {};
+  const chave = String(body.chave || "").trim().slice(0, 40);
+  const texto = String(body.texto || "").trim().slice(0, 400);
+  const nome = String(body.nome || "").trim().slice(0, 40);
   if (!chave || !texto) return res.status(400).json({ erro: "Mensagem vazia." });
   try {
     const r = await pool.query(
@@ -474,7 +476,8 @@ app.post("/api/chat", async function (req, res) {
     }
     res.status(201).json({ id: r.rows[0].id, criado_em: r.rows[0].criado_em });
   } catch (err) {
-    res.status(500).json({ erro: "Não deu pra enviar." });
+    console.error("chat post", err.message);
+    res.status(500).json({ erro: "Não deu pra enviar.", detalhe: err.message });
   }
 });
 
@@ -497,7 +500,7 @@ app.post("/api/chat/abrir", async function (req, res) {
 });
 
 app.get("/api/chat/:id", async function (req, res) {
-  const chave = String(req.params.id || "").slice(0, 40);
+  const chave = String(req.params.id || "").trim().slice(0, 40);
   const desde = Math.max(0, parseInt(req.query.desde, 10) || 0);
   if (!chave) return res.status(400).json({ erro: "Falta a chave." });
   try {
@@ -514,8 +517,8 @@ app.get("/api/chat/:id", async function (req, res) {
 });
 
 app.post("/api/chat/:id", async function (req, res) {
-  const chave = String(req.params.id || "").slice(0, 40);
-  const texto = String(req.body.texto || "").trim().slice(0, 400);
+  const chave = String(req.params.id || "").trim().slice(0, 40);
+  const texto = String((req.body && req.body.texto) || "").trim().slice(0, 400);
   if (!chave || !texto) return res.status(400).json({ erro: "Mensagem vazia." });
   try {
     const r = await pool.query(
@@ -704,17 +707,21 @@ app.get("/api/admin/chat", exigeAdmin, async function (req, res) {
   try {
     const r = await pool.query(`
       SELECT m.chave,
+             m.chave AS titulo,
              MAX(m.criado_em) AS ultima,
-             MAX(m.nome) AS nome,
+             MAX(m.criado_em) AS criado_em,
+             COALESCE(NULLIF(MAX(m.nome), ''), m.chave) AS nome,
              (SELECT texto FROM mensagens x
               WHERE x.chave = m.chave ORDER BY x.id DESC LIMIT 1) AS texto,
-             COUNT(*) AS total
+             COUNT(*)::int AS total
       FROM mensagens m
+      WHERE m.chave IS NOT NULL AND m.chave <> ''
       GROUP BY m.chave
-      ORDER BY ultima DESC
+      ORDER BY ultima DESC NULLS LAST
       LIMIT 60`);
     res.json(r.rows);
   } catch (err) {
+    console.error("admin chat list", err.message);
     res.status(500).json({ erro: "Erro ao listar conversas." });
   }
 });
@@ -724,7 +731,7 @@ app.get("/api/admin/chat/:chave", exigeAdmin, async function (req, res) {
     const r = await pool.query(
       `SELECT id, de, nome, texto, criado_em FROM mensagens
        WHERE chave = $1 ORDER BY id ASC LIMIT 300`,
-      [String(req.params.chave).slice(0, 40)]);
+      [String(req.params.chave).trim().slice(0, 40)]);
     res.json({ mensagens: r.rows });
   } catch (err) {
     res.status(500).json({ erro: "Erro ao ler a conversa." });
@@ -732,8 +739,8 @@ app.get("/api/admin/chat/:chave", exigeAdmin, async function (req, res) {
 });
 
 app.post("/api/admin/chat/:chave", exigeAdmin, async function (req, res) {
-  const chave = String(req.params.chave).slice(0, 40);
-  const texto = String(req.body.texto || "").trim().slice(0, 400);
+  const chave = String(req.params.chave).trim().slice(0, 40);
+  const texto = String((req.body && req.body.texto) || "").trim().slice(0, 400);
   if (!texto) return res.status(400).json({ erro: "Mensagem vazia." });
   try {
     const r = await pool.query(
