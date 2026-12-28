@@ -1,5 +1,5 @@
 /* Cabo Brisa — API
-   Pedidos, estoque, contas, chat e painel do admin.
+   Pedidos, estoque, contas, chat, ranking mensal e painel do admin.
    Senha com scrypt, sessão por token aleatório em cookie httpOnly.
    O site fica em cabostore.de; aqui só a API. */
 const express = require("express");
@@ -99,6 +99,17 @@ function limpaCookie(res, nome) {
     (PROD ? "; Secure" : "") + "; Max-Age=0");
 }
 
+function mesAtualSP(d = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit"
+  }).formatToParts(d);
+  const y = parts.find((p) => p.type === "year")?.value || "2026";
+  const m = parts.find((p) => p.type === "month")?.value || "01";
+  return `${y}-${m}`;
+}
+
 async function criaTabelas() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS config_sistema (
@@ -113,10 +124,23 @@ async function criaTabelas() {
   `);
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS usuarios (
+      id SERIAL PRIMARY KEY,
+      nome TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE,
+      senha TEXT NOT NULL,
+      total_gasto NUMERIC(10,2) NOT NULL DEFAULT 0,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query("ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS total_gasto NUMERIC(10,2) NOT NULL DEFAULT 0");
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS pedidos (
       id SERIAL PRIMARY KEY,
       codigo TEXT,
       segredo TEXT,
+      usuario_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
       nome TEXT NOT NULL,
       telefone TEXT,
       endereco TEXT,
@@ -125,6 +149,8 @@ async function criaTabelas() {
       fora_regiao BOOLEAN NOT NULL DEFAULT FALSE,
       itens TEXT NOT NULL,
       subtotal NUMERIC(10,2) NOT NULL DEFAULT 0,
+      desconto NUMERIC(10,2) NOT NULL DEFAULT 0,
+      cupom_usado TEXT,
       frete NUMERIC(10,2) NOT NULL DEFAULT 0,
       total NUMERIC(10,2) NOT NULL DEFAULT 0,
       obs TEXT,
@@ -134,24 +160,17 @@ async function criaTabelas() {
   `);
   await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS codigo TEXT");
   await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS segredo TEXT");
+  await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS usuario_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL");
   await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS cep TEXT");
   await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS bairro TEXT");
   await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS fora_regiao BOOLEAN NOT NULL DEFAULT FALSE");
   await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS subtotal NUMERIC(10,2) NOT NULL DEFAULT 0");
+  await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS desconto NUMERIC(10,2) NOT NULL DEFAULT 0");
+  await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS cupom_usado TEXT");
   await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS frete NUMERIC(10,2) NOT NULL DEFAULT 0");
   await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'aguardando pix'");
   await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS pedidos_codigo ON pedidos (codigo)");
-
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS usuarios (
-      id SERIAL PRIMARY KEY,
-      nome TEXT NOT NULL,
-      email TEXT NOT NULL UNIQUE,
-      senha TEXT NOT NULL,
-      criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-  `);
-  await pool.query("ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS total_gasto NUMERIC(10,2) NOT NULL DEFAULT 0");
+  await pool.query("CREATE INDEX IF NOT EXISTS pedidos_usuario_status_data ON pedidos (usuario_id, status, criado_em)");
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS sessoes (
@@ -191,41 +210,6 @@ async function criaTabelas() {
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS nome TEXT");
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS texto TEXT");
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()");
-
-  await pool.query(`
-    DO $$
-    BEGIN
-      IF EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'mensagens' AND column_name = 'conversa_id'
-      ) THEN
-        ALTER TABLE mensagens ALTER COLUMN conversa_id DROP NOT NULL;
-      END IF;
-    END $$;
-  `);
-
-  await pool.query(`
-    DO $$
-    DECLARE
-      tipo_col text;
-    BEGIN
-      SELECT data_type INTO tipo_col
-      FROM information_schema.columns
-      WHERE table_name = 'mensagens' AND column_name = 'criado_em';
-
-      IF tipo_col IN ('timestamp without time zone', 'timestamp with time zone') THEN
-        UPDATE mensagens SET criado_em = NOW() WHERE criado_em IS NULL;
-        ALTER TABLE mensagens ALTER COLUMN criado_em SET DEFAULT NOW();
-      ELSIF tipo_col IN ('bigint', 'integer') THEN
-        UPDATE mensagens
-        SET criado_em = (EXTRACT(EPOCH FROM NOW()) * 1000)::bigint
-        WHERE criado_em IS NULL;
-        ALTER TABLE mensagens
-        ALTER COLUMN criado_em SET DEFAULT (EXTRACT(EPOCH FROM NOW()) * 1000)::bigint;
-      END IF;
-    END $$;
-  `);
-
   await pool.query("CREATE INDEX IF NOT EXISTS mensagens_chave_id ON mensagens (chave, id)");
 
   await pool.query(`
@@ -242,9 +226,21 @@ async function criaTabelas() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS cupons (
       codigo TEXT PRIMARY KEY,
+      usuario_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+      motivo TEXT,
       valor NUMERIC(10,2) NOT NULL DEFAULT 2,
       usado BOOLEAN NOT NULL DEFAULT FALSE,
       criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query("ALTER TABLE cupons ADD COLUMN IF NOT EXISTS usuario_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL");
+  await pool.query("ALTER TABLE cupons ADD COLUMN IF NOT EXISTS motivo TEXT");
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS ranking_fechos (
+      mes TEXT PRIMARY KEY,
+      top3 JSONB NOT NULL,
+      fechado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
 
@@ -399,6 +395,48 @@ function exigeAdmin(req, res, next) {
   next();
 }
 
+function nomeCurto(nome) {
+  const partes = String(nome || "Cliente").trim().split(/\s+/);
+  return partes[0] + (partes[1] ? " " + partes[1][0] + "." : "");
+}
+
+const PREMIOS_TOP3 = [
+  { posicao: 1, recompensa: "Caneca personalizada do Cabo Brisa", cupom_valor: 0 },
+  { posicao: 2, recompensa: "Cupom de R$ 20 de desconto", cupom_valor: 20 },
+  { posicao: 3, recompensa: "Cupom de R$ 10 de desconto", cupom_valor: 10 }
+];
+
+async function calcularTop3Mes(mes) {
+  const r = await pool.query(
+    `SELECT u.id AS usuario_id,
+            u.nome,
+            COALESCE(SUM(p.total), 0)::numeric(10,2) AS total_mes,
+            COUNT(p.id)::int AS pedidos_mes
+     FROM pedidos p
+     JOIN usuarios u ON u.id = p.usuario_id
+     WHERE p.usuario_id IS NOT NULL
+       AND p.status IN ('pix confirmado', 'motoboy chamado', 'a caminho', 'entregue')
+       AND to_char((p.criado_em AT TIME ZONE 'America/Sao_Paulo'), 'YYYY-MM') = $1
+     GROUP BY u.id, u.nome
+     HAVING COALESCE(SUM(p.total), 0) > 0
+     ORDER BY total_mes DESC, pedidos_mes DESC, u.id ASC
+     LIMIT 3`,
+    [mes]
+  );
+
+  return r.rows.map(function (row, idx) {
+    const premio = PREMIOS_TOP3[idx];
+    return {
+      posicao: idx + 1,
+      usuario_id: row.usuario_id,
+      nome: nomeCurto(row.nome),
+      total: Number(row.total_mes),
+      pedidos: row.pedidos_mes,
+      recompensa: premio.recompensa
+    };
+  });
+}
+
 /* ---------- estado público ---------- */
 app.get("/api/estado", async function (req, res) {
   try {
@@ -491,6 +529,9 @@ const STATUS_VALIDOS = [
   "aguardando pix", "pix confirmado", "motoboy chamado",
   "a caminho", "entregue", "cancelado"
 ];
+const STATUS_CONTAM_RANKING = [
+  "pix confirmado", "motoboy chamado", "a caminho", "entregue"
+];
 
 function moedaNum(v, fallback) {
   const n = Number(v);
@@ -500,12 +541,14 @@ function moedaNum(v, fallback) {
 
 async function criarPedido(req, res) {
   const b = req.body || {};
-  const nome = String(b.nome || "Cliente").trim().slice(0, 60) || "Cliente";
+  const usuario = await usuarioDaSessao(req);
+  const nome = usuario ? usuario.nome : (String(b.nome || "Cliente").trim().slice(0, 60) || "Cliente");
   const telefone = String(b.telefone || b.zap || "").trim().slice(0, 24);
   const cep = String(b.cep || "").replace(/\D/g, "").slice(0, 8);
   const bairro = String(b.bairro || "").trim().slice(0, 80);
   const foraRegiao = Boolean(b.fora_regiao);
   const obs = String(b.obs || "").trim().slice(0, 240);
+  const cupomCod = String(b.cupom || "").trim().toUpperCase();
 
   let enderecoJson = "";
   if (typeof b.endereco === "string") {
@@ -554,24 +597,46 @@ async function criarPedido(req, res) {
 
   const frete = foraRegiao ? 0 : moedaNum(b.frete, 0);
   if (subtotal === 0) subtotal = moedaNum(b.subtotal, moedaNum(b.total, 0));
-  const totalInformado = moedaNum(b.total, -1);
-  const total = totalInformado >= 0 ? totalInformado : Math.round((subtotal + frete) * 100) / 100;
 
   const codigo = "CB" + crypto.randomInt(100000, 999999);
   const segredo = crypto.randomBytes(12).toString("hex");
 
+  const client = await pool.connect();
   try {
-    const r = await pool.query(
+    await client.query("BEGIN");
+
+    let desconto = 0;
+    let cupomAplicado = null;
+    if (cupomCod) {
+      const cRes = await client.query(
+        "SELECT codigo, usuario_id, valor, usado FROM cupons WHERE codigo = $1 FOR UPDATE",
+        [cupomCod]
+      );
+      const c = cRes.rows[0];
+      const donoOk = !c?.usuario_id || (usuario && c.usuario_id === usuario.id);
+      if (c && !c.usado && donoOk) {
+        desconto = Math.min(subtotal, Number(c.valor || 0));
+        cupomAplicado = c.codigo;
+        await client.query("UPDATE cupons SET usado = TRUE WHERE codigo = $1", [c.codigo]);
+      }
+    }
+
+    const total = Math.max(0, Math.round((subtotal - desconto + frete) * 100) / 100);
+
+    const r = await client.query(
       `INSERT INTO pedidos
-         (codigo, segredo, nome, telefone, endereco, cep, bairro, fora_regiao, itens, subtotal, frete, total, obs)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         (codigo, segredo, usuario_id, nome, telefone, endereco, cep, bairro, fora_regiao,
+          itens, subtotal, desconto, cupom_usado, frete, total, obs)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
        RETUR id, codigo, segredo, criado_em`,
       [
-        codigo, segredo, nome, telefone, enderecoJson,
+        codigo, segredo, usuario ? usuario.id : null, nome, telefone, enderecoJson,
         cep, bairro, foraRegiao, linhas.join("\n"),
-        subtotal, frete, total, obs
+        subtotal, desconto, cupomAplicado, frete, total, obs
       ]
     );
+
+    await client.query("COMMIT");
 
     const freteMsg = foraRegiao
       ? "a combinar no WhatsApp"
@@ -579,10 +644,12 @@ async function criarPedido(req, res) {
 
     avisaTelegram(
       "<b>Pedido novo</b> " + codigo + "\n" + nome +
+      (usuario ? " (conta #" + usuario.id + ")" : " (sem login)") +
       (telefone ? " — " + telefone : "") +
       (bairro ? "\nBairro: " + bairro : "") +
       "\n\n" + linhas.join("\n") +
-      "\n\nFrete: " + freteMsg +
+      (desconto > 0 ? "\nCupom " + cupomAplicado + ": -R$ " + desconto.toFixed(2) : "") +
+      "\nFrete: " + freteMsg +
       "\nTotal: R$ " + total.toFixed(2) +
       (obs ? "\nObs: " + obs : "")
     );
@@ -592,13 +659,19 @@ async function criarPedido(req, res) {
       codigo: r.rows[0].codigo,
       segredo: r.rows[0].segredo,
       subtotal: subtotal,
+      desconto: desconto,
+      cupom_usado: cupomAplicado,
       frete: frete,
       fora_regiao: foraRegiao,
-      total: total
+      total: total,
+      elegivel_ranking: Boolean(usuario)
     });
   } catch (err) {
+    await client.query("ROLLBACK").catch(function () {});
     console.error("pedido", err);
     res.status(500).json({ erro: "Não deu pra registrar o pedido." });
+  } finally {
+    client.release();
   }
 }
 
@@ -612,7 +685,7 @@ app.get("/api/pedido/:codigo", async function (req, res) {
   try {
     const r = await pool.query(
       `SELECT codigo, segredo, nome, endereco, cep, bairro, fora_regiao,
-              itens, subtotal, frete, total, status, criado_em
+              itens, subtotal, desconto, cupom_usado, frete, total, status, criado_em
        FROM pedidos WHERE codigo = $1`,
       [codigo]
     );
@@ -630,6 +703,8 @@ app.get("/api/pedido/:codigo", async function (req, res) {
       fora_regiao: p.fora_regiao,
       itens: p.itens,
       subtotal: Number(p.subtotal || 0),
+      desconto: Number(p.desconto || 0),
+      cupom_usado: p.cupom_usado,
       frete: Number(p.frete || 0),
       total: Number(p.total || 0),
       status: p.status,
@@ -646,23 +721,17 @@ app.get("/api/cupom/:codigo", async function (req, res) {
   const cod = String(req.params.codigo || "").trim().toUpperCase();
   if (!cod) return res.status(400).json({ valido: false });
   try {
+    const usuario = await usuarioDaSessao(req);
     const r = await pool.query(
-      "SELECT codigo, valor, usado FROM cupons WHERE codigo = $1", [cod]);
-    if (!r.rows.length || r.rows[0].usado) return res.json({ valido: false });
-    res.json({ valido: true, valor: Number(r.rows[0].valor || 2) });
+      "SELECT codigo, usuario_id, valor, usado FROM cupons WHERE codigo = $1", [cod]);
+    const c = r.rows[0];
+    if (!c || c.usado) return res.json({ valido: false });
+    if (c.usuario_id && (!usuario || usuario.id !== c.usuario_id)) {
+      return res.json({ valido: false, erro: "Cupom pertence a outra conta." });
+    }
+    res.json({ valido: true, valor: Number(c.valor || 2) });
   } catch (err) {
     res.status(500).json({ valido: false });
-  }
-});
-
-app.post("/api/cupom/usar", async function (req, res) {
-  const cod = String((req.body && req.body.codigo) || "").trim().toUpperCase();
-  if (!cod) return res.status(400).json({ ok: false });
-  try {
-    await pool.query("UPDATE cupons SET usado = TRUE WHERE codigo = $1", [cod]);
-    res.json({ ok: true });
-  } catch (err) {
-    res.status(500).json({ ok: false });
   }
 });
 
@@ -721,74 +790,81 @@ app.post("/api/chat", async function (req, res) {
   }
 });
 
-app.post("/api/chat/abrir", async function (req, res) {
-  try {
-    const r = await pool.query(
-      `INSERT INTO mensagens (chave, de, nome, texto)
-       VALUES ($1, 'sistema', 'sistema', 'conversa aberta')
-       RETURNING id`,
-      ["tmp"]
-    );
-    const id = r.rows[0].id;
-    const chave = String(id);
-    await pool.query("UPDATE mensagens SET chave = $1 WHERE id = $2", [chave, id]);
-    res.status(201).json({ id: id, chave: chave });
-  } catch (err) {
-    res.status(500).json({ erro: "Não deu pra abrir o chat." });
-  }
-});
-
-app.get("/api/chat/:id", async function (req, res) {
-  const chave = String(req.params.id || "").trim().slice(0, 40);
-  const desde = Math.max(0, parseInt(req.query.desde, 10) || 0);
-  if (!chave) return res.status(400).json({ erro: "Falta a chave." });
-  try {
-    const r = await pool.query(
-      `SELECT id, de, texto, criado_em FROM mensagens
-       WHERE chave = $1 AND id > $2 AND de <> 'sistema'
-       ORDER BY id ASC LIMIT 60`,
-      [chave, desde]
-    );
-    res.json(r.rows);
-  } catch (err) {
-    res.status(500).json({ erro: "Erro ao ler a conversa." });
-  }
-});
-
-app.post("/api/chat/:id", async function (req, res) {
-  const chave = String(req.params.id || "").trim().slice(0, 40);
-  const texto = String((req.body && req.body.texto) || "").trim().slice(0, 400);
-  if (!chave || !texto) return res.status(400).json({ erro: "Mensagem vazia." });
-  try {
-    const r = await pool.query(
-      `INSERT INTO mensagens (chave, de, texto)
-       VALUES ($1, 'cliente', $2) RETURNING id, criado_em`,
-      [chave, texto]
-    );
-    const agora = Date.now();
-    if (!ultimoAviso[chave] || agora - ultimoAviso[chave] > 20000) {
-      ultimoAviso[chave] = agora;
-      avisaTelegram("<b>Chat do site</b>\n" + texto + "\n\n<code>" + chave + "</code>");
-    }
-    res.status(201).json({ id: r.rows[0].id, criado_em: r.rows[0].criado_em });
-  } catch (err) {
-    res.status(500).json({ erro: "Não deu pra enviar." });
-  }
-});
-
-/* ---------- ranking ---------- */
+/* ---------- ranking mensal (Top 3) ---------- */
 app.get("/api/ranking", async function (req, res) {
+  const mes = /^\d{4}-\d{2}$/.test(String(req.query.mes || ""))
+    ? String(req.query.mes)
+    : mesAtualSP();
   try {
-    const r = await pool.query(
-      `SELECT nome, total_gasto FROM usuarios
-       WHERE total_gasto > 0 ORDER BY total_gasto DESC LIMIT 20`);
-    res.json(r.rows.map(function (l) {
-      const partes = String(l.nome).split(" ");
-      const curto = partes[0] + (partes[1] ? " " + partes[1][0] + "." : "");
-      return { nome: curto, total: Number(l.total_gasto) };
-    }));
+    const fechado = await pool.query(
+      "SELECT mes, top3, fechado_em FROM ranking_fechos WHERE mes = $1", [mes]);
+    if (fechado.rows.length) {
+      return res.json({
+        mes: mes,
+        fechado: true,
+        fechado_em: fechado.rows[0].fechado_em,
+        top3: fechado.rows[0].top3
+      });
+    }
+    const top3 = await calcularTop3Mes(mes);
+    res.json({ mes: mes, fechado: false, top3: top3 });
   } catch (err) {
+    console.error("ranking", err.message);
     res.status(500).json({ erro: "Erro no ranking." });
+  }
+});
+
+app.post("/api/admin/ranking/fechar", exigeAdmin, async function (req, res) {
+  const mes = /^\d{4}-\d{2}$/.test(String(req.body?.mes || ""))
+    ? String(req.body.mes)
+    : mesAtualSP();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const existente = await client.query(
+      "SELECT mes, top3, fechado_em FROM ranking_fechos WHERE mes = $1", [mes]);
+    if (existente.rows.length) {
+      await client.query("COMMIT");
+      return res.json({ mes: mes, ja_fechado: true, top3: existente.rows[0].top3 });
+    }
+
+    const top3 = await calcularTop3Mes(mes);
+    const premiados = [];
+    for (const entry of top3) {
+      let cupomCodigo = null;
+      const cupomValor = entry.posicao === 2 ? 20 : (entry.posicao === 3 ? 10 : 0);
+      if (cupomValor > 0) {
+        cupomCodigo = "CB" + mes.replace("-", "") + "P" + entry.posicao + "-" +
+          crypto.randomBytes(2).toString("hex").toUpperCase();
+        await client.query(
+          `INSERT INTO cupons (codigo, usuario_id, motivo, valor, usado)
+           VALUES ($1, $2, $3, $4, FALSE)`,
+          [cupomCodigo, entry.usuario_id, "ranking_" + mes + "_" + entry.posicao + "o", cupomValor]
+        );
+      }
+      premiados.push({
+        posicao: entry.posicao,
+        nome: entry.nome,
+        total: entry.total,
+        pedidos: entry.pedidos,
+        recompensa: entry.recompensa,
+        cupom: cupomCodigo
+      });
+    }
+
+    await client.query(
+      "INSERT INTO ranking_fechos (mes, top3) VALUES ($1, $2::jsonb)",
+      [mes, JSON.stringify(premiados)]
+    );
+    await client.query("COMMIT");
+
+    res.status(201).json({ mes: mes, fechado: true, top3: premiados });
+  } catch (err) {
+    await client.query("ROLLBACK").catch(function () {});
+    console.error("fechar ranking", err.message);
+    res.status(500).json({ erro: "Erro ao fechar o ranking." });
+  } finally {
+    client.release();
   }
 });
 
@@ -829,19 +905,24 @@ async function salvarAvaliacao(req, res) {
   if (!nota) return res.status(400).json({ erro: "Falta a nota." });
   try {
     let nome = "Cliente";
+    let uid = null;
     let cod = pedido ? pedido.toUpperCase() : null;
     if (cod) {
-      const p = await pool.query("SELECT codigo, nome FROM pedidos WHERE codigo = $1", [cod]);
+      const p = await pool.query(
+        "SELECT codigo, nome, usuario_id FROM pedidos WHERE codigo = $1", [cod]);
       if (p.rows.length) {
         cod = p.rows[0].codigo;
         nome = p.rows[0].nome.split(" ")[0];
+        uid = p.rows[0].usuario_id;
       }
     }
     await pool.query(
       "INSERT INTO avaliacoes (pedido, nome, nota, comentario) VALUES ($1, $2, $3, $4)",
       [cod, nome, nota, comentario]);
     const cupom = "CB-" + crypto.randomBytes(3).toString("hex").toUpperCase();
-    await pool.query("INSERT INTO cupons (codigo, valor) VALUES ($1, 2)", [cupom]);
+    await pool.query(
+      "INSERT INTO cupons (codigo, usuario_id, motivo, valor) VALUES ($1, $2, 'avaliacao', 2)",
+      [cupom, uid]);
     res.status(201).json({ ok: true, cupom: cupom });
   } catch (err) {
     res.status(500).json({ erro: "Não deu pra salvar a avaliação." });
@@ -862,18 +943,6 @@ app.get("/api/lotes", async function (req, res) {
   }
 });
 
-app.get("/api/lote/:id", async function (req, res) {
-  try {
-    const r = await pool.query(
-      "SELECT * FROM lotes WHERE id = $1 AND ativo = TRUE",
-      [parseInt(req.params.id, 10) || 0]);
-    if (!r.rows.length) return res.status(404).json({ erro: "Lote não encontrado." });
-    res.json(r.rows[0]);
-  } catch (err) {
-    res.status(500).json({ erro: "Erro no lote." });
-  }
-});
-
 /* ---------- painel: pedidos ---------- */
 app.get("/api/admin/pedidos", exigeAdmin, async function (req, res) {
   try {
@@ -891,20 +960,38 @@ app.post("/api/admin/status", exigeAdmin, async function (req, res) {
   if (!codigo || STATUS_VALIDOS.indexOf(status) === -1) {
     return res.status(400).json({ erro: "Dados inválidos." });
   }
+  const client = await pool.connect();
   try {
-    const p = await pool.query(
-      "SELECT id, nome, total, status FROM pedidos WHERE codigo = $1", [codigo]);
-    if (!p.rows.length) return res.status(404).json({ erro: "Pedido não existe." });
-    const antes = p.rows[0];
-    await pool.query("UPDATE pedidos SET status = $1 WHERE id = $2", [status, antes.id]);
-    if (status === "entregue" && antes.status !== "entregue") {
-      await pool.query(
-        `UPDATE usuarios SET total_gasto = total_gasto + $1 WHERE nome = $2`,
-        [antes.total, antes.nome]);
+    await client.query("BEGIN");
+    const p = await client.query(
+      "SELECT id, usuario_id, nome, total, status FROM pedidos WHERE codigo = $1 FOR UPDATE",
+      [codigo]);
+    if (!p.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ erro: "Pedido não existe." });
     }
+    const antes = p.rows[0];
+    await client.query("UPDATE pedidos SET status = $1 WHERE id = $2", [status, antes.id]);
+
+    const contavaAntes = STATUS_CONTAM_RANKING.indexOf(antes.status) !== -1;
+    const contaAgora = STATUS_CONTAM_RANKING.indexOf(status) !== -1;
+
+    if (antes.usuario_id && !contavaAntes && contaAgora) {
+      await client.query(
+        "UPDATE usuarios SET total_gasto = total_gasto + $1 WHERE id = $2",
+        [antes.total, antes.usuario_id]);
+    } else if (antes.usuario_id && contavaAntes && !contaAgora) {
+      await client.query(
+        "UPDATE usuarios SET total_gasto = GREATEST(0, total_gasto - $1) WHERE id = $2",
+        [antes.total, antes.usuario_id]);
+    }
+    await client.query("COMMIT");
     res.json({ ok: true, codigo: codigo, status: status });
   } catch (err) {
+    await client.query("ROLLBACK").catch(function () {});
     res.status(500).json({ erro: "Erro ao mudar o status." });
+  } finally {
+    client.release();
   }
 });
 
@@ -941,7 +1028,9 @@ app.post("/api/admin/cupom", exigeAdmin, async function (req, res) {
   const valor = Math.max(1, Math.min(50, parseFloat(req.body.valor) || 2));
   const codigo = "CB-" + crypto.randomBytes(3).toString("hex").toUpperCase();
   try {
-    await pool.query("INSERT INTO cupons (codigo, valor) VALUES ($1, $2)", [codigo, valor]);
+    await pool.query(
+      "INSERT INTO cupons (codigo, motivo, valor) VALUES ($1, 'admin', $2)",
+      [codigo, valor]);
     res.status(201).json({ ok: true, codigo: codigo, valor: valor });
   } catch (err) {
     res.status(500).json({ erro: "Erro ao criar o cupom." });
@@ -1016,6 +1105,7 @@ app.post("/api/admin/apagar-tudo", exigeAdmin, async function (req, res) {
         estoque_produtos,
         avaliacoes,
         cupons,
+        ranking_fechos,
         diario,
         lotes
       RESTART IDENTITY CASCADE
