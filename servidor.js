@@ -16,6 +16,7 @@ const TG_CHAT = process.env.TELEGRAM_CHAT || process.env.TELEGRAM_CHAT_ID || "";
 const PROD = process.env.NODE_ENV !== "dev";
 
 let modoManutencao = false;
+let bancoPronto = false;
 
 const PERMITIDAS = [
   SITE_ORIGIN,
@@ -50,22 +51,31 @@ app.use(function (req, res, next) {
   next();
 });
 
+/* ---------- banco ---------- */
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.indexOf("localhost") === -1
+    ? { rejectUnauthorized: false } : false,
+  max: 5,
+  idleTimeoutMillis: 30000
+});
+
+pool.on("error", function (e) { console.error("pool", e.message); });
+
 /* ---------- manutenção (persistida em config_sistema) ---------- */
 app.use(async function (req, res, next) {
-  try {
-    const cfg = await pool.query(
-      "SELECT valor FROM config_sistema WHERE chave = 'modo_manutencao'"
-    );
-    if (cfg.rows[0] && cfg.rows[0].valor === "1") {
-      modoManutencao = true;
-    } else if (cfg.rows[0] && cfg.rows[0].valor === "0") {
-      modoManutencao = false;
-    }
-  } catch (_) { /* fallback em memória se tabela ainda não existir */ }
+  if (bancoPronto) {
+    try {
+      const cfg = await pool.query(
+        "SELECT valor FROM config_sistema WHERE chave = 'modo_manutencao'"
+      );
+      if (cfg.rows[0]) modoManutencao = cfg.rows[0].valor === "1";
+    } catch (_) { /* mantém estado em memória */ }
+  }
 
   if (!modoManutencao) return next();
   if (req.path.startsWith("/api/admin") || req.path === "/") return next();
-  return res.status(503).json({ erro: "Site em manutenção." });
+  return res.status(503).json({ erro: "Site em manutenção.", noAr: true });
 });
 
 /* ---------- cookies ---------- */
@@ -89,17 +99,6 @@ function limpaCookie(res, nome) {
     (PROD ? "; Secure" : "") + "; Max-Age=0");
 }
 
-/* ---------- banco ---------- */
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.indexOf("localhost") === -1
-    ? { rejectUnauthorized: false } : false,
-  max: 5,
-  idleTimeoutMillis: 30000
-});
-
-pool.on("error", function (e) { console.error("pool", e.message); });
-
 async function criaTabelas() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS config_sistema (
@@ -117,10 +116,16 @@ async function criaTabelas() {
     CREATE TABLE IF NOT EXISTS pedidos (
       id SERIAL PRIMARY KEY,
       codigo TEXT,
+      segredo TEXT,
       nome TEXT NOT NULL,
       telefone TEXT,
       endereco TEXT,
+      cep TEXT,
+      bairro TEXT,
+      fora_regiao BOOLEAN NOT NULL DEFAULT FALSE,
       itens TEXT NOT NULL,
+      subtotal NUMERIC(10,2) NOT NULL DEFAULT 0,
+      frete NUMERIC(10,2) NOT NULL DEFAULT 0,
       total NUMERIC(10,2) NOT NULL DEFAULT 0,
       obs TEXT,
       status TEXT NOT NULL DEFAULT 'aguardando pix',
@@ -128,6 +133,12 @@ async function criaTabelas() {
     );
   `);
   await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS codigo TEXT");
+  await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS segredo TEXT");
+  await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS cep TEXT");
+  await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS bairro TEXT");
+  await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS fora_regiao BOOLEAN NOT NULL DEFAULT FALSE");
+  await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS subtotal NUMERIC(10,2) NOT NULL DEFAULT 0");
+  await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS frete NUMERIC(10,2) NOT NULL DEFAULT 0");
   await pool.query("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'aguardando pix'");
   await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS pedidos_codigo ON pedidos (codigo)");
 
@@ -151,7 +162,6 @@ async function criaTabelas() {
     );
   `);
 
-  /* tabela própria: a `estoque` antiga tinha outro formato */
   await pool.query(`
     CREATE TABLE IF NOT EXISTS estoque_produtos (
       produto TEXT PRIMARY KEY,
@@ -182,7 +192,6 @@ async function criaTabelas() {
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS texto TEXT");
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()");
 
-  /* compatibilidade com esquema antigo que tinha conversa_id NOT NULL */
   await pool.query(`
     DO $$
     BEGIN
@@ -195,7 +204,6 @@ async function criaTabelas() {
     END $$;
   `);
 
-  /* compatibilidade com esquema antigo de criado_em (evita 42804 em bigint) */
   await pool.query(`
     DO $$
     DECLARE
@@ -267,6 +275,7 @@ async function criaTabelas() {
     "SELECT valor FROM config_sistema WHERE chave = 'modo_manutencao'"
   );
   modoManutencao = cfg.rows[0] && cfg.rows[0].valor === "1";
+  bancoPronto = true;
 }
 
 async function migraEstoqueAntigo() {
@@ -390,7 +399,46 @@ function exigeAdmin(req, res, next) {
   next();
 }
 
+/* ---------- estado público ---------- */
+app.get("/api/estado", async function (req, res) {
+  try {
+    const est = await pool.query("SELECT produto, unidades FROM estoque_produtos");
+    const estoque = { maconha: 0, cocaina: 0, kit: 0 };
+    est.rows.forEach(function (l) {
+      if (l.produto === "prensado") estoque.maconha = l.unidades;
+      if (l.produto === "mdma") estoque.cocaina = l.unidades;
+      if (l.produto === "kit") estoque.kit = l.unidades;
+    });
+    const usuario = await usuarioDaSessao(req);
+    res.json({ noAr: modoManutencao, estoque: estoque, usuario: usuario });
+  } catch (err) {
+    res.status(500).json({ erro: "Erro ao ler estado." });
+  }
+});
+
 /* ---------- contas ---------- */
+async function tratarLogin(req, res) {
+  const email = semAcentoEmail(req.body.email);
+  const senha = String(req.body.senha || "");
+  if (!email || !senha) return res.status(400).json({ erro: "Preenche e-mail e senha." });
+  if (!limitar("ent" + email, 8, 900000)) {
+    return res.status(429).json({ erro: "Muitas tentativas. Espera 15 minutos." });
+  }
+  try {
+    const r = await pool.query(
+      "SELECT id, nome, email, senha FROM usuarios WHERE email = $1", [email]);
+    const u = r.rows[0];
+    if (!u || !confereSenha(senha, u.senha)) {
+      return res.status(401).json({ erro: "E-mail e senha não conferem." });
+    }
+    await abreSessao(res, u.id);
+    res.json({ usuario: { id: u.id, nome: u.nome, email: u.email } });
+  } catch (err) {
+    console.error("login", err);
+    res.status(500).json({ erro: "Não deu pra entrar agora." });
+  }
+}
+
 app.post("/api/cadastro", async function (req, res) {
   const nome = String(req.body.nome || "").trim().slice(0, 40);
   const email = semAcentoEmail(req.body.email);
@@ -416,27 +464,8 @@ app.post("/api/cadastro", async function (req, res) {
   }
 });
 
-app.post("/api/login", async function (req, res) {
-  const email = semAcentoEmail(req.body.email);
-  const senha = String(req.body.senha || "");
-  if (!email || !senha) return res.status(400).json({ erro: "Preenche e-mail e senha." });
-  if (!limitar("ent" + email, 8, 900000)) {
-    return res.status(429).json({ erro: "Muitas tentativas. Espera 15 minutos." });
-  }
-  try {
-    const r = await pool.query(
-      "SELECT id, nome, email, senha FROM usuarios WHERE email = $1", [email]);
-    const u = r.rows[0];
-    if (!u || !confereSenha(senha, u.senha)) {
-      return res.status(401).json({ erro: "E-mail e senha não conferem." });
-    }
-    await abreSessao(res, u.id);
-    res.json({ usuario: { id: u.id, nome: u.nome, email: u.email } });
-  } catch (err) {
-    console.error("login", err);
-    res.status(500).json({ erro: "Não deu pra entrar agora." });
-  }
-});
+app.post("/api/login", tratarLogin);
+app.post("/api/entrar", tratarLogin);
 
 app.get("/api/me", async function (req, res) {
   try {
@@ -463,47 +492,177 @@ const STATUS_VALIDOS = [
   "a caminho", "entregue", "cancelado"
 ];
 
-app.post("/api/pedidos", async function (req, res) {
+function moedaNum(v, fallback) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return Math.round(n * 100) / 100;
+}
+
+async function criarPedido(req, res) {
   const b = req.body || {};
-  const nome = String(b.nome || "").trim().slice(0, 60);
-  const telefone = String(b.telefone || "").trim().slice(0, 24);
-  const endereco = String(b.endereco || "").trim().slice(0, 200);
+  const nome = String(b.nome || "Cliente").trim().slice(0, 60) || "Cliente";
+  const telefone = String(b.telefone || b.zap || "").trim().slice(0, 24);
+  const cep = String(b.cep || "").replace(/\D/g, "").slice(0, 8);
+  const bairro = String(b.bairro || "").trim().slice(0, 80);
+  const foraRegiao = Boolean(b.fora_regiao);
   const obs = String(b.obs || "").trim().slice(0, 240);
-  const itens = Array.isArray(b.itens) ? b.itens : [];
 
-  if (!nome) return res.status(400).json({ erro: "Falta o nome." });
-  if (!itens.length) return res.status(400).json({ erro: "Carrinho vazio." });
-
-  const PRECOS = { prensado: 25, mdma: 50, kit: 80 };
-  let total = 0;
-  const linhas = [];
-  for (const it of itens) {
-    const nomeItem = String(it.nome || "").toLowerCase();
-    const qtd = Math.max(0, Math.min(99, parseInt(it.qtd, 10) || 0));
-    const preco = PRECOS[nomeItem];
-    if (!preco || !qtd) continue;
-    total += preco * qtd;
-    linhas.push(qtd + "x " + it.nome + " — R$ " + (preco * qtd).toFixed(2));
+  let enderecoJson = "";
+  if (typeof b.endereco === "string") {
+    enderecoJson = JSON.stringify({
+      endereco: b.endereco.trim().slice(0, 200),
+      cep: cep ? cep.slice(0, 5) + "-" + cep.slice(5) : "",
+      bairro: bairro
+    });
+  } else if (b.endereco && typeof b.endereco === "object") {
+    enderecoJson = JSON.stringify({
+      endereco: String(b.endereco.endereco || "").trim().slice(0, 200),
+      cep: String(b.endereco.cep || cep).slice(0, 10),
+      bairro: String(b.endereco.bairro || bairro).slice(0, 80)
+    });
   }
-  if (!linhas.length) return res.status(400).json({ erro: "Itens não reconhecidos." });
+
+  let linhas = [];
+  let subtotal = 0;
+
+  if (Array.isArray(b.itens) && b.itens.length) {
+    const todosString = b.itens.every(function (x) { return typeof x === "string"; });
+    if (todosString) {
+      linhas = b.itens.map(function (s) { return String(s).trim().slice(0, 120); }).filter(Boolean);
+    } else {
+      const PRECOS = { prensado: 25, mdma: 50, kit: 80 };
+      for (const it of b.itens) {
+        const nomeItem = String(it.nome || "").toLowerCase();
+        const qtd = Math.max(0, Math.min(99, parseInt(it.qtd, 10) || 0));
+        const preco = PRECOS[nomeItem];
+        if (!preco || !qtd) continue;
+        subtotal += preco * qtd;
+        linhas.push(qtd + "x " + it.nome + " — R$ " + (preco * qtd).toFixed(2));
+      }
+    }
+  }
+
+  if (!linhas.length) {
+    const m = Math.max(0, parseInt(b.maconha, 10) || 0);
+    const c = Math.max(0, parseInt(b.cocaina, 10) || 0);
+    if (m > 0) linhas.push(m + " g de Prensado");
+    if (c > 0) linhas.push(c + " un de MDMA");
+    if (b.amostra) linhas.push("1 g de Prensado (amostra grátis)");
+  }
+
+  if (!linhas.length) return res.status(400).json({ erro: "Carrinho vazio." });
+
+  const frete = foraRegiao ? 0 : moedaNum(b.frete, 0);
+  if (subtotal === 0) subtotal = moedaNum(b.subtotal, moedaNum(b.total, 0));
+  const totalInformado = moedaNum(b.total, -1);
+  const total = totalInformado >= 0 ? totalInformado : Math.round((subtotal + frete) * 100) / 100;
 
   const codigo = "CB" + crypto.randomInt(100000, 999999);
+  const segredo = crypto.randomBytes(12).toString("hex");
 
   try {
     const r = await pool.query(
-      `INSERT INTO pedidos (codigo, nome, telefone, endereco, itens, total, obs)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, codigo, criado_em`,
-      [codigo, nome, telefone, endereco, linhas.join("\n"), total, obs]);
-    avisaTelegram("<b>Pedido novo</b> " + codigo + "\n" + nome +
+      `INSERT INTO pedidos
+         (codigo, segredo, nome, telefone, endereco, cep, bairro, fora_regiao, itens, subtotal, frete, total, obs)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+       RETUR id, codigo, segredo, criado_em`,
+      [
+        codigo, segredo, nome, telefone, enderecoJson,
+        cep, bairro, foraRegiao, linhas.join("\n"),
+        subtotal, frete, total, obs
+      ]
+    );
+
+    const freteMsg = foraRegiao
+      ? "a combinar no WhatsApp"
+      : (frete === 0 ? "grátis" : "R$ " + frete.toFixed(2));
+
+    avisaTelegram(
+      "<b>Pedido novo</b> " + codigo + "\n" + nome +
       (telefone ? " — " + telefone : "") +
-      (endereco ? "\n" + endereco : "") +
+      (bairro ? "\nBairro: " + bairro : "") +
       "\n\n" + linhas.join("\n") +
-      "\n\nTotal: R$ " + total.toFixed(2) +
-      (obs ? "\n\nObs: " + obs : ""));
-    res.status(201).json({ id: r.rows[0].id, codigo: r.rows[0].codigo, total: total });
+      "\n\nFrete: " + freteMsg +
+      "\nTotal: R$ " + total.toFixed(2) +
+      (obs ? "\nObs: " + obs : "")
+    );
+
+    res.status(201).json({
+      id: r.rows[0].id,
+      codigo: r.rows[0].codigo,
+      segredo: r.rows[0].segredo,
+      subtotal: subtotal,
+      frete: frete,
+      fora_regiao: foraRegiao,
+      total: total
+    });
   } catch (err) {
     console.error("pedido", err);
     res.status(500).json({ erro: "Não deu pra registrar o pedido." });
+  }
+}
+
+app.post("/api/pedidos", criarPedido);
+app.post("/api/pedido", criarPedido);
+
+app.get("/api/pedido/:codigo", async function (req, res) {
+  const codigo = String(req.params.codigo || "").trim().toUpperCase();
+  const segredo = String(req.query.s || "").trim();
+  if (!codigo || !segredo) return res.status(400).json({ erro: "Link incompleto." });
+  try {
+    const r = await pool.query(
+      `SELECT codigo, segredo, nome, endereco, cep, bairro, fora_regiao,
+              itens, subtotal, frete, total, status, criado_em
+       FROM pedidos WHERE codigo = $1`,
+      [codigo]
+    );
+    if (!r.rows.length) return res.status(404).json({ erro: "Pedido não encontrado." });
+    const p = r.rows[0];
+    if (!p.segredo || !senhaIgual(segredo, p.segredo)) {
+      return res.status(403).json({ erro: "Link inválido ou expirado." });
+    }
+    res.json({
+      codigo: p.codigo,
+      nome: p.nome,
+      endereco: p.endereco,
+      cep: p.cep,
+      bairro: p.bairro,
+      fora_regiao: p.fora_regiao,
+      itens: p.itens,
+      subtotal: Number(p.subtotal || 0),
+      frete: Number(p.frete || 0),
+      total: Number(p.total || 0),
+      status: p.status,
+      criado_em: p.criado_em
+    });
+  } catch (err) {
+    console.error("rastreio", err.message);
+    res.status(500).json({ erro: "Erro ao buscar pedido." });
+  }
+});
+
+/* ---------- cupons ---------- */
+app.get("/api/cupom/:codigo", async function (req, res) {
+  const cod = String(req.params.codigo || "").trim().toUpperCase();
+  if (!cod) return res.status(400).json({ valido: false });
+  try {
+    const r = await pool.query(
+      "SELECT codigo, valor, usado FROM cupons WHERE codigo = $1", [cod]);
+    if (!r.rows.length || r.rows[0].usado) return res.json({ valido: false });
+    res.json({ valido: true, valor: Number(r.rows[0].valor || 2) });
+  } catch (err) {
+    res.status(500).json({ valido: false });
+  }
+});
+
+app.post("/api/cupom/usar", async function (req, res) {
+  const cod = String((req.body && req.body.codigo) || "").trim().toUpperCase();
+  if (!cod) return res.status(400).json({ ok: false });
+  try {
+    await pool.query("UPDATE cupons SET usado = TRUE WHERE codigo = $1", [cod]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false });
   }
 });
 
@@ -562,7 +721,6 @@ app.post("/api/chat", async function (req, res) {
   }
 });
 
-/* compatibilidade com script.js (chat por id) */
 app.post("/api/chat/abrir", async function (req, res) {
   try {
     const r = await pool.query(
@@ -664,27 +822,34 @@ app.get("/api/avaliacoes", async function (req, res) {
   }
 });
 
-app.post("/api/avaliacao", async function (req, res) {
+async function salvarAvaliacao(req, res) {
   const pedido = String(req.body.pedido || "").trim().slice(0, 16);
   const nota = Math.max(1, Math.min(5, parseInt(req.body.nota, 10) || 0));
-  const comentario = String(req.body.comentario || "").trim().slice(0, 240);
-  if (!pedido) return res.status(400).json({ erro: "Falta o número do pedido." });
+  const comentario = String(req.body.comentario || req.body.texto || "").trim().slice(0, 240);
   if (!nota) return res.status(400).json({ erro: "Falta a nota." });
   try {
-    const p = await pool.query(
-      "SELECT codigo, nome FROM pedidos WHERE codigo = $1",
-      [pedido.toUpperCase()]);
-    if (!p.rows.length) return res.status(404).json({ erro: "Pedido não encontrado." });
+    let nome = "Cliente";
+    let cod = pedido ? pedido.toUpperCase() : null;
+    if (cod) {
+      const p = await pool.query("SELECT codigo, nome FROM pedidos WHERE codigo = $1", [cod]);
+      if (p.rows.length) {
+        cod = p.rows[0].codigo;
+        nome = p.rows[0].nome.split(" ")[0];
+      }
+    }
     await pool.query(
       "INSERT INTO avaliacoes (pedido, nome, nota, comentario) VALUES ($1, $2, $3, $4)",
-      [p.rows[0].codigo, p.rows[0].nome.split(" ")[0], nota, comentario]);
+      [cod, nome, nota, comentario]);
     const cupom = "CB-" + crypto.randomBytes(3).toString("hex").toUpperCase();
     await pool.query("INSERT INTO cupons (codigo, valor) VALUES ($1, 2)", [cupom]);
     res.status(201).json({ ok: true, cupom: cupom });
   } catch (err) {
     res.status(500).json({ erro: "Não deu pra salvar a avaliação." });
   }
-});
+}
+
+app.post("/api/avaliacao", salvarAvaliacao);
+app.post("/api/avaliacoes", salvarAvaliacao);
 
 /* ---------- lotes ---------- */
 app.get("/api/lotes", async function (req, res) {
