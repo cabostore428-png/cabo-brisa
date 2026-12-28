@@ -149,6 +149,19 @@ async function criaTabelas() {
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS texto TEXT");
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()");
 
+  /* compatibilidade com esquema antigo que tinha conversa_id NOT NULL */
+  await pool.query(`
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'mensagens' AND column_name = 'conversa_id'
+      ) THEN
+        ALTER TABLE mensagens ALTER COLUMN conversa_id DROP NOT NULL;
+      END IF;
+    END $$;
+  `);
+
   await pool.query("CREATE INDEX IF NOT EXISTS mensagens_chave_id ON mensagens (chave, id)");
 
   await pool.query(`
