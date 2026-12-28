@@ -162,6 +162,20 @@ async function criaTabelas() {
     END $$;
   `);
 
+  /* compatibilidade com esquema antigo onde criado_em não tinha DEFAULT NOW() */
+  await pool.query(`
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'mensagens' AND column_name = 'criado_em'
+      ) THEN
+        UPDATE mensagens SET criado_em = NOW() WHERE criado_em IS NULL;
+        ALTER TABLE mensagens ALTER COLUMN criado_em SET DEFAULT NOW();
+      END IF;
+    END $$;
+  `);
+
   await pool.query("CREATE INDEX IF NOT EXISTS mensagens_chave_id ON mensagens (chave, id)");
 
   await pool.query(`
