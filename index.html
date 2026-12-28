@@ -1005,7 +1005,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         "px," + (ey * L.f).toFixed(2) + "px,0)";
     });
   }
-  function driftFrame(now) {
+
+function driftFrame(now) {
     requestAnimationFrame(driftFrame);
     if (introActive || inShop || modalOpen || dragging ||
         pinch || pointerCount() > 0 || Date.now() - lastInteraction < 3000) {
@@ -1502,7 +1503,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     updateStreetGain(0.55);
   }
 
-  var uiSoundLastAt = {};
+var uiSoundLastAt = {};
   function uiGate(name, minMs) {
     var now = performance.now();
     if (uiSoundLastAt[name] && now - uiSoundLastAt[name] < minMs) return false;
@@ -2938,8 +2939,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       buscaChat();
     }).catch(function () {
       chatStatus.textContent = "sem conexão";
-      var msg = "Olá, Cabo Brisa! " + limpo + (s && s.nome ? "\n\nEm nome de: " + s.nome : "");
-      window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+      showToast("Não foi possível enviar a mensagem agora.");
     });
   }
   chatForm.addEventListener("submit", function (e) {
