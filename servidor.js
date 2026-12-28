@@ -9,10 +9,13 @@ const { Pool } = require("pg");
 const app = express();
 const PORT = process.env.PORT || 10000;
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || process.env.ADMIN || "";
+const RELIGAR_SENHA = process.env.RELIGAR_SENHA || "";
 const SITE_ORIGIN = process.env.SITE_ORIGIN || "https://cabostore.de";
 const TG_TOKEN = process.env.TELEGRAM_TOKEN || "";
 const TG_CHAT = process.env.TELEGRAM_CHAT || process.env.TELEGRAM_CHAT_ID || "";
 const PROD = process.env.NODE_ENV !== "dev";
+
+let modoManutencao = false;
 
 const PERMITIDAS = [
   SITE_ORIGIN,
@@ -45,6 +48,24 @@ app.use(function (req, res, next) {
   }
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
+});
+
+/* ---------- manutenção (persistida em config_sistema) ---------- */
+app.use(async function (req, res, next) {
+  try {
+    const cfg = await pool.query(
+      "SELECT valor FROM config_sistema WHERE chave = 'modo_manutencao'"
+    );
+    if (cfg.rows[0] && cfg.rows[0].valor === "1") {
+      modoManutencao = true;
+    } else if (cfg.rows[0] && cfg.rows[0].valor === "0") {
+      modoManutencao = false;
+    }
+  } catch (_) { /* fallback em memória se tabela ainda não existir */ }
+
+  if (!modoManutencao) return next();
+  if (req.path.startsWith("/api/admin") || req.path === "/") return next();
+  return res.status(503).json({ erro: "Site em manutenção." });
 });
 
 /* ---------- cookies ---------- */
@@ -80,6 +101,18 @@ const pool = new Pool({
 pool.on("error", function (e) { console.error("pool", e.message); });
 
 async function criaTabelas() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS config_sistema (
+      chave TEXT PRIMARY KEY,
+      valor TEXT NOT NULL
+    );
+  `);
+  await pool.query(`
+    INSERT INTO config_sistema (chave, valor)
+    VALUES ('modo_manutencao', '0')
+    ON CONFLICT (chave) DO NOTHING;
+  `);
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS pedidos (
       id SERIAL PRIMARY KEY,
@@ -229,6 +262,11 @@ async function criaTabelas() {
   `);
 
   await migraEstoqueAntigo();
+
+  const cfg = await pool.query(
+    "SELECT valor FROM config_sistema WHERE chave = 'modo_manutencao'"
+  );
+  modoManutencao = cfg.rows[0] && cfg.rows[0].valor === "1";
 }
 
 async function migraEstoqueAntigo() {
@@ -275,6 +313,13 @@ function confereSenha(senha, guardado) {
   const teste = crypto.scryptSync(String(senha), partes[0], 32);
   if (alvo.length !== teste.length) return false;
   return crypto.timingSafeEqual(alvo, teste);
+}
+function senhaIgual(recebida, esperada) {
+  if (!recebida || !esperada) return false;
+  const a = Buffer.from(String(recebida));
+  const b = Buffer.from(String(esperada));
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 function semAcentoEmail(v) {
   return String(v || "").trim().toLowerCase()
@@ -333,7 +378,7 @@ async function avisaTelegram(texto) {
 function ehAdmin(req) {
   if (!ADMIN_TOKEN) return false;
   const t = req.headers["x-admin-token"] || req.query.token || req.query.admin || "";
-  return t === ADMIN_TOKEN;
+  return senhaIgual(t, ADMIN_TOKEN);
 }
 function exigeAdmin(req, res, next) {
   const enviado = req.headers["x-admin-token"] || req.query.token || req.query.admin || "";
@@ -789,26 +834,78 @@ app.post("/api/admin/chat/:chave", exigeAdmin, async function (req, res) {
   }
 });
 
-/* ---------- painel: manutenção ---------- */
+/* ---------- painel: manutenção e wipe total ---------- */
 app.post("/api/admin/apagar-tudo", exigeAdmin, async function (req, res) {
   if (String(req.body.confirmacao || "") !== "APAGAR TUDO") {
     return res.status(400).json({ erro: "Escreve APAGAR TUDO pra confirmar." });
   }
+  const client = await pool.connect();
   try {
-    await pool.query("TRUNCATE pedidos RESTART IDENTITY");
-    res.json({ ok: true });
+    await client.query("BEGIN");
+    await client.query(`
+      TRUNCATE TABLE
+        pedidos,
+        mensagens,
+        sessoes,
+        usuarios,
+        estoque_produtos,
+        avaliacoes,
+        cupons,
+        diario,
+        lotes
+      RESTART IDENTITY CASCADE
+    `);
+    await client.query(`
+      INSERT INTO config_sistema (chave, valor)
+      VALUES ('modo_manutencao', '1')
+      ON CONFLICT (chave) DO UPDATE SET valor = '1'
+    `);
+    await client.query("COMMIT");
+
+    modoManutencao = true;
+    tentativas.clear();
+    Object.keys(ultimoAviso).forEach(function (k) { delete ultimoAviso[k]; });
+
+    res.json({ ok: true, manutencao: true, zerado: true });
   } catch (err) {
-    res.status(500).json({ erro: "Erro ao apagar." });
+    await client.query("ROLLBACK").catch(function () {});
+    console.error("apagar-tudo", err.message);
+    res.status(500).json({ erro: "Erro ao apagar tudo." });
+  } finally {
+    client.release();
   }
 });
 
 app.post("/api/admin/religar", exigeAdmin, async function (req, res) {
-  res.json({ ok: true, religado_em: new Date().toISOString() });
+  const senha = String((req.body && req.body.senha) || "");
+  if (!RELIGAR_SENHA) {
+    return res.status(500).json({ erro: "RELIGAR_SENHA não configurada no servidor." });
+  }
+  if (!senhaIgual(senha, RELIGAR_SENHA)) {
+    return res.status(403).json({ erro: "Senha de religar inválida." });
+  }
+  try {
+    await pool.query(`
+      INSERT INTO estoque_produtos (produto, unidades) VALUES
+        ('prensado', 0), ('mdma', 0), ('kit', 0)
+      ON CONFLICT (produto) DO NOTHING
+    `);
+    await pool.query(`
+      INSERT INTO config_sistema (chave, valor)
+      VALUES ('modo_manutencao', '0')
+      ON CONFLICT (chave) DO UPDATE SET valor = '0'
+    `);
+    modoManutencao = false;
+    res.json({ ok: true, manutencao: false, religado_em: new Date().toISOString() });
+  } catch (err) {
+    console.error("religar", err.message);
+    res.status(500).json({ erro: "Erro ao religar o site." });
+  }
 });
 
 /* ---------- raiz e 404 ---------- */
 app.get("/", function (req, res) {
-  res.json({ ok: true, servico: "cabo-brisa-api" });
+  res.json({ ok: true, servico: "cabo-brisa-api", manutencao: modoManutencao });
 });
 
 app.use("/api", function (req, res) {
