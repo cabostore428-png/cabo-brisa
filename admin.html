@@ -134,7 +134,7 @@ async function salvarEstoque() {
   };
   var r = await fetch(API + '/api/admin/estoque?admin=' + encodeURIComponent(token), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
     body: JSON.stringify(corpo)
   });
   aviso(r.ok ? 'Estoque atualizado.' : 'Token inválido.');
@@ -145,7 +145,7 @@ async function postarDiario() {
   if (!texto) return;
   var r = await fetch(API + '/api/admin/diario?admin=' + encodeURIComponent(token), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
     body: JSON.stringify({ texto: texto })
   });
   if (r.ok) { document.getElementById('diarioTexto').value = ''; aviso('Publicado.'); }
@@ -154,7 +154,10 @@ async function postarDiario() {
 
 async function carregarPedidos() {
   var alvo = document.getElementById('pedidos');
-  var r = await fetch(API + '/api/admin/pedidos?admin=' + encodeURIComponent(token), { cache: 'no-store' });
+  var r = await fetch(API + '/api/admin/pedidos?admin=' + encodeURIComponent(token), {
+    cache: 'no-store',
+    headers: { 'x-admin-token': token }
+  });
   if (!r.ok) { alvo.innerHTML = '<p class="aviso">Sem acesso.</p>'; return; }
   var lista = await r.json();
   if (!lista.length) { alvo.innerHTML = '<p class="aviso">Nenhum pedido.</p>'; return; }
@@ -199,7 +202,7 @@ async function pixConfirmado(codigo) {
 
   var r = await fetch(API + '/api/admin/status?admin=' + encodeURIComponent(token), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
     body: JSON.stringify({ codigo: codigo, status: 'pix confirmado' })
   });
 
@@ -210,7 +213,7 @@ async function pixConfirmado(codigo) {
 async function mudarStatus(sel, codigo) {
   var r = await fetch(API + '/api/admin/status?admin=' + encodeURIComponent(token), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
     body: JSON.stringify({ codigo: codigo, status: sel.value })
   });
   aviso(r.ok ? 'Status de ' + codigo + ' atualizado.' : 'Não deu.');
@@ -220,7 +223,7 @@ async function cancelar(codigo) {
   if (!confirm('Cancelar ' + codigo + ' e devolver o estoque?')) return;
   var r = await fetch(API + '/api/admin/cancelar?admin=' + encodeURIComponent(token), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
     body: JSON.stringify({ codigo: codigo })
   });
   aviso(r.ok ? 'Pedido cancelado.' : 'Não deu.');
@@ -240,7 +243,7 @@ async function destruir() {
 
   var r = await fetch(API + '/api/admin/autodestruir?admin=' + encodeURIComponent(token), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
     body: JSON.stringify({ frase: frase })
   });
   aviso(r.ok ? 'Site autodestruído.' : 'Não deu.');
@@ -249,53 +252,66 @@ async function destruir() {
 
 async function religar() {
   if (!token) { aviso('Informe o token.'); return; }
-  var r = await fetch(API + '/api/admin/restaurar?admin=' + encodeURIComponent(token), { method: 'POST' });
+  var r = await fetch(API + '/api/admin/restaurar?admin=' + encodeURIComponent(token), {
+    method: 'POST',
+    headers: { 'x-admin-token': token }
+  });
   aviso(r.ok ? 'Site religado.' : 'Não deu.');
 }
 
 async function carregarConversas() {
   var alvo = document.getElementById('conversas');
-  var r = await fetch(API + '/api/chat?admin=' + encodeURIComponent(token), { cache: 'no-store' });
+  var r = await fetch(API + '/api/admin/chat?admin=' + encodeURIComponent(token), {
+    cache: 'no-store',
+    headers: { 'x-admin-token': token }
+  });
   if (!r.ok) { alvo.innerHTML = '<p class="aviso">Sem acesso.</p>'; return; }
   var lista = await r.json();
-  if (!lista.length) { alvo.innerHTML = '<p class="aviso">Nenhuma conversa.</p>'; return; }
+  if (!Array.isArray(lista) || !lista.length) { alvo.innerHTML = '<p class="aviso">Nenhuma conversa.</p>'; return; }
 
   var html = '';
   for (var i = 0; i < lista.length; i++) {
     var c = lista[i];
-    html += '<div class="chat"><div class="cab"><span>conversa ' + c.id + ' · ' + data(c.aberta_em) + '</span>'
-      + '<button class="sec" onclick="abrirConversa(' + c.id + ')">abrir</button></div>'
-      + '<div class="msgs" id="msgs-' + c.id + '"></div>'
-      + '<div class="linha"><input id="resp-' + c.id + '" placeholder="responder" onkeydown="if(event.key===\'Enter\')responder(' + c.id + ')">'
-      + '<button onclick="responder(' + c.id + ')">Enviar</button></div>'
-      + '<p class="aviso" style="font-size:10px">' + esc(c.ultima || '') + '</p></div>';
+    var chave = String(c.chave || c.id);
+    var chaveJs = esc(chave);
+    html += '<div class="chat"><div class="cab"><span>conversa ' + esc(chave) + ' · ' + data(c.ultima || c.aberta_em) + '</span>'
+      + '<button class="sec" onclick="abrirConversa(\'' + chaveJs + '\')">abrir</button></div>'
+      + '<div class="msgs" id="msgs-' + chaveJs + '"></div>'
+      + '<div class="linha"><input id="resp-' + chaveJs + '" placeholder="responder" onkeydown="if(event.key===\'Enter\')responder(\'' + chaveJs + '\')">'
+      + '<button onclick="responder(\'' + chaveJs + '\')">Enviar</button></div>'
+      + '<p class="aviso" style="font-size:10px">' + esc(c.texto || c.ultima || '') + '</p></div>';
   }
   alvo.innerHTML = html;
 }
 
-async function abrirConversa(id) {
-  var alvo = document.getElementById('msgs-' + id);
-  var r = await fetch(API + '/api/chat/' + id + '?desde=0', { cache: 'no-store' });
-  var lista = await r.json();
+async function abrirConversa(chave) {
+  var alvo = document.getElementById('msgs-' + chave);
+  var r = await fetch(API + '/api/admin/chat/' + encodeURIComponent(chave) + '?admin=' + encodeURIComponent(token), {
+    cache: 'no-store',
+    headers: { 'x-admin-token': token }
+  });
+  var dados = await r.json();
+  var lista = Array.isArray(dados) ? dados : (dados.mensagens || []);
   var html = '';
   for (var i = 0; i < lista.length; i++) {
+    if (lista[i].de === 'sistema') continue;
     html += '<div class="msg ' + (lista[i].de === 'loja' ? 'loja' : 'cliente') + '">' + esc(lista[i].texto) + '</div>';
   }
   alvo.innerHTML = html || '<span class="aviso">vazia</span>';
   alvo.scrollTop = alvo.scrollHeight;
 }
 
-async function responder(id) {
-  var campo = document.getElementById('resp-' + id);
+async function responder(chave) {
+  var campo = document.getElementById('resp-' + chave);
   var texto = campo.value.trim();
   if (!texto) return;
   campo.value = '';
-  await fetch(API + '/api/chat/' + id, {
+  await fetch(API + '/api/admin/chat/' + encodeURIComponent(chave) + '?admin=' + encodeURIComponent(token), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
     body: JSON.stringify({ texto: texto, de: 'loja' })
   });
-  abrirConversa(id);
+  abrirConversa(chave);
 }
 
 if (token) carregar();
