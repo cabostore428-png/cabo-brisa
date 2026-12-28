@@ -1126,7 +1126,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   window.addEventListener("dblclick", function (e) { if (lookEnabled() && !(e.target.closest && e.target.closest("button, a, input"))) e.preventDefault(); });
   document.addEventListener("gesturestart", function (e) { if (lookEnabled()) e.preventDefault(); });
 
-  /* ================= som ================= */
+  /* ================= som (preservando áudio de rua original) ================= */
   var soundOn = true, audioCtx = null, masterGain = null, noiseBuf = null;
   var humGain = null, humOscs = [], humStopTimer = null;
   var soundBtn = document.getElementById("soundBtn");
@@ -1678,9 +1678,24 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     }
     if (id === "como") {
       doc.innerHTML =
-        '<div class="passo"><b>1</b><p>Escolhe os itens na loja e calcula o frete antes de finalizar.</p></div>' +
-        '<div class="passo"><b>2</b><p>Finaliza e o pedido gera um número e segue com o frete incluído para WhatsApp.</p></div>' +
-        '<div class="passo"><b>3</b><p>Manda o endereço e o Pix para confirmação.</p></div>';
+        '<h3>Como pedir</h3>' +
+        '<p class="nota" style="border-left:0;padding-left:0;margin-bottom:12px">Quatro passos, sem cadastro.</p>' +
+        '<div class="passo"><b>1</b><p>Escolhe os itens na loja e põe no carrinho.</p></div>' +
+        '<div class="passo"><b>2</b><p>Finaliza e o WhatsApp abre com o resumo pronto.</p></div>' +
+        '<div class="passo"><b>3</b><p>Manda o endereço e o Pix. O comprovante volta pelo mesmo chat.</p></div>' +
+        '<div class="passo"><b>4</b><p>A gente chama o motoboy do 99 e te manda nome e placa.</p></div>' +
+        '<h3>Como ler o cardápio</h3>' +
+        '<div class="passo" style="border-left:2px solid #00ff96;padding-left:12px"><div><div class="calc-saida">DOSE</div><p>5g de maconha dá 1 baseado. Uma bala de MDMA já é uma dose inteira.</p></div></div>' +
+        '<div class="passo" style="border-left:2px solid #00ff96;padding-left:12px"><div><div class="calc-saida">TEMPO</div><p>Maconha bate em 5 a 10 minutos. MDMA bate em 30 a 60.</p></div></div>' +
+        '<div class="passo" style="border-left:2px solid #00ff96;padding-left:12px"><div><div class="calc-saida">DURAÇÃO</div><p>Maconha dura de 2 a 3 horas. MDMA dura de 4 a 6.</p></div></div>' +
+        '<div class="passo" style="border-left:2px solid #00ff96;padding-left:12px"><div><div class="calc-saida">PRIMEIRA VEZ</div><p>Uma tragada ou meia bala já bastam. Não repita antes de 30 minutos e beba água.</p></div></div>' +
+        '<p class="nota">Até 40g de maconha é o que a lei costuma tratar como uso pessoal. Não é laudo nem receita.</p>' +
+        '<h3>A ficha</h3>' +
+        '<div class="conta-linha" style="flex-direction:column;gap:4px"><span>PRODUTO</span><b>Maconha prensada e MDMA em bala.</b></div>' +
+        '<div class="conta-linha" style="flex-direction:column;gap:4px"><span>ORIGEM</span><b>Comprada de terceiros e revendida.</b></div>' +
+        '<div class="conta-linha" style="flex-direction:column;gap:4px"><span>EMBALAGEM</span><b>Fechada, sem identificação por fora. Peso conferido antes de sair.</b></div>' +
+        '<div class="conta-linha" style="flex-direction:column;gap:4px"><span>PAGAMENTO</span><b>Pix. O comprovante é obrigatório antes da saída.</b></div>' +
+        '<div class="conta-linha" style="flex-direction:column;gap:4px"><span>MÍNIMO</span><b>R$20 em produto. Com a amostra grátis na primeira compra, você paga só a entrega.</b></div>';
       return;
     }
     if (id === "frete") {
@@ -1761,33 +1776,73 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     }
     if (id === "ranking") {
       doc.innerHTML =
-        '<p class="nota">Resumo de clientes recorrentes da casa (atualizado manualmente pela operação).</p>' +
-        '<div class="aval"><div class="quem">1º · Cliente recorrente</div><p>Pedidos frequentes na região de Cabo Frio.</p></div>' +
-        '<div class="aval"><div class="quem">2º · Parceiro de rolê</div><p>Combos de prensado e kits mensais.</p></div>';
+        '<p>Ranking do mês. O primeiro leva uma caneca da Cabo Brisa com a frase "melhor cliente do mês".</p>' +
+        '<p class="vazio">Ninguém no ranking ainda neste mês.</p>';
       return;
     }
     if (id === "diario") {
       doc.innerHTML =
-        '<p class="nota">Notas rápidas da operação e avisos do dia.</p>' +
-        '<p>Disponibilidade e previsão de saída sempre confirmadas no WhatsApp antes do Pix.</p>';
+        '<p>O que chegou, o que saiu, o que mudou de preço.</p>' +
+        '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">ESTA SEMANA</div><p><strong>Primeira compra agora tem 1 g de amostra grátis.</strong></p></div>' +
+        '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">HOJE</div><p><strong>Lote novo entrou, prensado a R$ 5 o grama.</strong></p></div>';
       return;
     }
     if (id === "cesta") {
       doc.innerHTML =
-        '<p class="nota">Ação solidária vinculada à operação local.</p>' +
-        '<p>Consulte a campanha ativa e como participar diretamente pelo chat ou WhatsApp.</p>';
+        '<img src="cesta-robin-hood.jpg" alt="Doação de cesta" style="width:100%;border-radius:12px;margin-bottom:14px;display:block">' +
+        '<h3>Tirar de quem tem e dar a quem precisa</h3>' +
+        '<p>Uma cesta com arroz, feijão, óleo, leite e farinha sai por cerca de R$90. Toda doação entra no diário e a entrega é fotografada.</p>' +
+        '<p class="calc-saida" style="margin-top:12px">PIX PARA DOAÇÃO</p>' +
+        '<div style="display:flex;gap:8px;align-items:center;margin:8px 0 12px">' +
+          '<input id="pixCesta" type="text" readonly value="chave Pix em breve" style="flex:1;padding:11px 12px;border-radius:10px;background:rgba(2,9,16,.7);border:1px dashed rgba(255,212,0,.6);color:#ffd400;font-family:inherit">' +
+          '<button class="btn-sec" id="btnCopiarPixCesta" type="button" style="width:auto;padding:11px 16px;border-radius:10px;background:#ffd400;color:#211600;border-color:#ffd400;font-weight:800">COPIAR</button>' +
+        '</div>' +
+        '<p class="nota">Qualquer valor. Não é pedido, é doação.</p>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">' +
+          '<img src="cesta-1.jpg" alt="Cesta básica" style="width:100%;border-radius:10px;display:block">' +
+          '<img src="cesta-2.jpg" alt="Entrega de cesta" style="width:100%;border-radius:10px;display:block">' +
+        '</div>';
+      document.getElementById("btnCopiarPixCesta").addEventListener("click", function () {
+        var val = document.getElementById("pixCesta").value;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).catch(function () {});
+        }
+        showToast("Copiado: " + val);
+      });
       return;
     }
     if (id === "indique") {
+      var codigoInd = "CBZ203";
+      var linkInd = window.location.origin + window.location.pathname + "?ref=" + codigoInd;
       doc.innerHTML =
-        '<p class="nota">Indique um amigo e combine o benefício na confirmação do pedido.</p>' +
-        '<p>Envie o número do seu último pedido junto com a indicação no WhatsApp.</p>';
+        '<p>Manda seu código pra alguém. Quem usar ganha R$2 de desconto.</p>' +
+        '<p class="calc-saida" style="margin-top:14px">SEU CÓDIGO</p>' +
+        '<p style="font-family:ui-monospace,monospace;font-size:18px;font-weight:800;letter-spacing:.18em;margin:6px 0 16px">' + codigoInd + '</p>' +
+        '<button class="btn-sec" id="btnCopiarLinkInd" type="button" style="margin-bottom:10px">COPIAR LINK</button>' +
+        '<button class="btn-sec" id="btnCompartilharInd" type="button">COMPARTILHAR</button>';
+      document.getElementById("btnCopiarLinkInd").addEventListener("click", function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(linkInd).catch(function () {});
+        }
+        showToast("Link copiado.");
+      });
+      document.getElementById("btnCompartilharInd").addEventListener("click", function () {
+        var txt = "Usa meu código " + codigoInd + " na Cabo Brisa e ganha R$2 de desconto: " + linkInd;
+        if (navigator.share) {
+          navigator.share({ title: "Cabo Brisa", text: txt, url: linkInd }).catch(function () {});
+        } else {
+          window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
+        }
+      });
       return;
     }
     if (id === "anonimo") {
       doc.innerHTML =
-        '<p class="nota">Pedido sem vincular nome ou conta salva no navegador.</p>' +
-        '<p>Abra a <strong>SHOP</strong>, calcule o frete e finalize informando apenas o ponto de encontro no WhatsApp.</p>';
+        '<h3>Pedido anônimo</h3>' +
+        '<p>Você não cria cadastro e não manda documento nenhum.</p>' +
+        '<p>O pedido vai pro WhatsApp com o número e o endereço que você digitou. O motoboy chega, entrega na porta e vai embora. Ninguém na portaria precisa saber o que é.</p>' +
+        '<p>O endereço existe só no pedido aberto e é apagado depois da entrega. A loja não guarda nome completo, CPF nem e-mail, e o histórico do WhatsApp é apagado depois de 24h.</p>' +
+        '<p class="nota">Se comprar de novo daqui a um mês, digita o endereço outra vez. Não fica arquivo de quem mora onde.</p>';
       return;
     }
     doc.innerHTML = '<p>Consulte os detalhes pelo chat ou WhatsApp.</p>';
