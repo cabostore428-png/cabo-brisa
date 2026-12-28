@@ -1134,7 +1134,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   window.addEventListener("dblclick", function (e) { if (lookEnabled() && !(e.target.closest && e.target.closest("button, a, input"))) e.preventDefault(); });
   document.addEventListener("gesturestart", function (e) { if (lookEnabled()) e.preventDefault(); });
 
-  /* ================= som (preservando áudio de rua original) ================= */
+  /* ================= som (ambiente de rua noturna + brisa) ================= */
   var soundOn = true, audioCtx = null, masterGain = null, noiseBuf = null;
   var humGain = null, humOscs = [], humStopTimer = null;
   var soundBtn = document.getElementById("soundBtn");
@@ -1199,7 +1199,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }
 
   var streetGain = null, streetNoiseBuf = null, streetStarted = false, streetPresent = false, faqOpen = false;
-  var windGain = null, windFilter = null, rustleGain = null, rustleFilter = null;
+  var windGain = null, windFilter = null, rustleGain = null, rustleFilter = null, trafficGain = null, trafficFilter = null, trafficTimer = null;
   function updateStreetGain(tau) {
     if (!audioCtx || !streetGain || !isFinite(audioCtx.currentTime)) return;
     var target = streetPresent ? ((inShop || faqOpen) ? 0.5 : 1) : 0;
@@ -1220,14 +1220,37 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     for (var j = 0; j < len; j++) data[j] *= scale;
     return buf;
   }
+  function triggerPassBy() {
+    if (!audioCtx || !streetGain || !streetNoiseBuf || !soundOn || !streetPresent || audioCtx.state !== "running") return;
+    var now = audioCtx.currentTime;
+    var dur = 2.6 + Math.random() * 2.4;
+    var src = audioCtx.createBufferSource();
+    src.buffer = streetNoiseBuf;
+    src.playbackRate.value = 0.82 + Math.random() * 0.24;
+    var lp = audioCtx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(160, now);
+    lp.frequency.exponentialRampToValueAtTime(520 + Math.random() * 260, now + dur * 0.45);
+    lp.frequency.exponentialRampToValueAtTime(140, now + dur);
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.014 + Math.random() * 0.012, now + dur * 0.42);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(lp); lp.connect(g); g.connect(streetGain);
+    src.start(now, Math.random() * 2);
+    src.stop(now + dur + 0.08);
+  }
   function updateStreetWind() {
     updateWind(performance.now());
     if (!audioCtx || !windGain || audioCtx.state !== "running" || !isFinite(audioCtx.currentTime) || !isFinite(gust)) return;
     var gustN = Math.max(0, Math.min(1, gust / 1.3));
-    windGain.gain.setTargetAtTime(0.020 + 0.040 * gustN, audioCtx.currentTime, 0.22);
-    windFilter.frequency.setTargetAtTime(340 + 760 * gustN, audioCtx.currentTime, 0.25);
-    rustleGain.gain.setTargetAtTime(0.0025 + 0.015 * gustN * gustN, audioCtx.currentTime, 0.18);
-    rustleFilter.frequency.setTargetAtTime(2100 + 1900 * gustN, audioCtx.currentTime, 0.25);
+    windGain.gain.setTargetAtTime(0.022 + 0.044 * gustN, audioCtx.currentTime, 0.22);
+    windFilter.frequency.setTargetAtTime(320 + 780 * gustN, audioCtx.currentTime, 0.25);
+    rustleGain.gain.setTargetAtTime(0.003 + 0.018 * gustN * gustN, audioCtx.currentTime, 0.18);
+    rustleFilter.frequency.setTargetAtTime(2150 + 1950 * gustN, audioCtx.currentTime, 0.25);
+    if (trafficGain) {
+      trafficGain.gain.setTargetAtTime(0.011 + 0.007 * (1 - gustN * 0.5), audioCtx.currentTime, 0.4);
+    }
   }
   function streetStart() {
     if (!audioCtx) return;
@@ -1244,7 +1267,14 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     rustleFilter = audioCtx.createBiquadFilter(); rustleFilter.type = "bandpass"; rustleFilter.frequency.value = 2600; rustleFilter.Q.value = 0.8;
     rustleGain = audioCtx.createGain(); rustleGain.gain.value = 0.004;
     rustleSrc.connect(rustleFilter); rustleFilter.connect(rustleGain); rustleGain.connect(streetGain); rustleSrc.start(0);
+    var trafficSrc = audioCtx.createBufferSource(); trafficSrc.buffer = streetNoiseBuf; trafficSrc.loop = true; trafficSrc.playbackRate.value = 0.68;
+    trafficFilter = audioCtx.createBiquadFilter(); trafficFilter.type = "lowpass"; trafficFilter.frequency.value = 260; trafficFilter.Q.value = 0.7;
+    trafficGain = audioCtx.createGain(); trafficGain.gain.value = 0.012;
+    trafficSrc.connect(trafficFilter); trafficFilter.connect(trafficGain); trafficGain.connect(streetGain); trafficSrc.start(0);
     setInterval(updateStreetWind, 130);
+    trafficTimer = setInterval(function () {
+      if (!document.hidden && Math.random() < 0.65) triggerPassBy();
+    }, 6500);
     updateStreetGain(0.55);
   }
 
@@ -1275,6 +1305,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     soundBtn.classList.toggle("muted", !on);
     soundBtn.setAttribute("aria-pressed", on ? "true" : "false");
     soundBtn.setAttribute("aria-label", on ? "Desligar som" : "Ligar som");
+    if (on) { try { ensureAudio(); streetStart(); } catch (err) {} }
     if (audioCtx && masterGain && isFinite(audioCtx.currentTime)) {
       try { masterGain.gain.setTargetAtTime(on ? 1 : 0, audioCtx.currentTime, 0.04); } catch (err) {}
     }
@@ -1874,10 +1905,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       return;
     }
     if (id === "cesta") {
-      var fallbackHero = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='420' viewBox='0 0 800 420'%3E%3Crect width='800' height='420' fill='%230b1220'/%3E%3Ctext x='50%25' y='47%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffd400' font-family='sans-serif' font-size='28' font-weight='700'%3EDoa%C3%A7%C3%A3o de cesta%3C/text%3E%3Ctext x='50%25' y='58%25' dominant-baseline='middle' text-anchor='middle' fill='%23a6b3c7' font-family='sans-serif' font-size='16'%3EEnvie cesta-robin-hood.jpg na raiz do site%3C/text%3E%3C/svg%3E";
+      var fallbackHero = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='420' viewBox='0 0 800 420'%3E%3Crect width='800' height='420' fill='%230b1220'/%3E%3Ctext x='50%25' y='47%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffd400' font-family='sans-serif' font-size='28' font-weight='700'%3EDoa%C3%A7%C3%A3o de cesta%3C/text%3E%3Ctext x='50%25' y='58%25' dominant-baseline='middle' text-anchor='middle' fill='%23a6b3c7' font-family='sans-serif' font-size='16'%3EEnvie robin.jpg na raiz do site%3C/text%3E%3C/svg%3E";
       var fallbackCesta = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='260' viewBox='0 0 400 260'%3E%3Crect width='400' height='260' fill='%230b1220'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffd400' font-family='sans-serif' font-size='18' font-weight='700'%3ECesta b%C3%A1sica%3C/text%3E%3C/svg%3E";
       doc.innerHTML =
-        '<img src="cesta-robin-hood.jpg" alt="Doação de cesta" style="width:100%;border-radius:12px;margin-bottom:14px;display:block;border:1px solid rgba(255,212,0,.25)">' +
+        '<img src="robin.jpg" alt="Doação de cesta" style="width:100%;border-radius:12px;margin-bottom:14px;display:block;border:1px solid rgba(255,212,0,.25)">' +
         '<h3>Tirar de quem tem e dar a quem precisa</h3>' +
         '<p>Uma cesta com arroz, feijão, óleo, leite e farinha sai por cerca de R$90. Toda doação entra no diário e a entrega é fotografada.</p>' +
         '<p class="calc-saida" style="margin-top:12px">PIX PARA DOAÇÃO</p>' +
@@ -1887,8 +1918,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         '</div>' +
         '<p class="nota">Qualquer valor. Não é pedido, é doação.</p>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">' +
-          '<img class="cesta-thumb" src="cesta-1.jpg" alt="Cesta básica" style="width:100%;border-radius:10px;display:block;border:1px solid rgba(255,255,255,.14)">' +
-          '<img class="cesta-thumb" src="cesta-2.jpg" alt="Entrega de cesta" style="width:100%;border-radius:10px;display:block;border:1px solid rgba(255,255,255,.14)">' +
+          '<img class="cesta-thumb" src="cesta1.jpg" alt="Cesta básica" style="width:100%;border-radius:10px;display:block;border:1px solid rgba(255,255,255,.14)">' +
+          '<img class="cesta-thumb" src="cesta2.jpg" alt="Entrega de cesta" style="width:100%;border-radius:10px;display:block;border:1px solid rgba(255,255,255,.14)">' +
         '</div>';
 
       var imgsCesta = doc.querySelectorAll("img");
