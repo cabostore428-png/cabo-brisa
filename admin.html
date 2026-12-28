@@ -81,7 +81,7 @@ button.sec{background:transparent;color:var(--neon);border:1px solid var(--neon)
   <h2>Autodestruição</h2>
   <div class="perigo">
     <h3>Apagar tudo</h3>
-    <p>Apaga os pedidos no servidor atual. Não tem volta sem backup.</p>
+    <p>Zera todos os dados do banco (pedidos, chat, contas, estoque, lotes, cupons, avaliações e diário) e ativa o modo manutenção. Não tem volta sem backup.</p>
     <button class="sec" onclick="baixarBackup()">Baixar backup agora</button>
     <p class="conf">Digite APAGAR TUDO para liberar</p>
     <input id="frase" placeholder="APAGAR TUDO" autocomplete="off">
@@ -107,9 +107,19 @@ function esc(t) {
 function escAttr(t) {
   return esc(t).replace(/'/g, '&#39;');
 }
+function normalizaTs(ts) {
+  if (typeof ts === 'number') {
+    return ts < 1e12 ? ts * 1000 : ts;
+  }
+  if (typeof ts === 'string' && /^\d+$/.test(ts.trim())) {
+    var n = Number(ts.trim());
+    return n < 1e12 ? n * 1000 : n;
+  }
+  return ts;
+}
 function data(ts) {
   if (!ts) return 'sem data';
-  var d = new Date(ts);
+  var d = new Date(normalizaTs(ts));
   if (Number.isNaN(d.getTime())) return 'sem data';
   return String(d.getDate()).padStart(2, '0') + '/' +
     String(d.getMonth() + 1).padStart(2, '0') + ' ' +
@@ -182,7 +192,7 @@ async function carregarPedidos() {
   var html = '';
   for (var i = 0; i < lista.length; i++) {
     var p = lista[i];
-    var criadoMs = p.criado_em ? new Date(p.criado_em).getTime() : NaN;
+    var criadoMs = p.criado_em ? new Date(normalizaTs(p.criado_em)).getTime() : NaN;
     var min = Number.isNaN(criadoMs) ? 0 : Math.floor((Date.now() - criadoMs) / 60000);
     var velho = p.status === 'aguardando pix' && min >= PARADO_MIN;
     var podePix = p.status === 'aguardando pix';
@@ -257,23 +267,38 @@ async function destruir() {
   if (!token) { aviso('Informe o token.'); return; }
   var frase = document.getElementById('frase').value.trim().toUpperCase();
   if (frase !== 'APAGAR TUDO') { aviso('Escreva APAGAR TUDO exatamente assim.'); return; }
-  if (!confirm('Isso apaga os pedidos. Confirma?')) return;
+  if (!confirm('Isso apaga TODOS os dados do banco e ativa o modo manutenção. Confirma?')) return;
   var r = await fetch(API + '/api/admin/apagar-tudo?admin=' + encodeURIComponent(token), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
     body: JSON.stringify({ confirmacao: 'APAGAR TUDO' })
   });
-  aviso(r.ok ? 'Pedidos apagados.' : 'Não deu.');
-  if (r.ok) { document.getElementById('frase').value = ''; carregarPedidos(); }
+  var dados = await r.json().catch(function () { return {}; });
+  if (r.ok) {
+    document.getElementById('frase').value = '';
+    aviso('Banco zerado e site em manutenção (503).');
+    carregar();
+  } else {
+    aviso(dados.erro || 'Não deu.');
+  }
 }
 
 async function religar() {
   if (!token) { aviso('Informe o token.'); return; }
+  var senha = prompt('Digite a senha para religar o site:');
+  if (!senha) { aviso('Religar cancelado.'); return; }
   var r = await fetch(API + '/api/admin/religar?admin=' + encodeURIComponent(token), {
     method: 'POST',
-    headers: { 'x-admin-token': token }
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
+    body: JSON.stringify({ senha: senha })
   });
-  aviso(r.ok ? 'API ativa.' : 'Não deu.');
+  var dados = await r.json().catch(function () { return {}; });
+  if (r.ok) {
+    aviso('Site religado e zerado.');
+    carregar();
+  } else {
+    aviso(dados.erro || 'Não deu.');
+  }
 }
 
 async function carregarConversas() {
