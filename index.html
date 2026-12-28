@@ -1023,7 +1023,12 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (!lookEnabled() || Date.now() < suppressClickUntil) return;
     if (e.target.closest && e.target.closest("button, a, input, textarea, select, label")) return;
     if (pointerCount() >= 2) return;
-    if (pointerCount() === 0 && e.isPrimary !== false && (e.button === undefined || e.button === 0) && !signHitAt(e.clientX, e.clientY)) {
+    var hit = (pointerCount() === 0 && e.isPrimary !== false && (e.button === undefined || e.button === 0))
+      ? signHitAt(e.clientX, e.clientY)
+      : null;
+    if (hit) {
+      triggerSign(hit);
+    } else if (pointerCount() === 0 && e.isPrimary !== false && (e.button === undefined || e.button === 0)) {
       facadeTouchSound();
     }
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -1373,9 +1378,57 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     var cfg = currentCfg(), rect = stageEl.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
     var fx = (x - rect.left) / rect.width, fy = (y - rect.top) / rect.height;
-    var dcx = (fx - cfg.offCactus.cx) / (cfg.offCactus.rx * 1.3), dcy = (fy - cfg.offCactus.cy) / (cfg.offCactus.ry * 1.18);
+
+    var dcx = (fx - cfg.offCactus.cx) / (cfg.offCactus.rx * 1.35);
+    var dcy = (fy - cfg.offCactus.cy) / (cfg.offCactus.ry * 1.25);
     if (dcx * dcx + dcy * dcy <= 1) return "cactus";
+
+    var dxn = Math.abs(fx - cfg.name.x) / (cfg.name.w * 0.56);
+    var dyn = Math.abs(fy - cfg.name.y) / (cfg.name.h * 0.65);
+    if (dxn <= 1 && dyn <= 1) return "name";
+
     return null;
+  }
+  var signBusy = false;
+  function triggerSign(kind) {
+    if (signBusy) return;
+    signBusy = true;
+    neonTecPair(kind);
+    humStart();
+
+    if (kind === "cactus") {
+      var seq = [
+        [0.85, 0.7], [0.12, 0.4], [0.95, 0.8],
+        [0.20, 0.3], [0.70, 0.5], [0.00, 0.2]
+      ];
+      seq.forEach(function (step, idx) {
+        setTimeout(function () {
+          neon.cactus = step[0];
+          applyNeon();
+          crackle(step[1]);
+          humSet(1 - step[0] * 0.7, 0.03);
+        }, idx * 75);
+      });
+      setTimeout(function () { humFadeOut(0.6); signBusy = false; }, seq.length * 75 + 120);
+      return;
+    }
+
+    if (kind === "name") {
+      for (var i = 0; i < 9; i++) {
+        (function (idx) {
+          setTimeout(function () {
+            neon.letters[idx] = 0.9;
+            applyNeon();
+            crackle(0.25);
+            setTimeout(function () {
+              neon.letters[idx] = 0;
+              applyNeon();
+            }, 95);
+          }, idx * 45);
+        })(i);
+      }
+      setTimeout(function () { humFadeOut(0.5); signBusy = false; }, 9 * 45 + 180);
+    }
   }
 
   var toast = document.getElementById("toast"), toastTimer = null;
@@ -1458,7 +1511,12 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   var MENU = [
     { id: "como", titulo: "Como funciona", cor: "#00ff96" },
     { id: "calc", titulo: "Calculadora e quiz", cor: "#2fb9ff" },
+    { id: "ranking", titulo: "Quem mais compra", cor: "#00ff96" },
+    { id: "diario", titulo: "Diário da casa", cor: "#ffd400" },
     { id: "avaliacoes", titulo: "Avaliações", cor: "#ff4fa3" },
+    { id: "cesta", titulo: "Doação de cesta", cor: "#ffd400" },
+    { id: "indique", titulo: "Indique e ganhe", cor: "#00ff96" },
+    { id: "anonimo", titulo: "Pedido anônimo", cor: "#2fb9ff" },
     { id: "frete", titulo: "Calcular frete", cor: "#2fb9ff" },
     { id: "faq", titulo: "Perguntas frequentes", cor: "#ffb52e" },
     { id: "chat", titulo: "Chat com a loja", cor: "#00ff96" }
@@ -1468,9 +1526,15 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (introActive) finishIntro(true);
     lastFocus = document.activeElement; modalOpen = true; breathSound(true); resetPan(0.08);
     sheetTitle.textContent = "Cabo Brisa";
-    sheetBody.innerHTML = '<div class="sheet-list">' + MENU.map(function (m) {
-      return '<button class="sheet-item" style="--c:' + m.cor + '" data-p="' + m.id + '"><i></i><span>' + m.titulo + '</span><b>›</b></button>';
-    }).join("") + '</div>';
+    sheetBody.innerHTML =
+      '<div class="sheet-list">' + MENU.map(function (m) {
+        return '<button class="sheet-item" style="--c:' + m.cor + '" data-p="' + m.id + '"><i></i><span>' + m.titulo + '</span><b>›</b></button>';
+      }).join("") + '</div>' +
+      '<div class="doc" style="margin-top:18px;text-align:center;opacity:.75">' +
+        '<p style="margin-bottom:4px">Cabo Brisa · Cabo Frio</p>' +
+        '<p style="margin-bottom:4px;font-size:12.5px">maconha e MDMA · +18</p>' +
+        '<p style="font-size:12.5px;text-decoration:underline">@cabobrisa.delivery</p>' +
+      '</div>';
     sheetEl.hidden = false;
     Array.prototype.forEach.call(sheetBody.querySelectorAll(".sheet-item"), function (b) {
       b.addEventListener("click", function () { abrirPainel(b.dataset.p); });
@@ -1624,9 +1688,106 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       return;
     }
     if (id === "calc") {
-      doc.innerHTML = '<div class="calc-linha"><input id="cg" type="number" min="0" step="1" value="5"><span class="calc-saida">gramas</span></div><p class="calc-saida">Dá para <b id="cs">1</b> baseado(s).</p>';
-      var cg = document.getElementById("cg"), cs = document.getElementById("cs");
-      cg.addEventListener("input", function () { cs.textContent = Math.max(0, Math.floor((parseFloat(cg.value) || 0) / 5)); });
+      var perguntas = [
+        {
+          q: "Quantas vezes por semana você fuma?",
+          opcoes: ["Quase todo dia", "Fim de semana", "De vez em quando"],
+          peso: [3, 2, 1]
+        },
+        {
+          q: "Costuma fumar sozinho ou em rolê?",
+          opcoes: ["Sempre em rolê", "Meio a meio", "Quase sempre só"],
+          peso: [1, 2, 3]
+        },
+        {
+          q: "Qual é o foco principal agora?",
+          opcoes: ["Testar / mínimo", "Manter a semana", "Estoque render mais"],
+          peso: [1, 2, 3]
+        }
+      ];
+      var passo = 0;
+      var pontos = 0;
+
+      doc.innerHTML =
+        '<h3>Quantos baseados dá?</h3>' +
+        '<p class="nota">5g por baseado, na régua da casa.</p>' +
+        '<div class="calc-linha"><input id="cg" type="number" min="0" step="1" value="5"><span class="calc-saida">gramas</span></div>' +
+        '<p class="calc-saida">Dá para <b id="cs">1</b> baseado(s).</p>' +
+        '<h3 style="margin-top:18px">Qual tamanho serve?</h3>' +
+        '<div id="quizBox"></div>';
+
+      var cg = document.getElementById("cg");
+      var cs = document.getElementById("cs");
+      cg.addEventListener("input", function () {
+        cs.textContent = Math.max(0, Math.floor((parseFloat(cg.value) || 0) / 5));
+      });
+
+      var quizBox = document.getElementById("quizBox");
+      function renderQuiz() {
+        if (passo >= perguntas.length) {
+          var sugestao = pontos <= 4
+            ? "Prensado 5g — fecha bem para começar ou testar."
+            : (pontos <= 7 ? "Prensado 5g ou 2×5g — bom equilíbrio para a semana." : "Kit 20g — melhor custo por grama.");
+          quizBox.innerHTML =
+            '<div class="premio"><div class="cod">Resultado</div><p>' + escHtml(sugestao) + '</p></div>' +
+            '<button class="btn-sec" id="refazerQuiz" type="button" style="margin-top:10px">Refazer quiz</button>';
+          document.getElementById("refazerQuiz").addEventListener("click", function () {
+            passo = 0;
+            pontos = 0;
+            renderQuiz();
+          });
+          return;
+        }
+        var atual = perguntas[passo];
+        quizBox.innerHTML =
+          '<p style="font-size:12px;letter-spacing:.12em;opacity:.65;margin-bottom:6px">' + (passo + 1) + ' DE ' + perguntas.length + '</p>' +
+          '<p style="font-weight:700;margin-bottom:10px">' + escHtml(atual.q) + '</p>' +
+          '<div class="sheet-list">' +
+          atual.opcoes.map(function (txt, idx) {
+            return '<button class="sheet-item" type="button" data-idx="' + idx + '" style="--c:#2fb9ff"><span>' + escHtml(txt) + '</span><b>›</b></button>';
+          }).join("") +
+          '</div>';
+        Array.prototype.forEach.call(quizBox.querySelectorAll("button[data-idx]"), function (btn) {
+          btn.addEventListener("click", function () {
+            var idx = parseInt(btn.getAttribute("data-idx"), 10) || 0;
+            pontos += atual.peso[idx] || 1;
+            passo += 1;
+            renderQuiz();
+          });
+        });
+      }
+      renderQuiz();
+      return;
+    }
+    if (id === "ranking") {
+      doc.innerHTML =
+        '<p class="nota">Resumo de clientes recorrentes da casa (atualizado manualmente pela operação).</p>' +
+        '<div class="aval"><div class="quem">1º · Cliente recorrente</div><p>Pedidos frequentes na região de Cabo Frio.</p></div>' +
+        '<div class="aval"><div class="quem">2º · Parceiro de rolê</div><p>Combos de prensado e kits mensais.</p></div>';
+      return;
+    }
+    if (id === "diario") {
+      doc.innerHTML =
+        '<p class="nota">Notas rápidas da operação e avisos do dia.</p>' +
+        '<p>Disponibilidade e previsão de saída sempre confirmadas no WhatsApp antes do Pix.</p>';
+      return;
+    }
+    if (id === "cesta") {
+      doc.innerHTML =
+        '<p class="nota">Ação solidária vinculada à operação local.</p>' +
+        '<p>Consulte a campanha ativa e como participar diretamente pelo chat ou WhatsApp.</p>';
+      return;
+    }
+    if (id === "indique") {
+      doc.innerHTML =
+        '<p class="nota">Indique um amigo e combine o benefício na confirmação do pedido.</p>' +
+        '<p>Envie o número do seu último pedido junto com a indicação no WhatsApp.</p>';
+      return;
+    }
+    if (id === "anonimo") {
+      doc.innerHTML =
+        '<p class="nota">Pedido sem vincular nome ou conta salva no navegador.</p>' +
+        '<p>Abra a <strong>SHOP</strong>, calcule o frete e finalize informando apenas o ponto de encontro no WhatsApp.</p>';
       return;
     }
     doc.innerHTML = '<p>Consulte os detalhes pelo chat ou WhatsApp.</p>';
