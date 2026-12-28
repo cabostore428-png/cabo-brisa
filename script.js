@@ -77,7 +77,7 @@ function tocar(freq, dur, tipo) {
     var o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.type = tipo || 'triangle';
     o.frequency.value = freq;
-    g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+    g.gain.setValueToValueAtTime ? g.gain.setValueAtTime(0.06, audioCtx.currentTime) : null;
     g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
     o.connect(g); g.connect(audioCtx.destination);
     o.start(); o.stop(audioCtx.currentTime + dur);
@@ -1104,6 +1104,10 @@ function alternarChat() {
 }
 
 function abrirChat() {
+  if (!chatId) {
+    var salvo = localStorage.getItem(CHAVE_CHAT);
+    if (salvo) chatId = salvo;
+  }
   if (chatId) {
     buscarChat();
     clearInterval(chatTimer);
@@ -1113,7 +1117,7 @@ function abrirChat() {
   fetch(url('/api/chat/abrir'), { method: 'POST', credentials: 'include' })
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      chatId = d.id;
+      chatId = d.chave || d.id;
       try { localStorage.setItem(CHAVE_CHAT, String(chatId)); } catch (e) {}
       buscarChat();
       clearInterval(chatTimer);
@@ -1123,16 +1127,17 @@ function abrirChat() {
 
 function buscarChat() {
   if (!chatId) return;
-  fetch(url('/api/chat/' + chatId + '?desde=' + chatUltimo), { cache: 'no-store' })
+  fetch(url('/api/chat/' + encodeURIComponent(chatId) + '?desde=' + chatUltimo), { cache: 'no-store' })
     .then(function (r) { return r.json(); })
     .then(function (lista) {
+      if (!Array.isArray(lista)) return;
       var corpo = document.getElementById('chatCorpo');
       for (var i = 0; i < lista.length; i++) {
         var d = document.createElement('div');
         d.className = 'chat-msg ' + (lista[i].de === 'loja' ? 'loja' : 'cliente');
         d.textContent = lista[i].texto;
         corpo.appendChild(d);
-        chatUltimo++;
+        if (lista[i].id > chatUltimo) chatUltimo = lista[i].id;
       }
       if (lista.length) { corpo.scrollTop = corpo.scrollHeight; tocar(560, 0.07); }
     }).catch(function () {});
@@ -1143,7 +1148,7 @@ function enviarChat() {
   var texto = campo.value.trim();
   if (!texto || !chatId) return;
   campo.value = '';
-  fetch(url('/api/chat/' + chatId), {
+  fetch(url('/api/chat/' + encodeURIComponent(chatId)), {
     method: 'POST', credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ texto: texto })
