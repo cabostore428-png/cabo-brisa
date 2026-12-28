@@ -1532,9 +1532,14 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
           '<button type="button" data-v="5" aria-label="5 estrelas">★</button>' +
         '</div>' +
         '<div class="campo"><label for="comentario">Comentário</label><textarea id="comentario" rows="3" maxlength="240" placeholder="Como foi sua experiência?"></textarea></div>' +
-        '<div class="campo"><label for="pedidoAval">Número do pedido</label><input id="pedidoAval" maxlength="16" placeholder="Ex.: CB123456"></div>' +
+        '<div class="campo"><label for="pedidoAval">Número do pedido</label><input id="pedidoAval" maxlength="20" placeholder="Ex.: CB123456"></div>' +
         '<button class="btn-sec" id="btnEnviarAval" type="button" style="border-color:#ff4fa3;color:#fff;background:rgba(255,79,163,.16)">Enviar</button>' +
         '<div id="resultadoAval"></div>';
+
+      try {
+        var pedidoSalvo = localStorage.getItem("cb_ultimo_pedido") || "";
+        if (pedidoSalvo) document.getElementById("pedidoAval").value = pedidoSalvo;
+      } catch (err) {}
 
       var notaAtual = 5;
       var btnsEst = Array.prototype.slice.call(doc.querySelectorAll("#estrelas button"));
@@ -1584,7 +1589,6 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
               return;
             }
             document.getElementById("comentario").value = "";
-            document.getElementById("pedidoAval").value = "";
             if (res.d && res.d.cupom) {
               resEl.innerHTML = '<div class="premio"><div class="cod">' + escHtml(res.d.cupom) + '</div><p>Cupom de R$ 2,00 gerado para a próxima compra.</p></div>';
             }
@@ -1611,7 +1615,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (id === "como") {
       doc.innerHTML =
         '<div class="passo"><b>1</b><p>Escolhe os itens na loja e calcula o frete antes de finalizar.</p></div>' +
-        '<div class="passo"><b>2</b><p>Finaliza e o pedido segue com o frete incluído para WhatsApp/Telegram.</p></div>' +
+        '<div class="passo"><b>2</b><p>Finaliza e o pedido gera um número e segue com o frete incluído para WhatsApp.</p></div>' +
         '<div class="passo"><b>3</b><p>Manda o endereço e o Pix para confirmação.</p></div>';
       return;
     }
@@ -1727,7 +1731,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       textoFrete: textoFrete,
       cepFormatado: cepFormatado,
       itensPayload: itensPayload,
-      whatsappUrl: "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(lines.join("\n")),
+      lines: lines,
       s: s
     };
   }
@@ -1783,7 +1787,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       var resumo = montarResumoPedido();
       btnFinalizar.classList.remove("disabled");
       btnFinalizar.setAttribute("aria-disabled", "false");
-      btnFinalizar.href = resumo.whatsappUrl;
+      btnFinalizar.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(resumo.lines.join("\n"));
     }
   }
 
@@ -1813,10 +1817,22 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     e.preventDefault();
     finalizeSound();
     var resumo = montarResumoPedido();
+    var codigoFallback = "CB" + String(Date.now()).slice(-6) + String(Math.floor(Math.random() * 90 + 10));
+
+    function concluirComCodigo(codigo) {
+      var num = String(codigo || codigoFallback).trim().toUpperCase();
+      try { localStorage.setItem("cb_ultimo_pedido", num); } catch (err) {}
+      var texto = resumo.lines.concat(["Pedido: " + num]).join("\n");
+      var url = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(texto);
+      showToast("Pedido " + num + " gerado.");
+      window.open(url, "_blank", "noopener");
+    }
+
     fetch(API + "/api/pedidos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        codigo: codigoFallback,
         nome: (resumo.s && resumo.s.nome) || "Cliente Cabo Brisa",
         telefone: (resumo.s && resumo.s.zap) || "",
         endereco: "CEP " + resumo.cepFormatado + " — " + (freteEstado.bairro || "Cabo Frio"),
@@ -1826,9 +1842,15 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         fora_regiao: freteEstado.fora,
         obs: "Frete: " + resumo.textoFrete
       })
-    }).catch(function () {}).finally(function () {
-      window.open(resumo.whatsappUrl, "_blank", "noopener");
-    });
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        var codigoApi = data && (data.codigo || data.numero || data.pedido || data.id);
+        concluirComCodigo(codigoApi || codigoFallback);
+      })
+      .catch(function () {
+        concluirComCodigo(codigoFallback);
+      });
   });
 
   var cartWrap = document.getElementById("cartWrap"), cartToggle = document.getElementById("cartToggle");
