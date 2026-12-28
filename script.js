@@ -1,4 +1,4 @@
-/* ===== Cabo Brisa — script v17 ===== */
+/* ===== Cabo Brisa — script v17 (corrigido) ===== */
 
 var CHAVE = 'cabo-brisa-carrinho-9';
 var CHAVE_CUPOM = 'cb-cupom';
@@ -14,7 +14,7 @@ var CHAVE_SOM = 'cb-som';
 var CHAVE_BARRA = 'cb-barra-vista';
 
 var MINIMO = 20;
-var GRATIS_ACIMA = 70;
+var GRATIS_ACIMA = 80;
 var MEU_WHATS = '5522981551818';
 var MEU_TELEGRAM = 'cabobrisa';
 var CUPOM_VALOR = 5;
@@ -33,6 +33,18 @@ var KITS = {
   kit2: { nome: 'Kit 20 g', g: 20, preco: 80 }
 };
 
+var FAIXAS_FRETE = [
+  [28900, 28902, 'Centro', 5],
+  [28903, 28904, 'Passagem', 6],
+  [28905, 28906, 'Vila Nova', 6],
+  [28907, 28908, 'Palmeiras / Braga', 7],
+  [28909, 28910, 'Foguete', 8],
+  [28911, 28912, 'Jardim Esperança', 7],
+  [28913, 28914, 'São Cristóvão / Ogiva', 8],
+  [28915, 28916, 'Porto do Carro', 7],
+  [28917, 28919, 'Tamoios / Peró', 12]
+];
+
 var DESTAQUES = [
   { nome: 'Rafa', g: 120 },
   { nome: 'Bia', g: 95 },
@@ -44,6 +56,8 @@ var ESTOQUE = { maconha: 0, mdma: 0 };
 var cart = [];
 var frete = null;
 var zonaFrete = '';
+var foraRegiao = false;
+var cepCalculado = '';
 var descontoCupom = 0;
 var descontoIndicacao = 0;
 var codigoIndicador = '';
@@ -53,9 +67,10 @@ var enderecoAtual = '';
 var remoto = false;
 var conta = null;
 var modoConta = 'entrar';
-var chatId = 0;
+var chatId = '';
 var chatUltimo = 0;
 var chatTimer = null;
+var chatVistos = {};
 var somLigado = true;
 var audioCtx = null;
 var codigoPendente = '';
@@ -67,6 +82,7 @@ function numero(n) { return String(n).replace('.', ','); }
 function formatar(v) { return 'R$ ' + Number(v || 0).toFixed(2).replace('.', ','); }
 function ler(c, padrao) { try { var v = JSON.parse(localStorage.getItem(c)); return v == null ? padrao : v; } catch (e) { return padrao; } }
 function gravar(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch (e) {} }
+function byId(id) { return document.getElementById(id); }
 
 /* ---------- som ---------- */
 
@@ -77,7 +93,7 @@ function tocar(freq, dur, tipo) {
     var o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.type = tipo || 'triangle';
     o.frequency.value = freq;
-    g.gain.setValueToValueAtTime ? g.gain.setValueAtTime(0.06, audioCtx.currentTime) : null;
+    if (g.gain.setValueAtTime) g.gain.setValueAtTime(0.06, audioCtx.currentTime);
     g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
     o.connect(g); g.connect(audioCtx.destination);
     o.start(); o.stop(audioCtx.currentTime + dur);
@@ -94,14 +110,17 @@ function somErro() { tocar(220, 0.16, 'sawtooth'); }
 function alternarSom() {
   somLigado = !somLigado;
   gravar(CHAVE_SOM, somLigado);
-  document.getElementById('btnSom').textContent = somLigado ? 'Som' : 'Mudo';
-  var a = document.getElementById('ambiente');
+  var btn = byId('btnSom');
+  if (btn) btn.textContent = somLigado ? 'Som' : 'Mudo';
+  var a = byId('ambiente');
+  if (!a) return;
   if (somLigado) { a.play().catch(function () {}); tocar(600, 0.1); }
   else a.pause();
 }
 
 function iniciarAmbiente() {
-  var a = document.getElementById('ambiente');
+  var a = byId('ambiente');
+  if (!a) return;
   a.volume = 0;
   a.play().then(function () {
     var v = 0;
@@ -116,9 +135,8 @@ function iniciarAmbiente() {
 /* ---------- abertura ---------- */
 
 function montarTablete() {
-  var palco = document.getElementById('palco');
-  if (!palco) return;
-  if (!('WebGLRenderingContext' in window)) return;
+  var palco = byId('palco');
+  if (!palco || !('WebGLRenderingContext' in window)) return;
 
   var s = document.createElement('script');
   s.src = 'https://cdn.jsdelivr.net/npm/three@0.140.0/build/three.min.js';
@@ -127,7 +145,7 @@ function montarTablete() {
 }
 
 function iniciar3D() {
-  var palco = document.getElementById('palco');
+  var palco = byId('palco');
   var img = palco && palco.querySelector('img');
   if (!window.THREE || !img) return;
   if (img.complete && img.naturalWidth) construir();
@@ -212,7 +230,7 @@ function iniciar3D() {
 }
 
 function ligarAbertura() {
-  var toldo = document.getElementById('toldo');
+  var toldo = byId('toldo');
   if (!toldo) return;
   window.addEventListener('scroll', function () {
     toldo.classList.toggle('aberto', window.scrollY > 40);
@@ -222,7 +240,7 @@ function ligarAbertura() {
 /* ---------- movimento ---------- */
 
 function animarEntrada() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !window.IntersectionObserver) return;
 
   var alvos = document.querySelectorAll('main section > *');
   var obs = new IntersectionObserver(function (entradas) {
@@ -243,7 +261,7 @@ function animarEntrada() {
 
 function parallaxAbertura() {
   var foto = document.querySelector('.hero picture img');
-  var palco = document.getElementById('palco');
+  var palco = byId('palco');
   if (!foto) return;
 
   window.addEventListener('scroll', function () {
@@ -253,7 +271,7 @@ function parallaxAbertura() {
     if (palco) palco.style.transform = 'translate3d(0,' + (y * 0.06) + 'px,0)';
   }, { passive: true });
 
-  var hero = document.getElementById('hero');
+  var hero = byId('hero');
   if (!hero) return;
   hero.addEventListener('pointermove', function (e) {
     var x = (e.clientX / window.innerWidth - 0.5) * 14;
@@ -265,7 +283,8 @@ function parallaxAbertura() {
 /* ---------- cardápio ---------- */
 
 function montarCards() {
-  var alvo = document.getElementById('cards');
+  var alvo = byId('cards');
+  if (!alvo) return;
   var html = '';
   for (var id in PRODUTOS) {
     var p = PRODUTOS[id];
@@ -287,7 +306,7 @@ function montarCards() {
   alvo.innerHTML = html;
 
   for (var k in PRODUTOS) {
-    var caixa = document.getElementById('espera-' + k);
+    var caixa = byId('espera-' + k);
     if (!caixa) continue;
     caixa.innerHTML = '<div class="espera">'
       + '<input id="zap-' + k + '" inputmode="tel" maxlength="16" placeholder="WhatsApp se faltar">'
@@ -297,7 +316,8 @@ function montarCards() {
 }
 
 function montarKits() {
-  var alvo = document.getElementById('kits');
+  var alvo = byId('kits');
+  if (!alvo) return;
   var html = '';
   for (var k in KITS) {
     html += '<div class="kit">'
@@ -320,14 +340,15 @@ function carregar() {
 function salvar() { gravar(CHAVE, cart); }
 
 function alternarCarrinho() {
-  document.getElementById('carrinho').classList.toggle('aberta');
+  var el = byId('carrinho');
+  if (el) el.classList.toggle('aberta');
   somClique();
 }
 
 function adicionar(id) {
   var p = PRODUTOS[id];
-  var campo = document.getElementById('q-' + id);
-  var g = Math.max(p.min, Number(campo.value) || p.min);
+  var campo = byId('q-' + id);
+  var g = Math.max(p.min, Number(campo && campo.value) || p.min);
 
   for (var i = 0; i < cart.length; i++) {
     if (cart[i].id === id && !cart[i].brinde && !cart[i].kit) {
@@ -385,67 +406,107 @@ function consumo() {
   return { maconha: m, mdma: c };
 }
 
+function calcularTotais() {
+  var subtotal = subtotalAtual();
+  var calculado = frete !== null || foraRegiao;
+  var gratis = !foraRegiao && calculado && subtotal >= GRATIS_ACIMA;
+  var taxa = !calculado || foraRegiao ? 0 : (gratis ? 0 : frete);
+  var base = subtotal + taxa;
+  var desc = Math.min(descontoCupom + descontoIndicacao, base);
+  var total = Math.max(0, base - desc);
+
+  var entregaTexto = '—';
+  if (calculado) {
+    if (foraRegiao) entregaTexto = 'a combinar no WhatsApp';
+    else if (gratis) entregaTexto = 'grátis';
+    else entregaTexto = formatar(taxa);
+  }
+
+  return {
+    subtotal: subtotal,
+    calculado: calculado,
+    gratis: gratis,
+    taxa: taxa,
+    desc: desc,
+    total: total,
+    entregaTexto: entregaTexto
+  };
+}
+
 function limpar() {
   cart = [];
   descontoCupom = 0;
   descontoIndicacao = 0;
   codigoIndicador = '';
   codigoPendente = '';
-  var cup = document.getElementById('cupom');
+  var cup = byId('cupom');
   if (cup) cup.value = '';
   salvar(); render();
 }
 
 function render() {
-  var alvo = document.getElementById('itens');
-  var html = '';
-  for (var i = 0; i < cart.length; i++) {
-    var it = cart[i], nome, preco;
-    if (it.brinde) { nome = it.g + ' g de ' + PRODUTOS[it.id].nome + ' (amostra)'; preco = 'grátis'; }
-    else if (it.kit && KITS[it.kit]) { nome = KITS[it.kit].nome; preco = formatar(KITS[it.kit].preco); }
-    else {
-      nome = it.g + ' ' + (PRODUTOS[it.id].unidade || 'g') + ' de ' + PRODUTOS[it.id].nome;
-      preco = formatar(it.g * PRODUTOS[it.id].precoG);
+  var alvo = byId('itens');
+  if (alvo) {
+    var html = '';
+    for (var i = 0; i < cart.length; i++) {
+      var it = cart[i], nome, preco;
+      if (it.brinde) { nome = it.g + ' g de ' + PRODUTOS[it.id].nome + ' (amostra)'; preco = 'grátis'; }
+      else if (it.kit && KITS[it.kit]) { nome = KITS[it.kit].nome; preco = formatar(KITS[it.kit].preco); }
+      else {
+        nome = it.g + ' ' + (PRODUTOS[it.id].unidade || 'g') + ' de ' + PRODUTOS[it.id].nome;
+        preco = formatar(it.g * PRODUTOS[it.id].precoG);
+      }
+
+      html += '<div class="item"><span class="nome">' + esc(nome) + '</span>'
+        + '<span class="preco">' + preco + '</span>'
+        + '<button onclick="remover(' + i + ')" aria-label="remover">✕</button></div>';
     }
-
-    html += '<div class="item"><span class="nome">' + esc(nome) + '</span>'
-      + '<span class="preco">' + preco + '</span>'
-      + '<button onclick="remover(' + i + ')" aria-label="remover">✕</button></div>';
+    alvo.innerHTML = html;
   }
-  alvo.innerHTML = html;
 
-  var subtotal = subtotalAtual();
-  var gratis = subtotal >= GRATIS_ACIMA;
-  var taxa = gratis ? 0 : (frete || 0);
-  var base = subtotal + taxa;
-  var desc = Math.min(descontoCupom + descontoIndicacao, base);
-  var total = Math.max(0, base - desc);
-
-  document.getElementById('subtotal').textContent = formatar(subtotal);
-  document.getElementById('entrega').textContent = gratis ? 'grátis' : (frete === null ? '—' : formatar(taxa));
-  document.getElementById('total').textContent = formatar(total);
-  document.getElementById('contador').textContent = cart.length;
-  document.getElementById('vazio').style.display = cart.length ? 'none' : 'block';
-  document.getElementById('linhaDesconto').style.display = desc > 0 ? 'flex' : 'none';
-  document.getElementById('desconto').textContent = '- ' + formatar(desc);
+  var t = calcularTotais();
+  if (byId('subtotal')) byId('subtotal').textContent = formatar(t.subtotal);
+  if (byId('entrega')) byId('entrega').textContent = t.entregaTexto;
+  if (byId('total')) byId('total').textContent = formatar(t.total);
+  if (byId('contador')) byId('contador').textContent = cart.length;
+  if (byId('vazio')) byId('vazio').style.display = cart.length ? 'none' : 'block';
+  if (byId('linhaDesconto')) byId('linhaDesconto').style.display = t.desc > 0 ? 'flex' : 'none';
+  if (byId('desconto')) byId('desconto').textContent = '- ' + formatar(t.desc);
 
   atualizarLinks();
 }
 
 function calcularFrete() {
-  var cep = document.getElementById('cep').value.replace(/\D/g, '');
-  var msg = document.getElementById('freteMsg');
+  var campoCep = byId('cep');
+  var msg = byId('freteMsg');
+  var cep = (campoCep && campoCep.value || '').replace(/\D/g, '');
 
-  if (cep.length !== 8) { msg.textContent = 'CEP com 8 dígitos.'; somErro(); return; }
+  if (cep.length !== 8) {
+    frete = null; foraRegiao = false; zonaFrete = ''; cepCalculado = '';
+    if (msg) msg.textContent = 'CEP com 8 dígitos.';
+    somErro(); render(); return;
+  }
 
-  var p = Number(cep.slice(0, 5));
-  if (p >= 28900 && p <= 28929) { zonaFrete = 'Cabo Frio'; frete = 5; }
-  else if (p >= 28930 && p <= 28949) { zonaFrete = 'Cabo Frio (interior)'; frete = 8; }
-  else if (p >= 28950 && p <= 28959) { zonaFrete = 'Armação dos Búzios'; frete = 12; }
-  else { zonaFrete = ''; frete = null; }
+  var p5 = parseInt(cep.slice(0, 5), 10);
+  var faixa = null;
+  for (var i = 0; i < FAIXAS_FRETE.length; i++) {
+    if (p5 >= FAIXAS_FRETE[i][0] && p5 <= FAIXAS_FRETE[i][1]) { faixa = FAIXAS_FRETE[i]; break; }
+  }
 
-  if (frete === null) { msg.textContent = 'Fora da área de entrega.'; somErro(); }
-  else { msg.textContent = zonaFrete + ' · entrega ' + formatar(frete); tocar(700, 0.09); }
+  cepCalculado = cep.slice(0, 5) + '-' + cep.slice(5);
+  if (!faixa) {
+    foraRegiao = true;
+    frete = 0;
+    zonaFrete = 'Fora de Cabo Frio';
+    if (msg) msg.textContent = 'Fora da região de Cabo Frio · frete a combinar no WhatsApp.';
+    tocar(520, 0.09);
+  } else {
+    foraRegiao = false;
+    zonaFrete = faixa[2];
+    frete = faixa[3];
+    if (msg) msg.textContent = zonaFrete + ' · entrega ' + formatar(frete) + (subtotalAtual() >= GRATIS_ACIMA ? ' (grátis acima de R$ 80)' : '');
+    tocar(700, 0.09);
+  }
 
   render();
 }
@@ -453,11 +514,9 @@ function calcularFrete() {
 /* ---------- cupom e indicação ---------- */
 
 function aplicarCupom() {
-  var campo = document.getElementById('cupom');
-  var v = campo.value.trim().toUpperCase();
-  if (!v) return;
-
-  if (v === meuCodigo()) { somErro(); return; }
+  var campo = byId('cupom');
+  var v = (campo && campo.value || '').trim().toUpperCase();
+  if (!v || v === meuCodigo()) { somErro(); return; }
 
   if (v === ler(CHAVE_PREMIO, '')) {
     descontoCupom = INDICACAO_VALOR; tocar(760, 0.12); render(); return;
@@ -474,8 +533,8 @@ function aplicarCupom() {
 }
 
 function aplicarIndicacao() {
-  var campo = document.getElementById('indicacao');
-  var v = campo.value.trim().toUpperCase();
+  var campo = byId('indicacao');
+  var v = (campo && campo.value || '').trim().toUpperCase();
   if (!v || v === meuCodigo()) { somErro(); return; }
   descontoIndicacao = INDICACAO_VALOR;
   codigoIndicador = v;
@@ -487,7 +546,8 @@ function aplicarIndicacao() {
 
 function marcarAmostra(ligado) {
   var usada = ler(CHAVE_AMOSTRA, false);
-  if (usada && ligado) { document.getElementById('amostraCheck').checked = false; return; }
+  var check = byId('amostraCheck');
+  if (usada && ligado) { if (check) check.checked = false; return; }
 
   if (ligado) {
     if (!temBrinde()) cart.push({ id: 'maconha', g: 1, brinde: true });
@@ -501,8 +561,9 @@ function marcarAmostra(ligado) {
 
 function atualizarAmostra() {
   var usada = ler(CHAVE_AMOSTRA, false);
-  var check = document.getElementById('amostraCheck');
-  var estado = document.getElementById('amostraEstado');
+  var check = byId('amostraCheck');
+  var estado = byId('amostraEstado');
+  if (!check || !estado) return;
   if (usada) {
     check.checked = false;
     check.disabled = true;
@@ -521,10 +582,11 @@ function liberarAmostra() {
 /* ---------- baseados ---------- */
 
 function calcularBaseado() {
-  var campo = document.getElementById('calcG');
-  if (!campo) return;
+  var campo = byId('calcG');
+  var saida = byId('calcSaida');
+  if (!campo || !saida) return;
   var g = Number(campo.value) || 0;
-  document.getElementById('calcSaida').textContent = Math.floor(g / 5);
+  saida.textContent = Math.floor(g / 5);
 }
 
 /* ---------- quiz ---------- */
@@ -533,36 +595,18 @@ var quizPasso = 0;
 var quizPeso = { freq: 1, vez: 1, divisao: 1 };
 
 var QUIZ = [
-  {
-    pergunta: 'Com que frequência você fuma?',
-    opcoes: [
-      ['Todo dia', 1.4], ['Algumas vezes na semana', 1], ['Só no fim de semana', 0.7], ['É a primeira vez', 0.5]
-    ]
-  },
-  {
-    pergunta: 'Quanto você fuma por vez?',
-    opcoes: [
-      ['Uma tragada', 0.5], ['Meio baseado', 2], ['Um baseado inteiro', 5], ['Mais de um', 8]
-    ]
-  },
-  {
-    pergunta: 'Fuma sozinho?',
-    opcoes: [
-      ['Sozinho', 1], ['Divido com uma pessoa', 1.6], ['Divido com duas ou mais', 2.2]
-    ]
-  },
-  {
-    pergunta: 'Quanto quer gastar hoje?',
-    opcoes: [
-      ['Até R$ 25', 5], ['Até R$ 45', 10], ['Até R$ 80', 20], ['Tanto faz', 15]
-    ]
-  }
+  { pergunta: 'Com que frequência você fuma?', opcoes: [['Todo dia', 1.4], ['Algumas vezes na semana', 1], ['Só no fim de semana', 0.7], ['É a primeira vez', 0.5]] },
+  { pergunta: 'Quanto você fuma por vez?', opcoes: [['Uma tragada', 0.5], ['Meio baseado', 2], ['Um baseado inteiro', 5], ['Mais de um', 8]] },
+  { pergunta: 'Fuma sozinho?', opcoes: [['Sozinho', 1], ['Divido com uma pessoa', 1.6], ['Divido com duas ou mais', 2.2]] },
+  { pergunta: 'Quanto quer gastar hoje?', opcoes: [['Até R$ 25', 5], ['Até R$ 45', 10], ['Até R$ 80', 20], ['Tanto faz', 15]] }
 ];
 
 function montarQuiz() {
-  var corpo = document.getElementById('quizCorpo');
-  var barra = document.getElementById('quizBarra');
-  document.getElementById('quizConta').textContent = 'Monta seu pedido · ' + (quizPasso + 1) + ' de ' + QUIZ.length;
+  var corpo = byId('quizCorpo');
+  var barra = byId('quizBarra');
+  var contaEl = byId('quizConta');
+  if (!corpo || !barra || !contaEl) return;
+  contaEl.textContent = 'Monta seu pedido · ' + (quizPasso + 1) + ' de ' + QUIZ.length;
 
   var b = '';
   for (var i = 0; i < QUIZ.length; i++) b += '<i class="' + (i <= quizPasso ? 'on' : '') + '"></i>';
@@ -595,9 +639,9 @@ function responderQuiz(i) {
   if (quizPeso.teto && g > quizPeso.teto) g = quizPeso.teto;
   if (g > 20) g = 20;
 
-  document.getElementById('quizConta').textContent = 'Sua sugestão';
-  document.getElementById('quizBarra').innerHTML = '';
-  document.getElementById('quizCorpo').innerHTML =
+  byId('quizConta').textContent = 'Sua sugestão';
+  byId('quizBarra').innerHTML = '';
+  byId('quizCorpo').innerHTML =
     '<div class="quiz-resultado">'
     + '<span class="g">' + g + ' g</span>'
     + '<p>Dá ' + Math.floor(g / 5) + ' baseado(s) e sai por ' + formatar(g * PRODUTOS.maconha.precoG) + '.</p>'
@@ -614,81 +658,78 @@ function refazerQuiz() {
   montarQuiz();
 }
 
-/* ---------- guia ---------- */
+/* ---------- guia / barra / doação / perfil ---------- */
 
 function trocarAba(nome) {
   var abas = ['pedir', 'ler', 'ficha'];
   for (var i = 0; i < abas.length; i++) {
-    var a = document.getElementById('aba-' + abas[i]);
-    var p = document.getElementById('painel-' + abas[i]);
+    var a = byId('aba-' + abas[i]);
+    var p = byId('painel-' + abas[i]);
     var on = abas[i] === nome;
-    a.setAttribute('aria-selected', on ? 'true' : 'false');
-    if (on) p.removeAttribute('hidden'); else p.setAttribute('hidden', '');
+    if (a) a.setAttribute('aria-selected', on ? 'true' : 'false');
+    if (p) { if (on) p.removeAttribute('hidden'); else p.setAttribute('hidden', ''); }
   }
   somClique();
 }
 
-/* ---------- barra de anonimato ---------- */
-
 function abrirBarra() {
-  var b = document.getElementById('barraAnon');
+  var b = byId('barraAnon');
+  if (!b) return;
   b.removeAttribute('hidden');
   document.documentElement.style.setProperty('--alt-barra', b.offsetHeight + 'px');
 }
 
 function fecharBarra() {
-  document.getElementById('barraAnon').setAttribute('hidden', '');
+  var b = byId('barraAnon');
+  if (b) b.setAttribute('hidden', '');
   document.documentElement.style.setProperty('--alt-barra', '0px');
   gravar(CHAVE_BARRA, true);
 }
 
 function irFaq() {
-  var faq = document.getElementById('faq');
+  var faq = byId('faq');
   if (faq) faq.scrollIntoView({ behavior: 'smooth' });
   var primeiro = document.querySelector('#faq details');
   if (primeiro) primeiro.open = true;
   fecharBarra();
 }
 
-/* ---------- doação ---------- */
-
 function copiarPix() {
-  var el = document.getElementById('pixChave');
+  var el = byId('pixChave');
   if (!el) return;
   var chave = el.textContent.trim();
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(chave).catch(function () {});
-  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(chave).catch(function () {});
   tocar(760, 0.12);
 }
 
-/* ---------- perfil ---------- */
-
 function montarPerfil() {
   var p = ler(CHAVE_PERFIL, {});
-  document.getElementById('pNome').value = p.nome || '';
-  document.getElementById('pZap').value = p.zap || '';
-  document.getElementById('perfil').classList.add('mostrar');
+  if (byId('pNome')) byId('pNome').value = p.nome || '';
+  if (byId('pZap')) byId('pZap').value = p.zap || '';
+  if (byId('perfil')) byId('perfil').classList.add('mostrar');
 }
 
 function salvarPerfil() {
-  var z = document.getElementById('pZap');
-  mascaraZap(z);
+  var z = byId('pZap');
+  if (z) mascaraZap(z);
   gravar(CHAVE_PERFIL, {
-    nome: document.getElementById('pNome').value.trim(),
-    zap: z.value.trim()
+    nome: (byId('pNome') && byId('pNome').value || '').trim(),
+    zap: (z && z.value || '').trim()
   });
   atualizarLinks();
 }
 
 function mascaraZap(el) {
+  if (!el) return;
   var v = el.value.replace(/\D/g, '').slice(0, 11);
   el.value = v.length > 6 ? '(' + v.slice(0, 2) + ') ' + v.slice(2, 7) + '-' + v.slice(7) : v;
 }
 
-/* ---------- ranking ---------- */
+/* ---------- ranking / diário / avaliações / espera ---------- */
 
 function carregarRanking() {
+  var alvo = byId('listaRanking');
+  if (!alvo) return;
   fetch(url('/api/ranking'), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : []; })
     .then(function (lista) {
@@ -696,46 +737,42 @@ function carregarRanking() {
       for (var i = 0; i < DESTAQUES.length && lista.length < 3; i++) {
         if (!lista.some(function (x) { return x.nome === DESTAQUES[i].nome; })) lista.push(DESTAQUES[i]);
       }
-      var alvo = document.getElementById('listaRanking');
       if (!lista.length) { alvo.innerHTML = '<p class="rank-vazio">Ninguém no ranking ainda.</p>'; return; }
       var html = '';
       for (var j = 0; j < lista.length; j++) {
-        html += '<div class="rank-item"><span class="pos">' + (j + 1) + '</span>'
-          + '<span>' + esc(lista[j].nome) + '</span><span class="g">' + lista[j].g + ' g</span></div>';
+        html += '<div class="rank-item"><span class="pos">' + (j + 1) + '</span><span>' + esc(lista[j].nome) + '</span><span class="g">' + lista[j].g + ' g</span></div>';
       }
       alvo.innerHTML = html;
     }).catch(function () {});
 }
 
-/* ---------- diário ---------- */
-
 function carregarDiario() {
+  var alvo = byId('listaDiario');
+  if (!alvo) return;
   fetch(url('/api/diario'), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : []; })
     .then(function (lista) {
-      var alvo = document.getElementById('listaDiario');
       if (!Array.isArray(lista) || !lista.length) { alvo.innerHTML = '<p class="rank-vazio">Nada registrado ainda.</p>'; return; }
       var html = '';
       for (var i = 0; i < lista.length; i++) {
-        html += '<div class="diario-item"><span class="quando">' + esc(lista[i].quando || '') + '</span>'
-          + '<p>' + esc(lista[i].texto) + '</p></div>';
+        html += '<div class="diario-item"><span class="quando">' + esc(lista[i].quando || '') + '</span><p>' + esc(lista[i].texto) + '</p></div>';
       }
       alvo.innerHTML = html;
     }).catch(function () {});
 }
 
-/* ---------- avaliações ---------- */
-
 function nota(n) {
   notaAtual = n;
-  var b = document.getElementById('estrelas').querySelectorAll('button');
+  var est = byId('estrelas');
+  if (!est) return;
+  var b = est.querySelectorAll('button');
   for (var i = 0; i < b.length; i++) b[i].className = i < n ? 'on' : '';
   somClique();
 }
 
 function enviarAval() {
-  var texto = document.getElementById('comentario').value.trim();
-  var pedido = document.getElementById('pedidoAval').value.trim().toUpperCase();
+  var texto = (byId('comentario') && byId('comentario').value || '').trim();
+  var pedido = (byId('pedidoAval') && byId('pedidoAval').value || '').trim().toUpperCase();
   if (!notaAtual) { alert('Escolha uma nota.'); return; }
   if (texto.length < 3) { alert('Escreva um comentário.'); return; }
 
@@ -754,8 +791,8 @@ function enviarAval() {
     body: JSON.stringify({ nota: notaAtual, texto: texto, pedido: pedido })
   }).catch(function () {});
 
-  document.getElementById('comentario').value = '';
-  document.getElementById('pedidoAval').value = '';
+  if (byId('comentario')) byId('comentario').value = '';
+  if (byId('pedidoAval')) byId('pedidoAval').value = '';
   notaAtual = 0;
   nota(0);
   tocar(800, 0.14);
@@ -766,22 +803,21 @@ function enviarAval() {
 function darPremio() {
   var cod = 'AVAL' + Math.floor(100 + Math.random() * 900);
   gravar(CHAVE_PREMIO, cod);
-  document.getElementById('premioCod').textContent = cod;
-  document.getElementById('caixaPremio').removeAttribute('hidden');
+  if (byId('premioCod')) byId('premioCod').textContent = cod;
+  if (byId('caixaPremio')) byId('caixaPremio').removeAttribute('hidden');
 }
 
 function copiarPremio() {
-  var cod = document.getElementById('premioCod').textContent;
-  var campo = document.getElementById('cupom');
-  if (campo) { campo.value = cod; descontoCupom = INDICACAO_VALOR; render(); }
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(cod).catch(function () {});
-  }
+  var cod = byId('premioCod') ? byId('premioCod').textContent : '';
+  var campo = byId('cupom');
+  if (campo && cod) { campo.value = cod; descontoCupom = INDICACAO_VALOR; render(); }
+  if (navigator.clipboard && navigator.clipboard.writeText && cod) navigator.clipboard.writeText(cod).catch(function () {});
   tocar(760, 0.12);
 }
 
 function pintarAval(lista) {
-  var alvo = document.getElementById('listaAval');
+  var alvo = byId('listaAval');
+  if (!alvo) return;
   if (!Array.isArray(lista) || !lista.length) { alvo.innerHTML = '<p class="rank-vazio">Sem avaliações ainda.</p>'; return; }
   var html = '';
   for (var i = 0; i < lista.length; i++) {
@@ -794,37 +830,35 @@ function pintarAval(lista) {
 }
 
 function carregarAval() {
+  if (!byId('listaAval')) return;
   fetch(url('/api/avaliacoes'), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : []; })
     .then(function (lista) {
       if (Array.isArray(lista) && lista.length) pintarAval(lista);
-      else document.getElementById('listaAval').innerHTML = '<p class="rank-vazio">Sem avaliações ainda.</p>';
+      else byId('listaAval').innerHTML = '<p class="rank-vazio">Sem avaliações ainda.</p>';
     }).catch(function () {});
 }
 
-/* ---------- lista de espera ---------- */
-
 function avisar(id) {
-  var campo = document.getElementById('zap-' + id);
-  var caixa = document.getElementById('espera-' + id);
-  var zap = (campo.value || '').replace(/\D/g, '');
-  if (zap.length < 10) { campo.style.borderColor = 'var(--coral)'; campo.focus(); return; }
+  var campo = byId('zap-' + id);
+  var caixa = byId('espera-' + id);
+  var zap = ((campo && campo.value) || '').replace(/\D/g, '');
+  if (zap.length < 10) { if (campo) { campo.style.borderColor = 'var(--coral)'; campo.focus(); } return; }
 
-  var msg = 'Quero ser avisado quando ' + PRODUTOS[id].nome + ' voltar ao estoque na Cabo Brisa.'
-    + NL + NL + 'Meu WhatsApp: ' + zap;
+  var msg = 'Quero ser avisado quando ' + PRODUTOS[id].nome + ' voltar ao estoque na Cabo Brisa.' + NL + NL + 'Meu WhatsApp: ' + zap;
   window.location.href = 'https://wa.me/' + MEU_WHATS + '?text=' + encodeURIComponent(msg);
 
   var lista = ler(CHAVE_ESPERA, []);
   if (!Array.isArray(lista)) lista = [];
   if (lista.indexOf(id) < 0) { lista.push(id); gravar(CHAVE_ESPERA, lista); }
-  caixa.innerHTML = '<span class="ok">Anotado. Te chamo quando chegar.</span>';
+  if (caixa) caixa.innerHTML = '<span class="ok">Anotado. Te chamo quando chegar.</span>';
 }
 
 function restaurarEspera() {
   var lista = ler(CHAVE_ESPERA, []);
   if (!Array.isArray(lista)) return;
   for (var i = 0; i < lista.length; i++) {
-    var c = document.getElementById('espera-' + lista[i]);
+    var c = byId('espera-' + lista[i]);
     if (c) c.innerHTML = '<span class="ok">Você já está na lista.</span>';
   }
 }
@@ -840,11 +874,11 @@ function gerarCodigo() {
 
 function dadosEntrega() {
   return {
-    rua: document.getElementById('rua').value.trim(),
-    numero: document.getElementById('numero').value.trim(),
-    bairro: document.getElementById('bairro').value.trim(),
-    complemento: document.getElementById('complemento').value.trim(),
-    referencia: document.getElementById('referencia').value.trim()
+    rua: (byId('rua') && byId('rua').value || '').trim(),
+    numero: (byId('numero') && byId('numero').value || '').trim(),
+    bairro: (byId('bairro') && byId('bairro').value || '').trim(),
+    complemento: (byId('complemento') && byId('complemento').value || '').trim(),
+    referencia: (byId('referencia') && byId('referencia').value || '').trim()
   };
 }
 
@@ -852,7 +886,7 @@ function enderecoTexto() {
   var d = dadosEntrega();
   var e = d.rua + ', ' + d.numero;
   if (d.complemento) e += ' — ' + d.complemento;
-  e += ' · ' + d.bairro;
+  e += ' · ' + (d.bairro || zonaFrete || 'Cabo Frio');
   if (d.referencia) e += ' · ref.: ' + d.referencia;
   return e;
 }
@@ -860,28 +894,23 @@ function enderecoTexto() {
 function linhaItem(it) {
   if (it.brinde) return '• ' + numero(it.g) + ' g de ' + PRODUTOS[it.id].nome + ' — AMOSTRA GRÁTIS (primeira compra)';
   if (it.kit && KITS[it.kit]) return '• ' + KITS[it.kit].nome + ' — ' + formatar(KITS[it.kit].preco);
-  return '• ' + numero(it.g) + ' ' + (PRODUTOS[it.id].unidade || 'g') + ' de ' + PRODUTOS[it.id].nome
-    + ' — ' + formatar(it.g * PRODUTOS[it.id].precoG);
+  return '• ' + numero(it.g) + ' ' + (PRODUTOS[it.id].unidade || 'g') + ' de ' + PRODUTOS[it.id].nome + ' — ' + formatar(it.g * PRODUTOS[it.id].precoG);
 }
 
 function textoPedido(codigo) {
-  var subtotal = subtotalAtual();
-  var gratis = subtotal >= GRATIS_ACIMA;
-  var taxa = gratis ? 0 : (frete || 0);
-  var base = subtotal + taxa;
-  var desc = Math.min(descontoCupom + descontoIndicacao, base);
-  var total = Math.max(0, base - desc);
+  var t = calcularTotais();
+  var cepVal = (byId('cep') && byId('cep').value) || cepCalculado || '—';
 
   var l = ['*Cabo Brisa* — pedido ' + codigo, ''];
   for (var j = 0; j < cart.length; j++) l.push(linhaItem(cart[j]));
   l.push('');
-  l.push('Produtos: ' + formatar(subtotal));
-  l.push('Entrega: ' + (gratis ? 'grátis' : formatar(taxa)));
-  if (desc > 0) l.push('Desconto: - ' + formatar(desc));
-  l.push('*Total: ' + formatar(total) + '*');
+  l.push('Produtos: ' + formatar(t.subtotal));
+  l.push('Entrega: ' + t.entregaTexto + (zonaFrete ? ' (' + zonaFrete + ')' : ''));
+  if (t.desc > 0) l.push('Desconto: - ' + formatar(t.desc));
+  l.push('*Total: ' + formatar(t.total) + '*');
   if (codigoIndicador) l.push('Indicado por: ' + codigoIndicador);
   l.push('');
-  l.push('CEP: ' + document.getElementById('cep').value);
+  l.push('CEP: ' + cepVal);
   l.push('Endereço: ' + enderecoTexto());
   l.push('');
   l.push('Pago no Pix, envio o comprovante.');
@@ -891,8 +920,8 @@ function textoPedido(codigo) {
 
 function atualizarLinks() {
   if (navegando) return;
-  var aWa = document.getElementById('btnWhats');
-  var aTg = document.getElementById('btnTelegram');
+  var aWa = byId('btnWhats');
+  var aTg = byId('btnTelegram');
   if (!aWa || !aTg) return;
 
   if (!cart.length) {
@@ -911,21 +940,22 @@ function atualizarLinks() {
 function validarPedido() {
   if (!cart.length) { alert('Seu pedido está vazio.'); somErro(); return false; }
 
-  var subtotal = subtotalAtual();
-  if (!temBrinde() && subtotal < MINIMO) {
-    alert('O pedido mínimo é de ' + formatar(MINIMO) + ' em produto. Faltam ' + formatar(MINIMO - subtotal)
-      + '. Se for sua primeira compra, marca a amostra grátis de 1 g que aí você paga só a entrega.');
+  var t = calcularTotais();
+  if (!temBrinde() && t.subtotal < MINIMO) {
+    alert('O pedido mínimo é de ' + formatar(MINIMO) + ' em produto. Faltam ' + formatar(MINIMO - t.subtotal) + '.');
     somErro(); return false;
   }
-  if (subtotal < GRATIS_ACIMA && frete === null) {
-    alert('Calcule a entrega pelo CEP antes de enviar.');
-    document.getElementById('cep').focus(); somErro(); return false;
+  if (!t.calculado) {
+    alert('Calcule o frete pelo CEP antes de enviar.');
+    if (byId('cep')) byId('cep').focus();
+    somErro(); return false;
   }
 
   var d = dadosEntrega();
   if (!d.rua || !d.numero || !d.bairro) {
     alert('Preencha rua, número e bairro.');
-    document.getElementById(!d.rua ? 'rua' : !d.numero ? 'numero' : 'bairro').focus();
+    var alvo = byId(!d.rua ? 'rua' : !d.numero ? 'numero' : 'bairro');
+    if (alvo) alvo.focus();
     somErro(); return false;
   }
   return true;
@@ -939,28 +969,30 @@ function cliqueCheckout(ev) {
 }
 
 function confirmarPedido() {
-  var codigo = codigoPendente;
+  var codigo = codigoPendente || gerarCodigo();
   var endereco = enderecoTexto();
   var temAmostra = temBrinde();
   var cons = consumo();
-  var cupomUsado = document.getElementById('cupom').value.trim().toUpperCase();
+  var t = calcularTotais();
+  var cupomUsado = ((byId('cupom') && byId('cupom').value) || '').trim().toUpperCase();
   var indicador = codigoIndicador;
-  var cepUsado = document.getElementById('cep').value;
-  var totalFinal = subtotalAtual();
+  var cepUsado = ((byId('cep') && byId('cep').value) || cepCalculado || '').trim();
   var itensTexto = cart.map(linhaItem);
-  var nomeCliente = document.getElementById('pNome').value.trim();
-  var zapCliente = document.getElementById('pZap').value.trim();
+  var nomeCliente = ((byId('pNome') && byId('pNome').value) || '').trim();
+  var zapCliente = ((byId('pZap') && byId('pZap').value) || '').trim();
 
   codigoAtual = codigo;
   enderecoAtual = endereco;
   navegando = true;
 
-  document.getElementById('codigo').textContent = codigo;
-  document.getElementById('confirmacao').classList.add('mostrar');
+  if (byId('codigo')) byId('codigo').textContent = codigo;
+  if (byId('confirmacao')) byId('confirmacao').classList.add('mostrar');
 
-  document.getElementById('btnComprovante').setAttribute('href',
-    'https://wa.me/' + MEU_WHATS + '?text=' +
-    encodeURIComponent('Comprovante do pedido ' + codigo + NL + 'Segue o print do Pix.'));
+  if (byId('btnComprovante')) {
+    byId('btnComprovante').setAttribute('href',
+      'https://wa.me/' + MEU_WHATS + '?text=' +
+      encodeURIComponent('Comprovante do pedido ' + codigo + NL + 'Segue o print do Pix.'));
+  }
 
   if (temAmostra) gravar(CHAVE_AMOSTRA, true);
   limpar();
@@ -974,7 +1006,7 @@ function confirmarPedido() {
     }).catch(function () {});
   }
 
-  document.getElementById('confirmacao').scrollIntoView({ behavior: 'smooth' });
+  if (byId('confirmacao')) byId('confirmacao').scrollIntoView({ behavior: 'smooth' });
   tocar(700, 0.12);
 
   if (remoto) {
@@ -983,9 +1015,10 @@ function confirmarPedido() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         maconha: cons.maconha, cocaina: cons.mdma, amostra: temAmostra,
-        endereco: endereco, cep: cepUsado, cupom: cupomUsado,
-        indicacao: indicador, total: totalFinal,
-        nome: nomeCliente, zap: zapCliente, itens: itensTexto, pagamento: 'Pix'
+        endereco: endereco, cep: cepUsado, bairro: zonaFrete, fora_regiao: foraRegiao,
+        frete: t.taxa, cupom: cupomUsado, indicacao: indicador,
+        total: t.total, nome: nomeCliente, zap: zapCliente,
+        itens: itensTexto, pagamento: 'Pix'
       })
     }).then(function (r) {
       if (r.status === 409) {
@@ -1003,15 +1036,15 @@ function confirmarPedido() {
 }
 
 function copiarEntrega() {
-  var msg = document.getElementById('confMsg');
+  var msg = byId('confMsg');
   var texto = 'Entrega Cabo Brisa' + NL + NL + 'Endereço: ' + enderecoAtual + NL + 'Pedido: ' + codigoAtual
     + NL + NL + 'Confira o número na porta antes de entregar. O motorista não espera.';
 
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(texto).then(function () {
-      msg.textContent = 'Endereço copiado. Cola no 99.';
-    }).catch(function () { msg.textContent = texto; });
-  } else {
+      if (msg) msg.textContent = 'Endereço copiado. Cola no 99.';
+    }).catch(function () { if (msg) msg.textContent = texto; });
+  } else if (msg) {
     msg.textContent = texto;
   }
 }
@@ -1023,7 +1056,7 @@ function meuCodigo() {
   if (c) return c;
   var n = 'CB' + Math.floor(1000 + Math.random() * 9000);
   gravar(CHAVE_MEU, n);
-  var alvo = document.getElementById('meuCodigo');
+  var alvo = byId('meuCodigo');
   if (alvo) alvo.textContent = n;
   return n;
 }
@@ -1031,48 +1064,43 @@ function meuCodigo() {
 function linkIndicacao() { return location.origin + '/?ref=' + meuCodigo(); }
 
 function copiarLink() {
-  var msg = document.getElementById('msgInd');
+  var msg = byId('msgInd');
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(linkIndicacao()).then(function () {
-      msg.textContent = 'Link copiado.';
-    }).catch(function () { msg.textContent = linkIndicacao(); });
-  } else msg.textContent = linkIndicacao();
+      if (msg) msg.textContent = 'Link copiado.';
+    }).catch(function () { if (msg) msg.textContent = linkIndicacao(); });
+  } else if (msg) {
+    msg.textContent = linkIndicacao();
+  }
 }
 
 function compartilhar() {
-  var t = 'Pega aí na Cabo Brisa, entrega na porta em Cabo Frio. Usa meu código '
-    + meuCodigo() + ' e ganha R$ 2: ' + linkIndicacao();
+  var t = 'Pega aí na Cabo Brisa, entrega na porta em Cabo Frio. Usa meu código ' + meuCodigo() + ' e ganha R$ 2: ' + linkIndicacao();
   window.location.href = 'https://wa.me/?text=' + encodeURIComponent(t);
 }
 
-function abrirConta() {
-  document.getElementById('modalConta').classList.add('aberto');
-  somClique();
-}
-
-function fecharConta() {
-  document.getElementById('modalConta').classList.remove('aberto');
-}
+function abrirConta() { if (byId('modalConta')) byId('modalConta').classList.add('aberto'); somClique(); }
+function fecharConta() { if (byId('modalConta')) byId('modalConta').classList.remove('aberto'); }
 
 function trocarModo() {
   modoConta = modoConta === 'entrar' ? 'criar' : 'entrar';
-  document.getElementById('modalTitulo').textContent = modoConta === 'criar' ? 'Criar conta' : 'Entrar';
-  document.getElementById('btnEntrar').textContent = modoConta === 'criar' ? 'Criar' : 'Entrar';
-  document.getElementById('btnTroca').textContent = modoConta === 'criar' ? 'Já tenho conta' : 'Criar conta';
-  document.getElementById('camposExtra').style.display = modoConta === 'criar' ? 'block' : 'none';
+  if (byId('modalTitulo')) byId('modalTitulo').textContent = modoConta === 'criar' ? 'Criar conta' : 'Entrar';
+  if (byId('btnEntrar')) byId('btnEntrar').textContent = modoConta === 'criar' ? 'Criar' : 'Entrar';
+  if (byId('btnTroca')) byId('btnTroca').textContent = modoConta === 'criar' ? 'Já tenho conta' : 'Criar conta';
+  if (byId('camposExtra')) byId('camposExtra').style.display = modoConta === 'criar' ? 'block' : 'none';
 }
 
 function entrar() {
-  var email = document.getElementById('cEmail').value.trim();
-  var senha = document.getElementById('cSenha').value;
-  var aviso = document.getElementById('contaMsg');
-  if (!email || senha.length < 6) { aviso.textContent = 'E-mail e senha de 6 dígitos no mínimo.'; return; }
+  var email = ((byId('cEmail') && byId('cEmail').value) || '').trim();
+  var senha = (byId('cSenha') && byId('cSenha').value) || '';
+  var aviso = byId('contaMsg');
+  if (!email || senha.length < 6) { if (aviso) aviso.textContent = 'E-mail e senha de 6 dígitos no mínimo.'; return; }
 
   var corpo = { email: email, senha: senha };
   if (modoConta === 'criar') {
-    corpo.nome = document.getElementById('cNome').value.trim();
-    corpo.zap = document.getElementById('cZap').value.trim();
-    corpo.indicacao = document.getElementById('indicacao').value.trim();
+    corpo.nome = ((byId('cNome') && byId('cNome').value) || '').trim();
+    corpo.zap = ((byId('cZap') && byId('cZap').value) || '').trim();
+    corpo.indicacao = ((byId('indicacao') && byId('indicacao').value) || '').trim();
   }
 
   fetch(url('/api/' + (modoConta === 'criar' ? 'cadastro' : 'entrar')), {
@@ -1081,22 +1109,23 @@ function entrar() {
     body: JSON.stringify(corpo)
   }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
     .then(function (res) {
-      if (!res.ok) { aviso.textContent = res.d.erro || 'Não deu.'; return; }
+      if (!res.ok) { if (aviso) aviso.textContent = res.d.erro || 'Não deu.'; return; }
       conta = res.d.usuario || null;
-      document.getElementById('btnConta').textContent = conta ? conta.nome.split(' ')[0] : 'Conta';
+      if (byId('btnConta')) byId('btnConta').textContent = conta ? conta.nome.split(' ')[0] : 'Conta';
       fecharConta();
       tocar(780, 0.12);
-    }).catch(function () { aviso.textContent = 'Servidor fora.'; });
+    }).catch(function () { if (aviso) aviso.textContent = 'Servidor fora.'; });
 }
 
 /* ---------- chat ---------- */
 
 function alternarChat() {
-  var j = document.getElementById('chatJanela');
+  var j = byId('chatJanela');
+  if (!j) return;
   j.classList.toggle('aberta');
   if (j.classList.contains('aberta')) {
     abrirChat();
-    document.getElementById('chatTexto').focus();
+    if (byId('chatTexto')) byId('chatTexto').focus();
   } else {
     clearInterval(chatTimer);
   }
@@ -1131,21 +1160,27 @@ function buscarChat() {
     .then(function (r) { return r.json(); })
     .then(function (lista) {
       if (!Array.isArray(lista)) return;
-      var corpo = document.getElementById('chatCorpo');
+      var corpo = byId('chatCorpo');
+      if (!corpo) return;
+      var adicionou = false;
       for (var i = 0; i < lista.length; i++) {
+        var m = lista[i];
+        if (m.id && chatVistos[m.id]) continue;
+        if (m.id) chatVistos[m.id] = true;
         var d = document.createElement('div');
-        d.className = 'chat-msg ' + (lista[i].de === 'loja' ? 'loja' : 'cliente');
-        d.textContent = lista[i].texto;
+        d.className = 'chat-msg ' + (m.de === 'loja' ? 'loja' : 'cliente');
+        d.textContent = m.texto;
         corpo.appendChild(d);
-        if (lista[i].id > chatUltimo) chatUltimo = lista[i].id;
+        if (m.id > chatUltimo) chatUltimo = m.id;
+        adicionou = true;
       }
-      if (lista.length) { corpo.scrollTop = corpo.scrollHeight; tocar(560, 0.07); }
+      if (adicionou) { corpo.scrollTop = corpo.scrollHeight; tocar(560, 0.07); }
     }).catch(function () {});
 }
 
 function enviarChat() {
-  var campo = document.getElementById('chatTexto');
-  var texto = campo.value.trim();
+  var campo = byId('chatTexto');
+  var texto = ((campo && campo.value) || '').trim();
   if (!texto || !chatId) return;
   campo.value = '';
   fetch(url('/api/chat/' + encodeURIComponent(chatId)), {
@@ -1156,7 +1191,7 @@ function enviarChat() {
   somClique();
 }
 
-/* ---------- easter egg ---------- */
+/* ---------- easter egg / estado / inspeção ---------- */
 
 var konami = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 var konamiPos = 0;
@@ -1170,18 +1205,16 @@ document.addEventListener('keydown', function (e) {
 
 function abrirEgg() {
   var c = 'EGG' + Math.floor(100 + Math.random() * 900);
-  document.getElementById('eggCod').textContent = c;
-  document.getElementById('eggCaixa').classList.add('aberto');
+  if (byId('eggCod')) byId('eggCod').textContent = c;
+  if (byId('eggCaixa')) byId('eggCaixa').classList.add('aberto');
   gravar(CHAVE_CUPOM, c);
   tocar(880, 0.2);
 }
 
-function fecharEgg() { document.getElementById('eggCaixa').classList.remove('aberto'); }
-
-/* ---------- estado ---------- */
+function fecharEgg() { if (byId('eggCaixa')) byId('eggCaixa').classList.remove('aberto'); }
 
 function telaForaDoAr() {
-  if (document.getElementById('foraDoAr')) return;
+  if (byId('foraDoAr')) return;
   var d = document.createElement('div');
   d.id = 'foraDoAr';
   d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0a0b0d;color:#e9e5db;'
@@ -1206,15 +1239,13 @@ function sincronizar() {
       }
       if (d.usuario) {
         conta = d.usuario;
-        document.getElementById('btnConta').textContent = conta.nome.split(' ')[0];
+        if (byId('btnConta')) byId('btnConta').textContent = conta.nome.split(' ')[0];
       }
     }).catch(function () { remoto = false; });
 }
 
-/* ---------- trava de inspeção ---------- */
-
 function vigiarInspecao() {
-  var alvo = document.getElementById('travaInspecao');
+  var alvo = byId('travaInspecao');
   if (!alvo) return;
   setInterval(function () {
     var largura = window.outerWidth - window.innerWidth;
@@ -1227,13 +1258,13 @@ function vigiarInspecao() {
 
 /* ---------- início ---------- */
 
-document.getElementById('btnWhats').addEventListener('click', cliqueCheckout);
-document.getElementById('btnTelegram').addEventListener('click', cliqueCheckout);
-document.getElementById('cZap').addEventListener('input', function () { mascaraZap(this); });
+if (byId('btnWhats')) byId('btnWhats').addEventListener('click', cliqueCheckout);
+if (byId('btnTelegram')) byId('btnTelegram').addEventListener('click', cliqueCheckout);
+if (byId('cZap')) byId('cZap').addEventListener('input', function () { mascaraZap(this); });
 
 if (ler(CHAVE_SOM, true) === false) {
   somLigado = false;
-  document.getElementById('btnSom').textContent = 'Mudo';
+  if (byId('btnSom')) byId('btnSom').textContent = 'Mudo';
 }
 
 carregar();
@@ -1257,7 +1288,7 @@ animarEntrada();
 parallaxAbertura();
 
 var ref = new URLSearchParams(location.search).get('ref');
-if (ref) document.getElementById('indicacao').value = ref.toUpperCase();
+if (ref && byId('indicacao')) byId('indicacao').value = ref.toUpperCase();
 
 setTimeout(function () {
   if (!ler(CHAVE_BARRA, false)) abrirBarra();
@@ -1267,7 +1298,8 @@ setInterval(sincronizar, 30000);
 
 document.addEventListener('click', function () { if (!audioCtx) iniciarAmbiente(); }, { once: true });
 document.addEventListener('visibilitychange', function () {
-  var a = document.getElementById('ambiente');
+  var a = byId('ambiente');
+  if (!a) return;
   if (document.hidden) a.pause();
   else if (somLigado) a.play().catch(function () {});
 });
