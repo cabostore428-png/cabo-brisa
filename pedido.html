@@ -22,8 +22,7 @@ h1{font-family:var(--display);font-size:clamp(28px,8vw,42px);text-transform:uppe
 .status{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--neon);margin:6px 0 22px}
 .trilha{display:grid;gap:12px;margin-bottom:22px}
 .etapa{display:flex;gap:12px;align-items:flex-start;opacity:.4}
-.etapa.feita{opacity:1}
-.etapa.atual{opacity:1}
+.etapa.feita,.etapa.atual{opacity:1}
 .etapa .bola{flex:0 0 14px;height:14px;border:1px solid var(--roxo-3);border-radius:50%;margin-top:4px}
 .etapa.feita .bola{background:var(--neon);border-color:var(--neon)}
 .etapa.atual .bola{border-color:var(--neon);box-shadow:0 0 12px var(--neon)}
@@ -48,23 +47,49 @@ h1{font-family:var(--display);font-size:clamp(28px,8vw,42px);text-transform:uppe
 var API = 'https://api.cabostore.de';
 var PASSOS = ['aguardando pix', 'pix confirmado', 'motoboy chamado', 'a caminho', 'entregue'];
 var params = new URLSearchParams(location.search);
-var codigo = (params.get('c') || '').toUpperCase();
+var codigo = (params.get('c') || params.get('t') || '').toUpperCase();
 var segredo = params.get('s') || '';
 var caixa = document.getElementById('caixa');
 var parado = false;
 
 function esc(t) {
-  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function moeda(v) {
+  return 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
 }
 function data(ts) {
   var d = new Date(ts);
+  if (isNaN(d.getTime())) return '—';
   return d.getDate() + '/' + (d.getMonth() + 1) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function parseEndereco(raw) {
+  if (!raw) return { texto: '—', cep: '', bairro: '' };
+  if (typeof raw === 'object') {
+    return {
+      texto: raw.endereco || '—',
+      cep: raw.cep || '',
+      bairro: raw.bairro || ''
+    };
+  }
+  try {
+    var obj = JSON.parse(raw);
+    if (obj && typeof obj === 'object') {
+      return {
+        texto: obj.endereco || raw,
+        cep: obj.cep || '',
+        bairro: obj.bairro || ''
+      };
+    }
+  } catch (e) {}
+  return { texto: String(raw), cep: '', bairro: '' };
 }
 
 function pintar(p) {
-  var cancelado = p.status === 'cancelado';
-  var atual = PASSOS.indexOf(p.status);
-  var html = '<span class="codigo">' + esc(p.codigo) + '</span><p class="status">' + esc(p.status) + '</p>';
+  var statusAtual = String(p.status || 'aguardando pix');
+  var cancelado = statusAtual === 'cancelado';
+  var atual = PASSOS.indexOf(statusAtual);
+  var html = '<span class="codigo">' + esc(p.codigo || codigo) + '</span><p class="status">' + esc(statusAtual) + '</p>';
 
   if (!cancelado) {
     html += '<div class="trilha">';
@@ -75,19 +100,29 @@ function pintar(p) {
     html += '</div>';
   }
 
-  var end = {};
-  try { end = JSON.parse(p.endereco); } catch (e) {}
+  var end = parseEndereco(p.endereco);
+  var bairro = p.bairro || end.bairro || '';
+  var foraRegiao = Boolean(p.fora_regiao);
+  var temFreteNum = typeof p.frete === 'number' || (typeof p.frete === 'string' && p.frete !== '');
+  var freteTexto = foraRegiao
+    ? 'a combinar no WhatsApp'
+    : (temFreteNum ? (Number(p.frete) === 0 ? 'grátis' : moeda(p.frete)) : 'incluído / a confirmar');
 
-  html += '<div class="linha"><b>total</b>R$ ' + Number(p.total).toFixed(2).replace('.', ',') + '</div>'
-    + '<div class="linha" style="margin-top:12px"><b>endereço</b>' + esc(end.endereco || '—') + '</div>'
+  if (typeof p.subtotal === 'number') {
+    html += '<div class="linha"><b>subtotal</b>' + moeda(p.subtotal) + '</div>';
+  }
+  html += '<div class="linha" style="margin-top:12px"><b>frete</b>' + esc(freteTexto) + (bairro ? ' · ' + esc(bairro) : '') + '</div>'
+    + '<div class="linha" style="margin-top:12px"><b>total</b>' + moeda(p.total) + '</div>'
+    + '<div class="linha" style="margin-top:12px"><b>endereço</b>' + esc(end.texto) + (end.cep ? ' · CEP ' + esc(end.cep) : '') + '</div>'
     + '<div class="linha" style="margin-top:12px"><b>pedido feito em</b>' + data(p.criado_em) + '</div>';
 
-  if (p.status === 'entregue') {
+  if (statusAtual === 'entregue') {
     html += '<p style="margin-top:18px;font-size:13px;color:var(--neon)">Entregue. <a href="/#avaliacoes">Avaliar</a></p>';
   }
 
+  caixa.className = 'caixa';
   caixa.innerHTML = html;
-  parado = p.status === 'entregue' || cancelado;
+  parado = statusAtual === 'entregue' || cancelado;
 }
 
 async function buscar() {
@@ -98,14 +133,13 @@ async function buscar() {
     return;
   }
   try {
-    var r = await fetch(API + '/api/pedido/' + codigo + '?s=' + encodeURIComponent(segredo), { cache: 'no-store' });
+    var r = await fetch(API + '/api/pedido/' + encodeURIComponent(codigo) + '?s=' + encodeURIComponent(segredo), { cache: 'no-store' });
     if (!r.ok) {
       caixa.className = 'caixa erro';
       caixa.textContent = r.status === 403 ? 'Link inválido ou expirado.' : 'Pedido não encontrado.';
       parado = true;
       return;
     }
-    caixa.className = 'caixa';
     pintar(await r.json());
   } catch (e) {
     caixa.className = 'caixa erro';
