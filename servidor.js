@@ -162,16 +162,25 @@ async function criaTabelas() {
     END $$;
   `);
 
-  /* compatibilidade com esquema antigo onde criado_em não tinha DEFAULT NOW() */
+  /* compatibilidade com esquema antigo de criado_em (evita 42804 em bigint) */
   await pool.query(`
     DO $$
+    DECLARE
+      tipo_col text;
     BEGIN
-      IF EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'mensagens' AND column_name = 'criado_em'
-      ) THEN
+      SELECT data_type INTO tipo_col
+      FROM information_schema.columns
+      WHERE table_name = 'mensagens' AND column_name = 'criado_em';
+
+      IF tipo_col IN ('timestamp without time zone', 'timestamp with time zone') THEN
         UPDATE mensagens SET criado_em = NOW() WHERE criado_em IS NULL;
         ALTER TABLE mensagens ALTER COLUMN criado_em SET DEFAULT NOW();
+      ELSIF tipo_col IN ('bigint', 'integer') THEN
+        UPDATE mensagens
+        SET criado_em = (EXTRACT(EPOCH FROM NOW()) * 1000)::bigint
+        WHERE criado_em IS NULL;
+        ALTER TABLE mensagens
+        ALTER COLUMN criado_em SET DEFAULT (EXTRACT(EPOCH FROM NOW()) * 1000)::bigint;
       END IF;
     END $$;
   `);
