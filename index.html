@@ -233,6 +233,14 @@ body.waiting .menu-btn, body.intro .menu-btn { opacity: 0; pointer-events: none;
 .doc .qa { border-left: 2px solid #ffb52e; padding-left: 12px; margin-bottom: 16px; }
 .doc .qa h3 { margin: 0 0 4px; font-size: 15.5px; }
 .doc .qa p { margin: 0; font-size: 13.5px; color: rgba(255,255,255,.78); }
+.faq-acc { display: grid; gap: 8px; margin-top: 8px; }
+.faq-item { border: 1px solid rgba(255,255,255,.16); border-radius: 10px; background: rgba(255,255,255,.04); overflow: hidden; }
+.faq-q { appearance: none; cursor: pointer; width: 100%; background: none; border: 0; color: #fff; font-family: inherit; font-size: 14px; font-weight: 700; text-align: left; padding: 13px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.faq-q:hover, .faq-q:focus-visible { outline: none; background: rgba(255,255,255,.06); }
+.faq-sign { flex: 0 0 auto; font-size: 18px; line-height: 1; color: #ffd400; font-weight: 800; }
+.faq-a { display: none; padding: 0 14px 13px; border-top: 1px solid rgba(255,255,255,.08); }
+.faq-item.open .faq-a { display: block; }
+.faq-a p { margin: 10px 0 0; font-size: 13.5px; line-height: 1.55; color: rgba(255,255,255,.82); }
 .btn-sec { appearance: none; cursor: pointer; display: block; width: 100%; padding: 13px; border-radius: 999px; background: none; color: #fff; border: 1px solid rgba(255,255,255,.3); font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .btn-sec:hover { border-color: #00ff96; color: #00ff96; }
 .campo { margin-bottom: 10px; }
@@ -615,7 +623,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     door:   { x: .500, y: .695 },
     offCactus:  { cx: .494, cy: .298, rx: .064, ry: .152 },
     offEntrega: { cx: .636, cy: .552, rx: .052, ry: .042 },
-    offStreet:  { cx: .500, cy: .920, rx: .205, ry: .115 },
+    offStreet:  { cx: .500, y: .920, rx: .205, ry: .115 },
     letters: { cy: .438, ry: .048, rx: .017,
                centers: [.407, .431, .453, .479, .515, .538, .553, .571, .592] },
     palm: { file: "fachada-horizontal.jpg",
@@ -1667,13 +1675,91 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     }
 
     if (id === "faq") {
+      var faqs = [
+        {
+          q: "Como recebo o pacote anonimamente?",
+          p: [
+            "Você não cria cadastro e não manda documento nenhum. O pedido sai do carrinho, vai para o WhatsApp ou Telegram com o número do pedido e o endereço que você digitou.",
+            "O motoboy chega, entrega na porta e vai embora. Ninguém na portaria precisa saber o que é.",
+            "Se preferir, você pode digitar só o primeiro nome no perfil. Serve apenas para o entregador te chamar."
+          ]
+        },
+        {
+          q: "Chega em quanto tempo?",
+          p: [
+            "Em Cabo Frio, de 30 a 60 minutos depois do Pix confirmado, conforme a fila do dia.",
+            "Interior e Búzios têm janela maior, combinada no chat antes de sair. A entrega é feita pela própria casa, com horário de funcionamento.",
+            "Você acompanha o status pelo código do pedido."
+          ]
+        },
+        {
+          q: "É seguro? Meu endereço fica registrado?",
+          p: [
+            "É seguro. O endereço existe só no pedido em aberto, para o entregador chegar. Depois da entrega ele é apagado.",
+            "A loja não guarda seu nome completo, seu CPF nem seu e-mail. E seu histórico do WhatsApp é apagado depois de 24h.",
+            "Se você comprar de novo daqui a um mês, digita o endereço outra vez. Não fica arquivo de quem mora onde."
+          ]
+        },
+        {
+          q: "Como pago? Aparece meu nome?",
+          p: [
+            "Pix. A chave é mandada no WhatsApp depois que o pedido é conferido, e o comprovante volta pelo mesmo chat.",
+            "Se a chave for aleatória, não aparece nome nenhum para você. Se aparecer um nome, é só da conta que recebe — nada fica ligado ao seu endereço."
+          ]
+        },
+        {
+          q: "Dá para confiar no peso?",
+          p: [
+            "Prensado a R$ 5 a grama, mínimo de 5 g. A amostra de 1 g é grátis na primeira compra, você paga só a entrega.",
+            "O material sai embalado e fechado. Se o peso vier errado, resolve no chat com o mesmo número de pedido."
+          ]
+        },
+        {
+          q: "A embalagem é discreta?",
+          p: [
+            "Sim. Vai fechada, sem marca e sem cheiro escapando. Cabe na mão, dá para receber na portaria ou na recepção do prédio sem explicação."
+          ]
+        },
+        {
+          q: "E se ninguém estiver em casa na hora?",
+          p: [
+            "Avisa antes no chat. O entregador espera alguns minutos e, se não tiver ninguém, volta no mesmo dia ou combina outro horário com você.",
+            "Endereço errado ou incompleto é o motivo mais comum de atraso. Confirme rua, número e bairro antes de enviar."
+          ]
+        },
+        {
+          q: "Vocês entregam fora de Cabo Frio?",
+          p: [
+            "Atendemos Cabo Frio, o interior do município e Armação dos Búzios. Calcule pelo CEP no carrinho para ver a taxa.",
+            "Se o CEP não for aceito, chama no chat que a gente vê caso a caso."
+          ]
+        }
+      ];
+
       doc.innerHTML =
         '<h3>Perguntas frequentes</h3>' +
-        '<div class="qa"><h3>Chega embalado? Alguém vê o que é?</h3><p>Vai fechado e sem marca por fora.</p></div>' +
-        '<div class="qa"><h3>Como pago?</h3><p>Só Pix, antes da saída. A chave vai no WhatsApp junto com a confirmação.</p></div>' +
-        '<div class="qa"><h3>Quanto é a entrega?</h3><p>Atendemos toda a região de Cabo Frio com taxa incluída no pedido (grátis acima de R$ 80,00 em produtos). Para fora da região, o valor é combinado no WhatsApp.</p></div>' +
-        '<div class="qa"><h3>Que horas vocês entregam?</h3><p>Não trabalhamos com dias ou horários fixos. A disponibilidade e a previsão de saída são combinadas na hora, conforme a demanda, pelo WhatsApp.</p></div>' +
-        '<div class="qa"><h3>Quanto levo na primeira vez?</h3><p>Uma tragada de prensado ou meia bala já bastam. Não repita antes de 30 minutos e beba água.</p></div>';
+        '<p class="nota" style="border-left:0;padding-left:0;margin-bottom:12px">O que todo mundo pergunta antes do primeiro pedido.</p>' +
+        '<div class="faq-acc" id="faqAcc">' +
+        faqs.map(function (f, idx) {
+          var aberto = idx < 2;
+          return '<div class="faq-item' + (aberto ? " open" : "") + '">' +
+            '<button class="faq-q" type="button" aria-expanded="' + (aberto ? "true" : "false") + '">' +
+              '<span>' + escHtml(f.q) + '</span>' +
+              '<span class="faq-sign">' + (aberto ? "−" : "+") + '</span>' +
+            '</button>' +
+            '<div class="faq-a">' + f.p.map(function (t) { return '<p>' + escHtml(t) + '</p>'; }).join("") + '</div>' +
+          '</div>';
+        }).join("") +
+        '</div>';
+
+      Array.prototype.forEach.call(doc.querySelectorAll(".faq-q"), function (btn) {
+        btn.addEventListener("click", function () {
+          var item = btn.parentElement;
+          var open = item.classList.toggle("open");
+          btn.setAttribute("aria-expanded", open ? "true" : "false");
+          btn.querySelector(".faq-sign").textContent = open ? "−" : "+";
+        });
+      });
       return;
     }
     if (id === "como") {
@@ -1788,8 +1874,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       return;
     }
     if (id === "cesta") {
+      var fallbackHero = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='420' viewBox='0 0 800 420'%3E%3Crect width='800' height='420' fill='%230b1220'/%3E%3Ctext x='50%25' y='47%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffd400' font-family='sans-serif' font-size='28' font-weight='700'%3EDoa%C3%A7%C3%A3o de cesta%3C/text%3E%3Ctext x='50%25' y='58%25' dominant-baseline='middle' text-anchor='middle' fill='%23a6b3c7' font-family='sans-serif' font-size='16'%3EEnvie cesta-robin-hood.jpg na raiz do site%3C/text%3E%3C/svg%3E";
+      var fallbackCesta = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='260' viewBox='0 0 400 260'%3E%3Crect width='400' height='260' fill='%230b1220'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffd400' font-family='sans-serif' font-size='18' font-weight='700'%3ECesta b%C3%A1sica%3C/text%3E%3C/svg%3E";
       doc.innerHTML =
-        '<img src="cesta-robin-hood.jpg" alt="Doação de cesta" style="width:100%;border-radius:12px;margin-bottom:14px;display:block">' +
+        '<img src="cesta-robin-hood.jpg" alt="Doação de cesta" style="width:100%;border-radius:12px;margin-bottom:14px;display:block;border:1px solid rgba(255,212,0,.25)">' +
         '<h3>Tirar de quem tem e dar a quem precisa</h3>' +
         '<p>Uma cesta com arroz, feijão, óleo, leite e farinha sai por cerca de R$90. Toda doação entra no diário e a entrega é fotografada.</p>' +
         '<p class="calc-saida" style="margin-top:12px">PIX PARA DOAÇÃO</p>' +
@@ -1799,9 +1887,26 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         '</div>' +
         '<p class="nota">Qualquer valor. Não é pedido, é doação.</p>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">' +
-          '<img src="cesta-1.jpg" alt="Cesta básica" style="width:100%;border-radius:10px;display:block">' +
-          '<img src="cesta-2.jpg" alt="Entrega de cesta" style="width:100%;border-radius:10px;display:block">' +
+          '<img class="cesta-thumb" src="cesta-1.jpg" alt="Cesta básica" style="width:100%;border-radius:10px;display:block;border:1px solid rgba(255,255,255,.14)">' +
+          '<img class="cesta-thumb" src="cesta-2.jpg" alt="Entrega de cesta" style="width:100%;border-radius:10px;display:block;border:1px solid rgba(255,255,255,.14)">' +
         '</div>';
+
+      var imgsCesta = doc.querySelectorAll("img");
+      if (imgsCesta[0]) {
+        imgsCesta[0].addEventListener("error", function () {
+          if (this.dataset.fb) return;
+          this.dataset.fb = "1";
+          this.src = fallbackHero;
+        });
+      }
+      for (var ci = 1; ci < imgsCesta.length; ci++) {
+        imgsCesta[ci].addEventListener("error", function () {
+          if (this.dataset.fb) return;
+          this.dataset.fb = "1";
+          this.src = fallbackCesta;
+        });
+      }
+
       document.getElementById("btnCopiarPixCesta").addEventListener("click", function () {
         var val = document.getElementById("pixCesta").value;
         if (navigator.clipboard && navigator.clipboard.writeText) {
