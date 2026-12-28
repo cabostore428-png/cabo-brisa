@@ -142,13 +142,13 @@ async function criaTabelas() {
       texto TEXT NOT NULL,
       criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-  `);   
+  `);
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS chave TEXT");
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS de TEXT");
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS nome TEXT");
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS texto TEXT");
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()");
- 
+
   await pool.query("CREATE INDEX IF NOT EXISTS mensagens_chave_id ON mensagens (chave, id)");
 
   await pool.query(`
@@ -471,6 +471,62 @@ app.post("/api/chat", async function (req, res) {
       ultimoAviso[chave] = agora;
       avisaTelegram("<b>Chat do site</b>" + (nome ? " — " + nome : "") +
         "\n" + texto + "\n\n<code>" + chave + "</code>");
+    }
+    res.status(201).json({ id: r.rows[0].id, criado_em: r.rows[0].criado_em });
+  } catch (err) {
+    res.status(500).json({ erro: "Não deu pra enviar." });
+  }
+});
+
+/* compatibilidade com script.js (chat por id) */
+app.post("/api/chat/abrir", async function (req, res) {
+  try {
+    const r = await pool.query(
+      `INSERT INTO mensagens (chave, de, nome, texto)
+       VALUES ($1, 'sistema', 'sistema', 'conversa aberta')
+       RETURNING id`,
+      ["tmp"]
+    );
+    const id = r.rows[0].id;
+    const chave = String(id);
+    await pool.query("UPDATE mensagens SET chave = $1 WHERE id = $2", [chave, id]);
+    res.status(201).json({ id: id, chave: chave });
+  } catch (err) {
+    res.status(500).json({ erro: "Não deu pra abrir o chat." });
+  }
+});
+
+app.get("/api/chat/:id", async function (req, res) {
+  const chave = String(req.params.id || "").slice(0, 40);
+  const desde = Math.max(0, parseInt(req.query.desde, 10) || 0);
+  if (!chave) return res.status(400).json({ erro: "Falta a chave." });
+  try {
+    const r = await pool.query(
+      `SELECT id, de, texto, criado_em FROM mensagens
+       WHERE chave = $1 AND id > $2 AND de <> 'sistema'
+       ORDER BY id ASC LIMIT 60`,
+      [chave, desde]
+    );
+    res.json(r.rows);
+  } catch (err) {
+    res.status(500).json({ erro: "Erro ao ler a conversa." });
+  }
+});
+
+app.post("/api/chat/:id", async function (req, res) {
+  const chave = String(req.params.id || "").slice(0, 40);
+  const texto = String(req.body.texto || "").trim().slice(0, 400);
+  if (!chave || !texto) return res.status(400).json({ erro: "Mensagem vazia." });
+  try {
+    const r = await pool.query(
+      `INSERT INTO mensagens (chave, de, texto)
+       VALUES ($1, 'cliente', $2) RETURNING id, criado_em`,
+      [chave, texto]
+    );
+    const agora = Date.now();
+    if (!ultimoAviso[chave] || agora - ultimoAviso[chave] > 20000) {
+      ultimoAviso[chave] = agora;
+      avisaTelegram("<b>Chat do site</b>\n" + texto + "\n\n<code>" + chave + "</code>");
     }
     res.status(201).json({ id: r.rows[0].id, criado_em: r.rows[0].criado_em });
   } catch (err) {
