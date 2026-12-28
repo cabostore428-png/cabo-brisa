@@ -66,20 +66,12 @@ function data(ts) {
 function parseEndereco(raw) {
   if (!raw) return { texto: '—', cep: '', bairro: '' };
   if (typeof raw === 'object') {
-    return {
-      texto: raw.endereco || '—',
-      cep: raw.cep || '',
-      bairro: raw.bairro || ''
-    };
+    return { texto: raw.endereco || '—', cep: raw.cep || '', bairro: raw.bairro || '' };
   }
   try {
     var obj = JSON.parse(raw);
     if (obj && typeof obj === 'object') {
-      return {
-        texto: obj.endereco || raw,
-        cep: obj.cep || '',
-        bairro: obj.bairro || ''
-      };
+      return { texto: obj.endereco || raw, cep: obj.cep || '', bairro: obj.bairro || '' };
     }
   } catch (e) {}
   return { texto: String(raw), cep: '', bairro: '' };
@@ -103,15 +95,12 @@ function pintar(p) {
   var end = parseEndereco(p.endereco);
   var bairro = p.bairro || end.bairro || '';
   var foraRegiao = Boolean(p.fora_regiao);
-  var temFreteNum = typeof p.frete === 'number' || (typeof p.frete === 'string' && p.frete !== '');
+  var temFrete = typeof p.frete === 'number' || (typeof p.frete === 'string' && p.frete !== '');
   var freteTexto = foraRegiao
     ? 'a combinar no WhatsApp'
-    : (temFreteNum ? (Number(p.frete) === 0 ? 'grátis' : moeda(p.frete)) : 'incluído / a confirmar');
+    : (temFrete ? (Number(p.frete) === 0 ? 'grátis' : moeda(p.frete)) : 'a confirmar');
 
-  if (typeof p.subtotal === 'number') {
-    html += '<div class="linha"><b>subtotal</b>' + moeda(p.subtotal) + '</div>';
-  }
-  html += '<div class="linha" style="margin-top:12px"><b>frete</b>' + esc(freteTexto) + (bairro ? ' · ' + esc(bairro) : '') + '</div>'
+  html += '<div class="linha"><b>entrega</b>' + esc(freteTexto) + (bairro ? ' · ' + esc(bairro) : '') + '</div>'
     + '<div class="linha" style="margin-top:12px"><b>total</b>' + moeda(p.total) + '</div>'
     + '<div class="linha" style="margin-top:12px"><b>endereço</b>' + esc(end.texto) + (end.cep ? ' · CEP ' + esc(end.cep) : '') + '</div>'
     + '<div class="linha" style="margin-top:12px"><b>pedido feito em</b>' + data(p.criado_em) + '</div>';
