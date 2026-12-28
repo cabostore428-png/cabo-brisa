@@ -42,7 +42,8 @@ var FAIXAS_FRETE = [
   [28911, 28912, 'Jardim Esperança', 7],
   [28913, 28914, 'São Cristóvão / Ogiva', 8],
   [28915, 28916, 'Porto do Carro', 7],
-  [28917, 28919, 'Tamoios / Peró', 12]
+  [28917, 28919, 'Tamoios', 12],
+  [28920, 28929, 'Peró / Cabo Frio', 12]
 ];
 
 var DESTAQUES = [
