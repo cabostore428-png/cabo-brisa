@@ -135,13 +135,13 @@ async function criaTabelas() {
       texto TEXT NOT NULL,
       criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-  `);   `);
+  `);   
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS chave TEXT");
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS de TEXT");
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS nome TEXT");
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS texto TEXT");
   await pool.query("ALTER TABLE mensagens ADD COLUMN IF NOT EXISTS criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()");
-  await pool.query("CREATE INDEX IF NOT EXISTS mensagens_chave_id ON mensagens (chave, id)");
+ 
   await pool.query("CREATE INDEX IF NOT EXISTS mensagens_chave_id ON mensagens (chave, id)");
 
   await pool.query(`
