@@ -25,6 +25,13 @@ const PERMITIDAS = [
 
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "64kb" }));
+app.use((req, res, next) => {
+  if (["/servidor.js", "/package.json", "/package-lock.json"].includes(req.path)) {
+    return res.status(404).send("Not found");
+  }
+  next();
+});
+app.use(express.static(__dirname));
 
 /* ---------- CORS ---------- */
 app.use(function (req, res, next) {
