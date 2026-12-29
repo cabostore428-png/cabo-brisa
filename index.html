@@ -121,9 +121,9 @@ body.in-shop .plaque { pointer-events: none; }
 .buy-row { margin-top: clamp(8px, 1.6vh, 14px); display: flex; align-items: center; gap: 11px; flex-wrap: nowrap; }
 .price { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: clamp(19px, 3vh, 28px); color: var(--c); white-space: nowrap; text-shadow: 0 0 14px color-mix(in srgb, var(--c) 65%, transparent), 0 2px 10px rgba(0,0,0,.8); }
 .stepper { display: flex; align-items: center; gap: 4px; background: rgba(3,8,16,.78); border: 1.5px solid color-mix(in srgb, var(--c) 75%, transparent); border-radius: 999px; padding: 4px; box-shadow: 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); }
-.step-btn { appearance: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; width: 42px; height: 42px; border-radius: 50%; border: none; background: rgba(255,255,255,.08); color: #fff; font-family: inherit; font-size: 25px; font-weight: 600; line-height: 1; display: flex; align-items: center; justify-content: center; transition: transform .08s, background .08s, opacity .12s; }
+.step-btn { appearance: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; width: 42px; height: 42px; border-radius: 50%; border: none; background: rgba(255,255,255,.08); color: #fff; font-family: inherit; font-size: 25px; font-weight: 600; line-height: 1; display: flex; align-items: center; justify-content: center; }
 .step-btn:hover:not(:disabled), .step-btn:focus-visible { background: color-mix(in srgb, var(--c) 32%, transparent); outline: none; }
-.step-btn:active:not(:disabled) { transform: scale(.88); background: color-mix(in srgb, var(--c) 45%, transparent); }
+.step-btn:active:not(:disabled) { transform: scale(.9); background: color-mix(in srgb, var(--c) 45%, transparent); }
 .step-btn:disabled { opacity: .28; cursor: default; }
 .qty-num { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 24px; min-width: 1.3ch; text-align: center; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
 .shop-frete { flex: 0 0 auto; width: 100%; max-width: 760px; margin: 0 auto 8px; padding: 10px 14px; border-radius: 16px; background: rgba(4,9,18,.88); border: 1px solid rgba(47,185,255,.35); }
@@ -316,14 +316,6 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   body.in-shop .scene { transform: none; }
 }
 </style>
-<noscript><style>
-  body.intro .scene { transform: none; filter: none; }
-  .layer-band { opacity: 1; }
-  body.intro .dimmer { opacity: 0; }
-  body.intro .glow { opacity: calc(var(--o, .5) * .92); }
-  .plaque { opacity: 1; visibility: visible; pointer-events: auto; }
-  .tap-prompt, .sound-btn, .chat-btn { display: none; }
-</style></noscript>
 </head>
 <body class="intro waiting">
 <div class="scene" id="scene">
@@ -402,7 +394,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
           <span class="price">R$ 25,00</span>
           <div class="stepper">
             <button class="step-btn" type="button" data-act="-1" data-i="0" aria-label="Diminuir quantidade de prensado" disabled>−</button>
-            <span class="qty-num" id="qty0" aria-live="polite">0</span>
+            <span class="qty-num" id="qty0">0</span>
             <button class="step-btn" type="button" data-act="1" data-i="0" aria-label="Aumentar quantidade de prensado">+</button>
           </div>
         </div>
@@ -417,7 +409,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
           <span class="price">R$ 50,00</span>
           <div class="stepper">
             <button class="step-btn" type="button" data-act="-1" data-i="1" aria-label="Diminuir quantidade de MDMA" disabled>−</button>
-            <span class="qty-num" id="qty1" aria-live="polite">0</span>
+            <span class="qty-num" id="qty1">0</span>
             <button class="step-btn" type="button" data-act="1" data-i="1" aria-label="Aumentar quantidade de MDMA">+</button>
           </div>
         </div>
@@ -432,7 +424,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
           <span class="price">R$ 80,00</span>
           <div class="stepper">
             <button class="step-btn" type="button" data-act="-1" data-i="2" aria-label="Diminuir quantidade de kit" disabled>−</button>
-            <span class="qty-num" id="qty2" aria-live="polite">0</span>
+            <span class="qty-num" id="qty2">0</span>
             <button class="step-btn" type="button" data-act="1" data-i="2" aria-label="Aumentar quantidade de kit">+</button>
           </div>
         </div>
@@ -606,6 +598,83 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   var API = "https://api.cabostore.de";
   var IMG_BASE = "https://cabostore.de/";
 
+  /* ================= áudio WebAudio (base do seu exemplo, master em 0.55) ================= */
+  var MASTER_VOL = 0.55;
+  var somLigado = true;
+  var audioCtx = null, masterGain = null;
+  var soundBtn = document.getElementById("soundBtn");
+
+  function garantirAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = somLigado ? MASTER_VOL : 0;
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+    return audioCtx;
+  }
+  function tom(freq, dur, tipo, vol, deslizaPara) {
+    if (!somLigado) return;
+    var ctx = garantirAudio(); if (!ctx) return;
+    var t = ctx.currentTime;
+    var osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = tipo || "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    if (deslizaPara) osc.frequency.exponentialRampToValueAtTime(deslizaPara, t + (dur || 0.12));
+    g.gain.setValueAtTime(vol || 0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.12));
+    osc.connect(g).connect(masterGain);
+    osc.start(t); osc.stop(t + (dur || 0.12) + 0.02);
+  }
+  function ruido(dur, vol, corte) {
+    if (!somLigado) return;
+    var ctx = garantirAudio(); if (!ctx) return;
+    var t = ctx.currentTime;
+    var d = dur || 1;
+    var buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * d)), ctx.sampleRate);
+    var dados = buffer.getChannelData(0);
+    for (var i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1;
+    var fonte = ctx.createBufferSource(); fonte.buffer = buffer;
+    var filtro = ctx.createBiquadFilter(); filtro.type = "lowpass"; filtro.frequency.value = corte || 600;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol || 0.03, t + d * 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    fonte.connect(filtro).connect(g).connect(masterGain);
+    fonte.start(t);
+  }
+  function tec(freq) { tom(freq || 660, 0.06, "square", 0.035); }
+  function plim(adicionar) {
+    if (adicionar === false) tom(620, 0.12, "triangle", 0.06, 460);
+    else tom(920, 0.12, "triangle", 0.06, 1180);
+  }
+  function somNeon() {
+    if (!somLigado) return;
+    var ctx = garantirAudio(); if (!ctx) return;
+    var t = ctx.currentTime;
+    var osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = "sawtooth"; osc.frequency.value = 120;
+    var filtro = ctx.createBiquadFilter(); filtro.type = "lowpass"; filtro.frequency.value = 400;
+    g.gain.setValueAtTime(0.035, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.5);
+    osc.connect(filtro).connect(g).connect(masterGain);
+    osc.start(t); osc.stop(t + 2.6);
+    ruido(2, 0.025, 600);
+  }
+  function alternarSom() {
+    somLigado = !somLigado;
+    if (masterGain) masterGain.gain.value = somLigado ? MASTER_VOL : 0;
+    soundBtn.classList.toggle("muted", !somLigado);
+    soundBtn.setAttribute("aria-pressed", somLigado ? "true" : "false");
+    soundBtn.setAttribute("aria-label", somLigado ? "Ligar som" : "Desligar som");
+    return somLigado;
+  }
+  soundBtn.addEventListener("click", function (e) { e.stopPropagation(); alternarSom(); });
+
+  /* ================= cenário e neon ================= */
   var VERT = {
     w: 1152, h: 2048, zoom: 2.15,
     cactus: { x: .470, y: .402, w: .24, h: .175 },
@@ -614,8 +683,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     offCactus:  { cx: .467, cy: .402, rx: .078, ry: .088 },
     offEntrega: { cx: .660, cy: .561, rx: .078, ry: .034 },
     offStreet:  { cx: .485, cy: .865, rx: .270, ry: .165 },
-    letters: { cy: .486, ry: .030, rx: .023,
-               centers: [.350, .382, .412, .448, .497, .529, .550, .574, .604] },
+    letters: { cy: .486, ry: .030, rx: .023, centers: [.350, .382, .412, .448, .497, .529, .550, .574, .604] },
     palm: { file: "fachada-vertical.webp", rect: { x: .600, y: .110, w: .400, h: .390 }, crown: { x: .922, y: .412 }, feather: [.10, .02, .10, .10], disp: .080 },
     plaques: { cx: .477, cy: .521, w: .305, font: .0185 }
   };
@@ -627,70 +695,26 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     offCactus:  { cx: .494, cy: .298, rx: .064, ry: .152 },
     offEntrega: { cx: .636, cy: .552, rx: .052, ry: .042 },
     offStreet:  { cx: .500, cy: .920, rx: .205, ry: .115 },
-    letters: { cy: .438, ry: .048, rx: .017,
-               centers: [.407, .431, .453, .479, .515, .538, .553, .571, .592] },
+    letters: { cy: .438, ry: .048, rx: .017, centers: [.407, .431, .453, .479, .515, .538, .553, .571, .592] },
     palm: { file: "fachada-horizontal.jpg", rect: { x: .575, y: 0, w: .425, h: .420 }, crown: { x: .837, y: .238 }, feather: [.09, .02, .012, .13], disp: .049 },
     plaques: { cx: .500, cy: .486, w: .190, font: .0088 }
   };
   var sceneEl = document.getElementById("scene");
   var stageEl = document.getElementById("stage");
-  var layers = [
-    { el: document.getElementById("layerSky"), f: 0.22 },
-    { el: document.getElementById("layerFacade"), f: 0.58 },
-    { el: document.getElementById("layerStreet"), f: 1.00 }
-  ];
-  var neonLayers = [
-    { el: document.getElementById("neonFacade"), f: 0.58 },
-    { el: document.getElementById("neonStreet"), f: 1.00 }
-  ];
-  var palmCanvas = document.getElementById("palmCanvas");
+  var neonFacade = document.getElementById("neonFacade");
   var plaquesEl = document.getElementById("plaques");
-  var sceneFollowers = [
-    { el: palmCanvas, f: 0.58 },
-    { el: plaquesEl, f: 0.58, center: true }
-  ];
-  var glows = {
-    cactus: document.getElementById("glowCactus"),
-    name: document.getElementById("glowName"),
-    street: document.getElementById("glowStreet")
-  };
+  var glows = { cactus: document.getElementById("glowCactus"), name: document.getElementById("glowName"), street: document.getElementById("glowStreet") };
   function currentCfg() { return window.matchMedia("(min-aspect-ratio: 1/1)").matches ? HOR : VERT; }
 
-  var ZOOM_MAX = 1.5, zoom = 1, zoomTarget = 1, zoomPanX = 0, zoomPanY = 0, zoomPanTargetX = 0, zoomPanTargetY = 0, zoomEase = 0.16, zoomRaf = null;
-  function clampZoom(v) { return Math.max(1, Math.min(ZOOM_MAX, v)); }
-  function clampZoomPanTargets() {
-    var mx = (zoomTarget - 1) * window.innerWidth / 2, my = (zoomTarget - 1) * window.innerHeight / 2;
-    zoomPanTargetX = Math.max(-mx, Math.min(mx, zoomPanTargetX));
-    zoomPanTargetY = Math.max(-my, Math.min(my, zoomPanTargetY));
-  }
-  function applyZoomTransform() {
-    sceneEl.style.transformOrigin = "50% 50%";
-    sceneEl.style.transform = "translate3d(" + zoomPanX.toFixed(2) + "px," + zoomPanY.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
-  }
-  function zoomLoop() {
-    zoomRaf = null; clampZoomPanTargets();
-    zoom += (zoomTarget - zoom) * zoomEase; zoomPanX += (zoomPanTargetX - zoomPanX) * zoomEase; zoomPanY += (zoomPanTargetY - zoomPanY) * zoomEase;
-    if (Math.abs(zoomTarget - zoom) < 0.0006) zoom = zoomTarget;
-    if (Math.abs(zoomPanTargetX - zoomPanX) < 0.06) zoomPanX = zoomPanTargetX;
-    if (Math.abs(zoomPanTargetY - zoomPanY) < 0.06) zoomPanY = zoomPanTargetY;
-    document.body.classList.add("zoom-control"); applyZoomTransform();
-    if (zoom !== zoomTarget || zoomPanX !== zoomPanTargetX || zoomPanY !== zoomPanTargetY) { zoomRaf = requestAnimationFrame(zoomLoop); return; }
-    if (zoom === 1 && zoomPanX === 0 && zoomPanY === 0) { sceneEl.style.transform = ""; document.body.classList.remove("zoom-control"); }
-  }
-  function wakeZoom(ease) { if (ease) zoomEase = ease; if (!zoomRaf) zoomRaf = requestAnimationFrame(zoomLoop); }
-  function focalZoom(newZoom, fx, fy) {
-    newZoom = clampZoom(newZoom); var cx = window.innerWidth / 2, cy = window.innerHeight / 2, ratio = newZoom / zoomTarget;
-    zoomPanTargetX = (fx - cx) - ratio * ((fx - cx) - zoomPanTargetX); zoomPanTargetY = (fy - cy) - ratio * ((fy - cy) - zoomPanTargetY);
-    zoomTarget = newZoom; if (zoomTarget === 1) { zoomPanTargetX = 0; zoomPanTargetY = 0; } clampZoomPanTargets();
-  }
-  function resetZoom(ease) { zoomTarget = 1; zoomPanTargetX = 0; zoomPanTargetY = 0; wakeZoom(ease || 0.14); }
-
   var dimCactusEl = document.getElementById("dimCactus"), dimEntregaEl = document.getElementById("dimEntrega"), dimStreetEl = document.getElementById("dimStreet"), dimLetterEls = [];
-  for (var li = 0; li < 9; li++) { var ld = document.createElement("div"); ld.className = "dimmer dimmer-letter"; neonLayers[0].el.appendChild(ld); dimLetterEls.push(ld); }
+  for (var li = 0; li < 9; li++) { var ld = document.createElement("div"); ld.className = "dimmer dimmer-letter"; neonFacade.appendChild(ld); dimLetterEls.push(ld); }
   var neon = { cactus: 1, entrega: 1, letters: [1, 1, 1, 1, 1, 1, 1, 1, 1] };
   function applyNeon() {
-    dimCactusEl.style.opacity = neon.cactus.toFixed(3); dimEntregaEl.style.opacity = (neon.entrega * 0.92).toFixed(3); dimStreetEl.style.opacity = (neon.cactus * 0.85).toFixed(3);
-    var sum = 0; for (var i = 0; i < 9; i++) { dimLetterEls[i].style.opacity = neon.letters[i].toFixed(3); sum += neon.letters[i]; }
+    dimCactusEl.style.opacity = neon.cactus.toFixed(3);
+    dimEntregaEl.style.opacity = (neon.entrega * 0.92).toFixed(3);
+    dimStreetEl.style.opacity = (neon.cactus * 0.85).toFixed(3);
+    var sum = 0;
+    for (var i = 0; i < 9; i++) { dimLetterEls[i].style.opacity = neon.letters[i].toFixed(3); sum += neon.letters[i]; }
     glows.cactus.style.opacity = (0.478 * (1 - neon.cactus * 0.94)).toFixed(3);
     glows.street.style.opacity = (0.294 * (1 - neon.cactus * 0.90)).toFixed(3);
     glows.name.style.opacity = (0.423 * (1 - (sum / 9) * 0.75)).toFixed(3);
@@ -703,543 +727,107 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     placePct(dimEntregaEl, cfg.offEntrega.cx, cfg.offEntrega.cy, cfg.offEntrega.rx * 2.1, cfg.offEntrega.ry * 2.1);
     placePct(dimStreetEl, cfg.offStreet.cx, cfg.offStreet.cy, cfg.offStreet.rx * 2.1, cfg.offStreet.ry * 2.1);
     cfg.letters.centers.forEach(function (cx, i) { placePct(dimLetterEls[i], cx, cfg.letters.cy, cfg.letters.rx * 1.9, cfg.letters.ry * 1.9); });
-    plaquesEl.style.left = (cfg.plaques.cx * 100) + "%"; plaquesEl.style.top = (cfg.plaques.cy * 100) + "%"; plaquesEl.style.width = (cfg.plaques.w * 100) + "%";
+    plaquesEl.style.left = (cfg.plaques.cx * 100) + "%";
+    plaquesEl.style.top = (cfg.plaques.cy * 100) + "%";
+    plaquesEl.style.width = (cfg.plaques.w * 100) + "%";
     plaquesEl.style.fontSize = Math.max(8, (stageEl.clientWidth || window.innerWidth) * cfg.plaques.font) + "px";
-    panSlackX = Math.max(24, (stageEl.offsetWidth - window.innerWidth) / 2); panSlackY = Math.max(24, (stageEl.offsetHeight - window.innerHeight) / 2);
-    if (waiting && !introAnim) { sceneEl.style.transition = "none"; introScale = introStartScale(); sceneEl.style.transform = "scale(" + introScale + ")"; sceneEl.style.filter = "brightness(.52) saturate(.66)"; }
-    palmCanvas.style.left = (cfg.palm.rect.x * 100) + "%"; palmCanvas.style.top = (cfg.palm.rect.y * 100) + "%"; palmCanvas.style.width = (cfg.palm.rect.w * 100) + "%"; palmCanvas.style.height = (cfg.palm.rect.h * 100) + "%";
-    palmResize(cfg); palmLoadTexture(cfg);
   }
   window.addEventListener("resize", positionNeon);
 
-  var swayLevel = 0, swayTarget = 0, palmGL = null, palmProg = null, palmUniforms = {}, palmTex = null, palmTexSrc = "", palmTexReady = false, palmFailed = false, gust = 0.5, gustTarget = 0.5, gustNextAt = 0;
-  function palmInit() {
-    if (palmGL || palmFailed) return;
-    try { palmGL = palmCanvas.getContext("webgl", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" }) || palmCanvas.getContext("experimental-webgl"); } catch (err) { palmGL = null; }
-    if (!palmGL) { palmFailed = true; palmCanvas.style.display = "none"; return; }
-    var gl = palmGL;
-    function shader(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("shader"); return s; }
-    try {
-      palmProg = gl.createProgram();
-      gl.attachShader(palmProg, shader(gl.VERTEX_SHADER, "attribute vec2 aPos; varying vec2 vUv; void main(){ vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos.x, -aPos.y, 0.0, 1.0); }"));
-      gl.attachShader(palmProg, shader(gl.FRAGMENT_SHADER, [
-        "precision mediump float;", "varying vec2 vUv;", "uniform sampler2D uTex;", "uniform vec4 uRect; uniform vec2 uCrown; uniform vec4 uFeather;", "uniform float uTime, uGust, uLevel, uAspect, uDisp;",
-        "void main(){ vec2 img = uRect.xy + vUv * uRect.zw; vec2 d = img - uCrown; vec2 da = vec2(d.x * uAspect, d.y); float r = length(da); float ang = atan(da.y, da.x);",
-        "float phase = sin(ang*3.0+1.7)*1.35 + sin(ang*5.0-0.6)*0.85 + sin(ang*8.0+2.1)*0.45;",
-        "float osc = sin(uTime*1.3+phase)*0.62 + sin(uTime*2.3+phase*1.7+1.3)*0.27 + sin(uTime*3.8-phase*0.6)*0.11;",
-        "float base = smoothstep(0.008, 0.055, r); float sway = osc * uGust / (1.0 + abs(osc * uGust) * 0.25);",
-        "vec2 tangent = vec2(-da.y, da.x) / max(r, 0.0001); vec2 dq = tangent * (r * sway * uDisp * uLevel * base);",
-        "vec4 col = texture2D(uTex, img - vec2(dq.x / uAspect, dq.y));",
-        "float a = smoothstep(0.0, uFeather.x, vUv.x) * (1.0 - smoothstep(1.0-uFeather.y, 1.0, vUv.x)) * smoothstep(0.0, uFeather.z, vUv.y) * (1.0 - smoothstep(1.0-uFeather.w, 1.0, vUv.y));",
-        "gl_FragColor = vec4(col.rgb * a, a); }"
-      ].join("\n")));
-      gl.linkProgram(palmProg);
-      if (!gl.getProgramParameter(palmProg, gl.LINK_STATUS)) throw new Error("link");
-    } catch (err) { palmFailed = true; palmGL = null; palmCanvas.style.display = "none"; return; }
-    gl.useProgram(palmProg);
-    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    var aPos = gl.getAttribLocation(palmProg, "aPos"); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-    ["uTex", "uRect", "uCrown", "uFeather", "uTime", "uGust", "uLevel", "uAspect", "uDisp"].forEach(function (name) { palmUniforms[name] = gl.getUniformLocation(palmProg, name); });
-    palmTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, palmTex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    requestAnimationFrame(palmFrame);
-  }
-  function palmLoadTexture(cfg) {
-    if (palmFailed || palmTexSrc === cfg.palm.file) return;
-    palmTexSrc = cfg.palm.file; palmTexReady = false; palmCanvas.style.opacity = "0";
-    var img = new Image();
-    img.onload = function () {
-      if (palmTexSrc !== cfg.palm.file) return;
-      palmInit(); if (!palmGL) return;
-      var gl = palmGL; gl.bindTexture(gl.TEXTURE_2D, palmTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      palmTexReady = true; palmCanvas.style.opacity = "1";
-    };
-    img.src = cfg.palm.file;
-  }
-  function palmResize(cfg) {
-    if (!palmGL) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var w = Math.max(2, Math.min(1024, Math.round((stageEl.clientWidth || 0) * cfg.palm.rect.w * dpr)));
-    var h = Math.max(2, Math.min(1024, Math.round((stageEl.clientHeight || 0) * cfg.palm.rect.h * dpr)));
-    if (Math.abs(palmCanvas.width - w) > 2 || Math.abs(palmCanvas.height - h) > 2) { palmCanvas.width = w; palmCanvas.height = h; }
-  }
-  var windLastT = 0;
-  function updateWind(now) {
-    if (!isFinite(now)) return;
-    var dt = windLastT ? Math.max(0, Math.min(0.5, (now - windLastT) / 1000)) : 0.016;
-    windLastT = Math.max(windLastT, now);
-    swayLevel += (swayTarget - swayLevel) * (1 - Math.exp(-dt / 0.75));
-    if (now >= gustNextAt) { gustTarget = 0.25 + Math.random() * 0.95; gustNextAt = now + 2400 + Math.random() * 2800; }
-    gust += (gustTarget - gust) * (1 - Math.exp(-dt / 1.2));
-  }
-  var palmCleared = true;
-  function palmFrame(now) {
-    requestAnimationFrame(palmFrame); updateWind(now);
-    if (!palmGL || !palmTexReady) return;
-    if (swayLevel <= 0.002) { if (!palmCleared) { palmGL.clearColor(0, 0, 0, 0); palmGL.clear(palmGL.COLOR_BUFFER_BIT); palmCleared = true; } return; }
-    palmCleared = false;
-    var cfg = currentCfg(), gl = palmGL; palmResize(cfg); gl.viewport(0, 0, palmCanvas.width, palmCanvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform1i(palmUniforms.uTex, 0); gl.uniform4f(palmUniforms.uRect, cfg.palm.rect.x, cfg.palm.rect.y, cfg.palm.rect.w, cfg.palm.rect.h);
-    gl.uniform2f(palmUniforms.uCrown, cfg.palm.crown.x, cfg.palm.crown.y); gl.uniform4f(palmUniforms.uFeather, cfg.palm.feather[0], cfg.palm.feather[1], cfg.palm.feather[2], cfg.palm.feather[3]);
-    gl.uniform1f(palmUniforms.uTime, (now % 3600000) / 1000); gl.uniform1f(palmUniforms.uGust, gust); gl.uniform1f(palmUniforms.uLevel, swayLevel); gl.uniform1f(palmUniforms.uAspect, cfg.w / cfg.h); gl.uniform1f(palmUniforms.uDisp, cfg.palm.disp);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  }
-
-  var maxPanX = 32, maxPanY = 32, panX = 0, panY = 0, panTargetX = 0, panTargetY = 0, panEase = 0.08, rafId = null;
-  var driftX = 0, driftY = 0, driftScale = 1, driftClock = 0, driftEnv = 0, driftActiveSince = null, driftClockAtStart = 0, driftEnvAtStart = 0;
-  var driftPhase = [Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28];
-  var panSlackX = 40, panSlackY = 52, lastInteraction = Date.now();
-  function clampPanX(v) { return Math.max(-maxPanX, Math.min(maxPanX, v)); }
-  function clampPanY(v) { return Math.max(-maxPanY, Math.min(maxPanY, v)); }
-  function applyPan() {
-    var limX = Math.max(6, panSlackX - 4), limY = Math.max(6, panSlackY - 4);
-    var ex = Math.max(-limX - driftX, Math.min(limX - driftX, panX)), ey = Math.max(-limY - driftY, Math.min(limY - driftY, panY));
-    layers.concat(neonLayers, sceneFollowers).forEach(function (L) { L.el.style.transform = (L.center ? "translate(-50%,-50%) " : "") + "translate3d(" + (ex * L.f).toFixed(2) + "px," + (ey * L.f).toFixed(2) + "px,0)"; });
-  }
-  function driftFrame(now) {
-    requestAnimationFrame(driftFrame);
-    if (introActive || inShop || modalOpen || dragging || pinch || pointerCount() > 0 || Date.now() - lastInteraction < 3000) { driftActiveSince = null; return; }
-    if (driftActiveSince === null) { driftActiveSince = now; driftClockAtStart = driftClock; driftEnvAtStart = driftEnv; }
-    var elapsed = (now - driftActiveSince) / 1000;
-    driftClock = driftClockAtStart + elapsed - 0.7 * (1 - Math.exp(-elapsed / 0.7));
-    driftEnv = 1 - (1 - driftEnvAtStart) * Math.exp(-elapsed / 1.4);
-    var t = driftClock, TAU = Math.PI * 2, ph = driftPhase;
-    driftX = driftEnv * 16.5 * (0.58 * Math.sin(TAU * t / 11.3 + ph[0]) + 0.42 * Math.sin(TAU * t / 7.9 + ph[1]));
-    driftY = driftEnv * 8.5 * (0.62 * Math.sin(TAU * t / 9.7 + ph[2]) + 0.38 * Math.sin(TAU * t / 13.1 + ph[3]));
-    driftScale = 1 + driftEnv * 0.015 * (1 + 0.65 * Math.sin(TAU * t / 17.3 + ph[4]) + 0.35 * Math.sin(TAU * t / 11.9 + ph[5]));
-    stageEl.style.transform = "translate3d(" + driftX.toFixed(2) + "px," + driftY.toFixed(2) + "px,0) scale(" + driftScale.toFixed(5) + ")";
-    applyPan();
-  }
-  requestAnimationFrame(driftFrame);
-  function panLoop() { rafId = null; panX += (panTargetX - panX) * panEase; panY += (panTargetY - panY) * panEase; applyPan(); if (panX !== panTargetX || panY !== panTargetY) rafId = requestAnimationFrame(panLoop); }
-  function wakePan(ease) { if (ease) panEase = ease; if (!rafId) rafId = requestAnimationFrame(panLoop); }
-  function resetPan(ease) { panTargetX = 0; panTargetY = 0; wakePan(ease || 0.045); }
-
-  var mainEl = document.getElementById("home"), inShop = false, modalOpen = false, introActive = true, waiting = true;
-  var dragging = false, dragId = null, dragMoved = false, dragStartX = 0, dragStartY = 0, dragStartPanX = 0, dragStartPanY = 0, dragStartZoomPanX = 0, dragStartZoomPanY = 0, dragStartTime = 0;
-  var mouseIdleTimer = null, pointers = {}, pinch = null, lastTap = null, suppressClickUntil = 0;
-  function lookEnabled() { return !inShop && !modalOpen && !introActive; }
-  function pointerCount() { return Object.keys(pointers).length; }
-  function startDrag(e) { dragging = true; dragMoved = false; dragId = e.pointerId; dragStartX = e.clientX; dragStartY = e.clientY; dragStartPanX = panTargetX; dragStartPanY = panTargetY; dragStartZoomPanX = zoomPanTargetX; dragStartZoomPanY = zoomPanTargetY; dragStartTime = Date.now(); clearTimeout(mouseIdleTimer); sceneEl.classList.add("dragging"); }
-  function startPinch() { var ids = Object.keys(pointers), a = pointers[ids[0]], b = pointers[ids[1]]; pinch = { id1: ids[0], id2: ids[1], startDist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)), startZoom: zoomTarget, startMidX: (a.x + b.x) / 2, startMidY: (a.y + b.y) / 2, startPanX: zoomPanTargetX, startPanY: zoomPanTargetY }; dragging = false; dragId = null; lastTap = null; sceneEl.classList.add("dragging"); }
-  window.addEventListener("pointerdown", function (e) {
-    lastInteraction = Date.now();
-    if (!lookEnabled() || Date.now() < suppressClickUntil || (e.target.closest && e.target.closest("button, a, input, textarea, select, label")) || pointerCount() >= 2) return;
-    var hit = (pointerCount() === 0 && e.isPrimary !== false && (e.button === undefined || e.button === 0)) ? signHitAt(e.clientX, e.clientY) : null;
-    if (hit) triggerSign(hit); else if (pointerCount() === 0 && e.isPrimary !== false) facadeTouchSound();
-    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
-    try { sceneEl.setPointerCapture(e.pointerId); } catch (err) {}
-    if (pointerCount() === 2) startPinch(); else startDrag(e);
-  });
-  window.addEventListener("pointermove", function (e) {
-    if (dragging || pinch || e.pointerType === "mouse") lastInteraction = Date.now();
-    if (pointers[e.pointerId]) { pointers[e.pointerId].x = e.clientX; pointers[e.pointerId].y = e.clientY; }
-    if (pinch && (String(e.pointerId) === pinch.id1 || String(e.pointerId) === pinch.id2)) {
-      var a = pointers[pinch.id1], b = pointers[pinch.id2];
-      if (a && b) {
-        var dist = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)), midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2, cx = window.innerWidth / 2, cy = window.innerHeight / 2;
-        zoomTarget = clampZoom(pinch.startZoom * dist / pinch.startDist);
-        var qx = (pinch.startMidX - cx - pinch.startPanX) / pinch.startZoom, qy = (pinch.startMidY - cy - pinch.startPanY) / pinch.startZoom;
-        zoomPanTargetX = (midX - cx) - zoomTarget * qx; zoomPanTargetY = (midY - cy) - zoomTarget * qy;
-        if (zoomTarget === 1) { zoomPanTargetX = 0; zoomPanTargetY = 0; } clampZoomPanTargets(); wakeZoom(0.42);
-      }
-      return;
-    }
-    if (dragging && e.pointerId === dragId) {
-      var dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
-      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
-      if (dragMoved) {
-        if (zoomTarget > 1.02) { zoomPanTargetX = dragStartZoomPanX + dx; zoomPanTargetY = dragStartZoomPanY + dy; clampZoomPanTargets(); wakeZoom(0.38); }
-        else { panTargetX = clampPanX(dragStartPanX + dx * 0.85); panTargetY = clampPanY(dragStartPanY - dy * 0.72); wakePan(0.35); }
-      }
-      return;
-    }
-    if (e.pointerType === "mouse" && lookEnabled() && !reduced && zoomTarget <= 1.02) {
-      panTargetX = clampPanX(-((e.clientX / window.innerWidth - 0.5) * 2) * maxPanX * 0.8);
-      panTargetY = clampPanY(-((e.clientY / window.innerHeight - 0.5) * 2) * maxPanY * 0.85);
-      wakePan(0.055); clearTimeout(mouseIdleTimer); mouseIdleTimer = setTimeout(function () { if (!dragging) resetPan(0.035); }, 2600);
-    }
-  });
-  function endPointer(e, cancelled) {
-    lastInteraction = Date.now();
-    var wasPinch = pinch && (String(e.pointerId) === pinch.id1 || String(e.pointerId) === pinch.id2);
-    delete pointers[e.pointerId];
-    if (wasPinch) { pinch = null; if (zoomTarget < 1.05) { resetZoom(0.15); resetPan(0.06); } sceneEl.classList.remove("dragging"); lastTap = null; return; }
-    if (!dragging || e.pointerId !== dragId) return;
-    dragging = false; dragId = null; sceneEl.classList.remove("dragging");
-    var now = Date.now(), isTap = !cancelled && !dragMoved && now - dragStartTime < 300;
-    if (isTap && lastTap && now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 56) {
-      lastTap = null;
-      if (zoomTarget > 1.02) { resetZoom(0.13); resetPan(0.06); } else { focalZoom(ZOOM_MAX, e.clientX, e.clientY); wakeZoom(0.13); }
-      return;
-    }
-    lastTap = isTap ? { t: now, x: e.clientX, y: e.clientY } : null;
-    if (zoomTarget <= 1.02) resetPan(0.045);
-  }
-  window.addEventListener("pointerup", function (e) { endPointer(e, false); });
-  window.addEventListener("pointercancel", function (e) { endPointer(e, true); });
-  window.addEventListener("wheel", function (e) {
-    lastInteraction = Date.now(); if (!lookEnabled()) return; e.preventDefault();
-    var next = clampZoom(zoomTarget * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.045 : 0.0016)));
-    if (next < 1.03 && e.deltaY > 0) next = 1;
-    focalZoom(next, e.clientX, e.clientY); if (zoomTarget === 1) resetPan(0.06); wakeZoom(0.18);
-  }, { passive: false });
-
-  /* ================= áudio balanceado (sem apito nos botões) ================= */
-  var soundOn = true, audioCtx = null, masterGain = null, noiseBuf = null, humGain = null, humOscs = [], humStopTimer = null, streetGain = null, streetNoiseBuf = null, streetStarted = false, streetPresent = false, faqOpen = false, windGain = null, windFilter = null, uiSoundLastAt = {};
-  var soundBtn = document.getElementById("soundBtn");
-  var MASTER_VOL = 0.42;
-
-  function ensureAudio() {
-    if (audioCtx) {
-      if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
-      return true;
-    }
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return false;
-    try { audioCtx = new AC(); } catch (err) { return false; }
-    masterGain = audioCtx.createGain();
-    masterGain.gain.value = soundOn ? MASTER_VOL : 0;
-    masterGain.connect(audioCtx.destination);
-    noiseBuf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.12), audioCtx.sampleRate);
-    var data = noiseBuf.getChannelData(0);
-    for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    return true;
-  }
-
-  function crackle(intensity) {
-    if (!soundOn || !ensureAudio()) return;
-    var k = intensity || 0.6;
-    var t = audioCtx.currentTime;
-    var src = audioCtx.createBufferSource();
-    src.buffer = noiseBuf;
-    var bp = audioCtx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = 2400 + Math.random() * 1100;
-    bp.Q.value = 1.4;
-    var g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.09 * k, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-    src.connect(bp); bp.connect(g); g.connect(masterGain);
-    src.start(t); src.stop(t + 0.06);
-  }
-
-  function humStart() {
-    if (!audioCtx || humOscs.length) return;
-    humGain = audioCtx.createGain();
-    humGain.gain.value = 0.001;
-    humGain.connect(masterGain);
-    [60, 120].forEach(function (f, idx) {
-      var o = audioCtx.createOscillator();
-      o.type = idx === 0 ? "triangle" : "sine";
-      o.frequency.value = f;
-      var og = audioCtx.createGain();
-      og.gain.value = idx === 0 ? 0.35 : 0.25;
-      o.connect(og); og.connect(humGain);
-      o.start();
-      humOscs.push(o);
-    });
-    humSet(1, 0.25);
-  }
-
-  function humSet(level, tau) {
-    if (audioCtx && humGain) {
-      humGain.gain.setTargetAtTime(0.018 * level, audioCtx.currentTime, tau || 0.08);
-    }
-  }
-
-  function humFadeOut(sec) {
-    if (!audioCtx || !humOscs.length) return;
-    humSet(0, sec / 3);
-    clearTimeout(humStopTimer);
-    humStopTimer = setTimeout(function () {
-      humOscs.forEach(function (o) { try { o.stop(); } catch (e) {} });
-      humOscs = []; humGain = null;
-    }, sec * 1000 + 250);
-  }
-
-  function updateStreetGain(tau) {
-    if (!audioCtx || !streetGain) return;
-    var alvo = streetPresent ? ((inShop || faqOpen) ? 0.4 : 1) : 0;
-    streetGain.gain.setTargetAtTime(alvo, audioCtx.currentTime, tau || 0.35);
-  }
-
-  function streetSetPresent(on) { streetPresent = on; updateStreetGain(0.4); }
-
-  function streetStart() {
-    if (!audioCtx) return;
-    if (streetStarted) { streetPresent = true; updateStreetGain(0.4); return; }
-    streetStarted = true; streetPresent = true;
-    streetNoiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate);
-    var d = streetNoiseBuf.getChannelData(0);
-    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    streetGain = audioCtx.createGain();
-    streetGain.gain.value = 0.001;
-    streetGain.connect(masterGain);
-    var s = audioCtx.createBufferSource();
-    s.buffer = streetNoiseBuf; s.loop = true;
-    windFilter = audioCtx.createBiquadFilter();
-    windFilter.type = "bandpass"; windFilter.frequency.value = 380; windFilter.Q.value = 0.8;
-    windGain = audioCtx.createGain(); windGain.gain.value = 0.032;
-    s.connect(windFilter); windFilter.connect(windGain); windGain.connect(streetGain);
-    s.start();
-    updateStreetGain(0.5);
-  }
-
-  function uiGate(k, ms) {
-    var n = performance.now();
-    if (uiSoundLastAt[k] && n - uiSoundLastAt[k] < ms) return false;
-    uiSoundLastAt[k] = n; return true;
-  }
-
-  function uiAudioReady() {
-    if (!soundOn || !ensureAudio()) return false;
-    if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
-    streetStart(); return true;
-  }
-
-  function neonTec(at, tecFreq, scale) {
-    var src = audioCtx.createBufferSource();
-    src.buffer = noiseBuf;
-    var bp = audioCtx.createBiquadFilter();
-    bp.type = "bandpass"; bp.frequency.value = tecFreq; bp.Q.value = 2.0;
-    var g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.08 * scale, at);
-    g.gain.exponentialRampToValueAtTime(0.001, at + 0.035);
-    src.connect(bp); bp.connect(g); g.connect(masterGain);
-    src.start(at); src.stop(at + 0.045);
-  }
-
-  function neonTecPair() {
-    if (!soundOn || !uiGate("tec", 140) || !uiAudioReady()) return;
-    var t = audioCtx.currentTime;
-    neonTec(t, 2600, 0.85);
-    neonTec(t + 0.05, 3200, 0.6);
-  }
-
-  function breathSound() {
-    if (!soundOn || !uiGate("br", 80) || !uiAudioReady()) return;
-    neonTec(audioCtx.currentTime, 1800, 0.45);
-  }
-
-  function plimSound() {
-    if (!soundOn || !uiGate("pl", 55) || !uiAudioReady()) return;
-    neonTec(audioCtx.currentTime, 2900, 0.35);
-  }
-
-  function finalizeSound() { neonTecPair(); }
-  function facadeTouchSound() {
-    if (!soundOn || !uiGate("fc", 180) || !uiAudioReady()) return;
-    neonTec(audioCtx.currentTime, 2100, 0.35);
-  }
-
-  soundBtn.addEventListener("click", function (e) {
-    e.stopPropagation();
-    soundOn = !soundOn;
-    soundBtn.classList.toggle("muted", !soundOn);
-    soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
-    soundBtn.setAttribute("aria-label", soundOn ? "Desligar som" : "Ligar som");
-    if (soundOn) uiAudioReady();
-    if (audioCtx && masterGain) masterGain.gain.setTargetAtTime(soundOn ? MASTER_VOL : 0, audioCtx.currentTime, 0.04);
-  });
-
-  /* ================= introdução ================= */
-  var introDone = false, flickerStarted = false, buttonsShown = false, introScale = 1, introTimers = [], introAnim = null, INTRO_MS = 2700;
+  /* ================= introdução (inicia com somNeon + acendimento) ================= */
+  var introDone = false, introActive = true, waiting = true, buttonsShown = false, introTimers = [], INTRO_MS = 2700;
   var plaqueEls = Array.prototype.slice.call(document.querySelectorAll(".plaque"));
   function showButtons(instant) {
     if (buttonsShown && !instant) return;
     buttonsShown = true;
-    document.body.classList.add("show-btns");
-    plaqueEls.forEach(function (el, i) { setTimeout(function () { el.classList.add("lit"); }, instant ? 0 : i * 180); });
-    setTimeout(function () { document.body.classList.add("btns-settled"); }, instant ? 0 : 900);
+    plaqueEls.forEach(function (el, i) { setTimeout(function () { el.classList.add("lit"); }, instant ? 0 : i * 160); });
+    setTimeout(function () { document.body.classList.add("btns-settled"); }, instant ? 0 : 800);
   }
   function clearIntroTimers() { introTimers.forEach(clearTimeout); introTimers = []; }
   function introAt(ms, fn) { introTimers.push(setTimeout(fn, ms)); }
-  function introStartScale() {
-    var r = stageEl.getBoundingClientRect();
-    return (!r.width || !r.height) ? 0.92 : Math.min(0.95, Math.max(0.88, Math.max(window.innerWidth / r.width, window.innerHeight / r.height) + 0.008));
-  }
   function finishIntro(skipped) {
     if (introDone && !introActive) return;
     introActive = false; waiting = false; introDone = true;
     document.body.classList.remove("waiting");
-    if (skipped === true) crackle(0.5);
-    humFadeOut(1.0);
-    swayTarget = 1;
     clearIntroTimers();
-    if (introAnim) { try { introAnim.cancel(); } catch (e) {} introAnim = null; }
     neon.cactus = 0; neon.entrega = 0;
     for (var i = 0; i < 9; i++) neon.letters[i] = 0;
     applyNeon();
-    sceneEl.style.transition = "none";
     sceneEl.style.transform = "";
     sceneEl.style.filter = "";
     document.body.classList.remove("intro");
     document.body.classList.add("layers-on");
     showButtons(skipped === true);
-    if (!flickerStarted) {
-      flickerStarted = true;
-      setInterval(function () {
-        if (!document.hidden && !introActive && !inShop) {
-          neon.cactus = 0.55; applyNeon();
-          setTimeout(function () { neon.cactus = 0; applyNeon(); }, 95);
-        }
-      }, 4800);
-    }
   }
   function startIntro() {
     if (introDone) return;
     introActive = true; waiting = false;
     document.body.classList.remove("waiting");
-    uiAudioReady();
-    humStart();
     document.body.classList.add("intro");
-    document.body.classList.remove("layers-on", "zoom-control", "show-btns", "btns-settled");
+    document.body.classList.remove("layers-on", "btns-settled");
+    somNeon();
+    tec(660);
     neon.cactus = 1; neon.entrega = 1;
     for (var i = 0; i < 9; i++) neon.letters[i] = 1;
     applyNeon();
-    var start = introStartScale();
-    if (sceneEl.animate) {
-      introAnim = sceneEl.animate(
-        [{ transform: "scale(" + start + ")", filter: "brightness(.52) saturate(.66)" }, { transform: "scale(1)", filter: "brightness(1) saturate(1)" }],
-        { duration: INTRO_MS, easing: "cubic-bezier(.22,.61,.21,1)" }
-      );
-      introAnim.onfinish = function () { finishIntro(false); };
-    }
-    introAt(550, function () { neon.cactus = 0; applyNeon(); crackle(0.8); });
-    introAt(720, function () { neon.cactus = 0.7; applyNeon(); });
-    introAt(830, function () { neon.cactus = 0; applyNeon(); crackle(0.45); });
+    introAt(520, function () { neon.cactus = 0; applyNeon(); tec(740); });
+    introAt(700, function () { neon.cactus = 0.7; applyNeon(); });
+    introAt(810, function () { neon.cactus = 0; applyNeon(); });
     for (var li2 = 0; li2 < 9; li2++) {
       (function (idx) {
-        introAt(1050 + idx * 75, function () {
-          neon.letters[idx] = 0; applyNeon();
-          if (idx % 2 === 0) crackle(0.3);
-        });
+        introAt(1000 + idx * 75, function () { neon.letters[idx] = 0; applyNeon(); });
       })(li2);
     }
-    introAt(2000, function () { neon.entrega = 0; applyNeon(); neonTecPair(); showButtons(false); });
-    introAt(INTRO_MS + 100, function () { finishIntro(false); });
+    introAt(1950, function () { neon.entrega = 0; applyNeon(); tec(880); showButtons(false); });
+    introAt(INTRO_MS, function () { finishIntro(false); });
   }
-  function enterWaiting() {
-    if (inShop || modalOpen) return;
-    waiting = true; introActive = true; introDone = false;
-    streetSetPresent(false);
-    document.body.classList.add("intro", "waiting");
-    document.body.classList.remove("layers-on", "show-btns", "btns-settled");
-    neon.cactus = 1; neon.entrega = 1;
-    for (var i = 0; i < 9; i++) neon.letters[i] = 1;
-    applyNeon();
-    introScale = introStartScale();
-    sceneEl.style.transform = "scale(" + introScale + ")";
-    sceneEl.style.filter = "brightness(.52) saturate(.66)";
-  }
-  function beginIntro() { if (!waiting) return; suppressClickUntil = performance.now() + 450; startIntro(); }
   document.addEventListener("pointerdown", function (e) {
     if (e.target.closest && e.target.closest("#soundBtn")) return;
-    if (waiting) beginIntro();
+    if (waiting) startIntro();
     else if (introActive) finishIntro(true);
   }, true);
 
-  /* ================= cliques nos botões + piscar do "Cabo Brisa" ================= */
-  var plaqueOpening = false;
-  function plaqueTap(el, kind, openFn) {
-    if (plaqueOpening) return;
-    plaqueOpening = true;
-    el.classList.remove("tap-flicker"); void el.offsetWidth; el.classList.add("tap-flicker");
-    neonTecPair();
-    setTimeout(function () { el.classList.remove("tap-flicker"); plaqueOpening = false; if (!waiting) openFn(); }, 320);
-  }
-  function signHitAt(x, y) {
-    var cfg = currentCfg(), r = stageEl.getBoundingClientRect();
-    if (!r.width || !r.height) return null;
-    var fx = (x - r.left) / r.width, fy = (y - r.top) / r.height;
-    if (Math.hypot((fx - cfg.offCactus.cx) / cfg.offCactus.rx, (fy - cfg.offCactus.cy) / cfg.offCactus.ry) <= 1.25) return "cactus";
-    if (Math.abs(fx - cfg.name.x) <= cfg.name.w * 0.58 && Math.abs(fy - cfg.name.y) <= cfg.name.h * 0.72) return "name";
-    return null;
-  }
-  var signTimers = [];
-  function clearSignTimers() { signTimers.forEach(clearTimeout); signTimers = []; }
-  function triggerSign(kind) {
-    neonTecPair(); clearSignTimers();
-    if (kind === "cactus") {
-      crackle(0.7);
-      [[0, 0.9], [75, 0], [140, 0.7], [210, 0], [320, 0.4], [400, 0]].forEach(function (step) {
-        signTimers.push(setTimeout(function () { neon.cactus = step[1]; applyNeon(); }, step[0]));
-      });
-      return;
-    }
-    if (kind === "name") {
-      crackle(0.75);
-      function setAll(v) { for (var i = 0; i < 9; i++) neon.letters[i] = v; applyNeon(); }
-      setAll(0.95);
-      signTimers.push(setTimeout(function () { setAll(0.1); crackle(0.4); }, 65));
-      signTimers.push(setTimeout(function () { setAll(0.9); }, 130));
-      signTimers.push(setTimeout(function () { setAll(0.0); }, 200));
-      signTimers.push(setTimeout(function () { neon.letters[2] = 0.85; neon.letters[5] = 0.85; neon.letters[7] = 0.85; applyNeon(); }, 280));
-      signTimers.push(setTimeout(function () { setAll(0.0); }, 370));
-    }
-  }
-
+  /* ================= utilitários e sessão ================= */
+  var API_BASE = API, IMG = IMG_BASE;
   var toast = document.getElementById("toast"), toastTimer = null;
   function showToast(msg) { toast.textContent = msg; toast.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 3400); }
   function escHtml(s) { return String(s || "").replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
   function fmt(v) { return "R$ " + Number(v || 0).toFixed(2).replace(".", ","); }
 
-  /* ================= contas ================= */
   var CHAVE_SESSAO = "cb_sessao_ui";
   function sessaoLer() { try { return JSON.parse(localStorage.getItem(CHAVE_SESSAO) || "null"); } catch (e) { return null; } }
-  function sessaoGravar(u) {
-    if (u) localStorage.setItem(CHAVE_SESSAO, JSON.stringify({ id: u.id, nome: u.nome, email: u.email, zap: u.zap || "" }));
-    else localStorage.removeItem(CHAVE_SESSAO);
-  }
+  function sessaoGravar(u) { if (u) localStorage.setItem(CHAVE_SESSAO, JSON.stringify({ id: u.id, nome: u.nome, email: u.email, zap: u.zap || "" })); else localStorage.removeItem(CHAVE_SESSAO); }
   function sincronizarSessaoApi() {
-    return fetch(API + "/api/me", { credentials: "include" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (d && d.usuario) { var prev = sessaoLer() || {}; sessaoGravar({ id: d.usuario.id, nome: d.usuario.nome, email: d.usuario.email, zap: d.usuario.zap || prev.zap || "" }); }
-        else sessaoGravar(null);
-        atualizarPlaqueLogin();
-      })
-      .catch(function () { atualizarPlaqueLogin(); });
+    return fetch(API_BASE + "/api/me", { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (d && d.usuario) { var prev = sessaoLer() || {}; sessaoGravar({ id: d.usuario.id, nome: d.usuario.nome, email: d.usuario.email, zap: d.usuario.zap || prev.zap || "" }); }
+      else sessaoGravar(null);
+      atualizarPlaqueLogin();
+    }).catch(function () { atualizarPlaqueLogin(); });
   }
 
   var btnLogin = document.getElementById("btnLogin"), loginBd = document.getElementById("loginBackdrop"), contaBd = document.getElementById("contaBackdrop"), modo = "entrar";
-  function atualizarPlaqueLogin() {
-    var s = sessaoLer();
-    if (s && s.nome) { btnLogin.textContent = s.nome.split(" ")[0].slice(0, 10); btnLogin.setAttribute("aria-label", "Sua conta"); }
-    else { btnLogin.textContent = "LOGIN"; btnLogin.setAttribute("aria-label", "Entrar na conta"); }
-    atualizarCarrinho();
-  }
+  function atualizarPlaqueLogin() { var s = sessaoLer(); btnLogin.textContent = (s && s.nome) ? s.nome.split(" ")[0].slice(0, 10) : "LOGIN"; }
   function mudarModo(novo) { modo = novo; var criar = modo === "criar"; document.getElementById("loginTitle").textContent = criar ? "Criar conta" : "Entrar"; document.getElementById("camposNovos").hidden = !criar; document.getElementById("btnEnviarLogin").textContent = criar ? "Criar conta" : "Entrar"; document.getElementById("trocaModo").textContent = criar ? "Já tenho conta — entrar" : "Não tenho conta — criar uma"; document.getElementById("loginErro").textContent = ""; }
-  function abrirLogin(qual) { if (introActive) finishIntro(true); breathSound(); mudarModo(qual || "entrar"); loginBd.hidden = false; requestAnimationFrame(function () { loginBd.classList.add("open"); }); }
-  function fecharLogin() { breathSound(); loginBd.classList.remove("open"); setTimeout(function () { if (!loginBd.classList.contains("open")) loginBd.hidden = true; }, 350); }
-  function abrirConta() { if (introActive) finishIntro(true); var s = sessaoLer(); if (!s) { abrirLogin("entrar"); return; } breathSound(); document.getElementById("contaNome").textContent = s.nome || "—"; document.getElementById("contaZap").textContent = s.zap || "—"; document.getElementById("contaEmail").textContent = s.email || "—"; contaBd.hidden = false; requestAnimationFrame(function () { contaBd.classList.add("open"); }); }
-  function fecharConta() { breathSound(); contaBd.classList.remove("open"); setTimeout(function () { if (!contaBd.classList.contains("open")) contaBd.hidden = true; }, 350); }
-  btnLogin.addEventListener("click", function () { plaqueTap(this, "login", abrirConta); });
+  function abrirLogin(qual) { if (introActive) finishIntro(true); tec(700); mudarModo(qual || "entrar"); loginBd.hidden = false; requestAnimationFrame(function () { loginBd.classList.add("open"); }); }
+  function fecharLogin() { tec(520); loginBd.classList.remove("open"); setTimeout(function () { if (!loginBd.classList.contains("open")) loginBd.hidden = true; }, 350); }
+  function abrirConta() { if (introActive) finishIntro(true); var s = sessaoLer(); if (!s) { abrirLogin("entrar"); return; } tec(700); document.getElementById("contaNome").textContent = s.nome || "—"; document.getElementById("contaZap").textContent = s.zap || "—"; document.getElementById("contaEmail").textContent = s.email || "—"; contaBd.hidden = false; requestAnimationFrame(function () { contaBd.classList.add("open"); }); }
+  function fecharConta() { tec(520); contaBd.classList.remove("open"); setTimeout(function () { if (!contaBd.classList.contains("open")) contaBd.hidden = true; }, 350); }
+  btnLogin.addEventListener("click", function () { tec(760); abrirConta(); });
   document.getElementById("btnFecharLogin").addEventListener("click", fecharLogin);
   document.getElementById("btnFecharConta").addEventListener("click", fecharConta);
-  document.getElementById("trocaModo").addEventListener("click", function () { breathSound(); mudarModo(modo === "entrar" ? "criar" : "entrar"); });
+  document.getElementById("trocaModo").addEventListener("click", function () { tec(660); mudarModo(modo === "entrar" ? "criar" : "entrar"); });
   loginBd.addEventListener("click", function (e) { if (e.target === loginBd) fecharLogin(); });
   contaBd.addEventListener("click", function (e) { if (e.target === contaBd) fecharConta(); });
-  document.getElementById("btnSair").addEventListener("click", function () {
-    breathSound(); fetch(API + "/api/sair", { method: "POST", credentials: "include" }).catch(function () {});
-    sessaoGravar(null); atualizarPlaqueLogin(); fecharConta(); showToast("Saiu da conta.");
-  });
+  document.getElementById("btnSair").addEventListener("click", function () { tec(520); fetch(API_BASE + "/api/sair", { method: "POST", credentials: "include" }).catch(function () {}); sessaoGravar(null); atualizarPlaqueLogin(); fecharConta(); showToast("Saiu da conta."); });
   document.getElementById("loginForm").addEventListener("submit", function (e) {
-    e.preventDefault(); breathSound();
-    var erroEl = document.getElementById("loginErro");
-    var email = document.getElementById("loginEmail").value.trim().toLowerCase();
-    var senha = document.getElementById("loginSenha").value;
-    var nome = document.getElementById("loginNome").value.trim();
-    var zap = document.getElementById("loginZap").value.trim();
+    e.preventDefault(); tec(720);
+    var erroEl = document.getElementById("loginErro"), email = document.getElementById("loginEmail").value.trim().toLowerCase(), senha = document.getElementById("loginSenha").value, nome = document.getElementById("loginNome").value.trim(), zap = document.getElementById("loginZap").value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { erroEl.textContent = "Digita um e-mail válido."; return; }
     if (senha.length < 4) { erroEl.textContent = "A senha precisa de pelo menos 4 caracteres."; return; }
     if (modo === "criar" && nome.length < 2) { erroEl.textContent = "Digita seu nome."; return; }
     var rota = modo === "criar" ? "/api/cadastro" : "/api/login";
     var payload = modo === "criar" ? { nome: nome, email: email, senha: senha } : { email: email, senha: senha };
-    fetch(API + rota, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify(payload) })
+    fetch(API_BASE + rota, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify(payload) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         if (!res.ok) { erroEl.textContent = (res.d && res.d.erro) || "Falha na autenticação."; return; }
@@ -1250,7 +838,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       .catch(function () { erroEl.textContent = "Sem conexão com o servidor."; });
   });
 
-  /* ================= menu & painéis ================= */
+  /* ================= menu & painéis (preservados) ================= */
   var MENU = [
     { id: "como", titulo: "Como funciona", cor: "#00ff96" },
     { id: "calc", titulo: "Calculadora e quiz", cor: "#2fb9ff" },
@@ -1260,19 +848,18 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     { id: "cesta", titulo: "Doação de cesta", cor: "#ffd400" },
     { id: "indique", titulo: "Indique e ganhe", cor: "#00ff96" },
     { id: "anonimo", titulo: "Pedido anônimo", cor: "#2fb9ff" },
-    { id: "frete", titulo: "Calcular frete", cor: "#2fb9ff" },
     { id: "faq", titulo: "Perguntas frequentes", cor: "#ffb52e" },
     { id: "chat", titulo: "Chat com a loja", cor: "#00ff96" }
   ];
   var sheetEl = document.getElementById("sheet"), sheetBody = document.getElementById("sheetBody"), sheetTitle = document.getElementById("sheetTitle"), lastFocus = null;
   function abrirMenu() {
-    if (introActive) finishIntro(true); lastFocus = document.activeElement; modalOpen = true; breathSound(); resetPan(0.08);
+    if (introActive) finishIntro(true); lastFocus = document.activeElement; tec(700);
     sheetTitle.textContent = "Cabo Brisa";
     sheetBody.innerHTML = '<div class="sheet-list">' + MENU.map(function (m) { return '<button class="sheet-item" style="--c:' + m.cor + '" data-p="' + m.id + '"><i></i><span>' + m.titulo + '</span><b>›</b></button>'; }).join("") + '</div>';
     sheetEl.hidden = false;
-    Array.prototype.forEach.call(sheetBody.querySelectorAll(".sheet-item"), function (b) { b.addEventListener("click", function () { breathSound(); abrirPainel(b.dataset.p); }); });
+    Array.prototype.forEach.call(sheetBody.querySelectorAll(".sheet-item"), function (b) { b.addEventListener("click", function () { tec(760); abrirPainel(b.dataset.p); }); });
   }
-  function fecharMenu() { modalOpen = false; faqOpen = false; updateStreetGain(); breathSound(); sheetEl.hidden = true; if (lastFocus) lastFocus.focus({ preventScroll: true }); }
+  function fecharMenu() { tec(520); sheetEl.hidden = true; if (lastFocus) lastFocus.focus({ preventScroll: true }); }
   document.getElementById("btnMenu").addEventListener("click", abrirMenu);
   document.getElementById("sheetClose").addEventListener("click", fecharMenu);
   document.getElementById("sheetBg").addEventListener("click", fecharMenu);
@@ -1286,19 +873,19 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     }).join("");
   }
   function carregarAvaliacoes(listaEl) {
-    fetch(API + "/api/avaliacoes").then(function (r) { return r.ok ? r.json() : []; }).then(function (d) { renderListaAvaliacoes(listaEl, Array.isArray(d) ? d : []); }).catch(function () { listaEl.innerHTML = '<p class="vazio">Nenhuma avaliação ainda.</p>'; });
+    fetch(API_BASE + "/api/avaliacoes").then(function (r) { return r.ok ? r.json() : []; }).then(function (d) { renderListaAvaliacoes(listaEl, Array.isArray(d) ? d : []); }).catch(function () { listaEl.innerHTML = '<p class="vazio">Nenhuma avaliação ainda.</p>'; });
   }
 
   sheetBody.addEventListener("click", function (e) {
     var faqBtn = e.target.closest && e.target.closest(".faq-q");
     if (faqBtn) {
-      breathSound(); var item = faqBtn.closest(".faq-item"); if (!item) return;
+      tec(680); var item = faqBtn.closest(".faq-item"); if (!item) return;
       var aberto = item.classList.toggle("open"); var sign = faqBtn.querySelector(".faq-sign"); if (sign) sign.textContent = aberto ? "−" : "+";
       return;
     }
     var copyBtn = e.target.closest && e.target.closest("#btnCopiarPixCesta");
     if (copyBtn) {
-      breathSound(); var cod = copyBtn.getAttribute("data-pix") || "chave Pix em breve";
+      tec(820); var cod = copyBtn.getAttribute("data-pix") || "chave Pix em breve";
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cod).catch(function () {});
       showToast("Copiado: " + cod);
     }
@@ -1307,7 +894,6 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   function abrirPainel(id) {
     var item = MENU.filter(function (m) { return m.id === id; })[0]; if (!item) return;
     if (id === "chat") { fecharMenu(); setTimeout(abreChat, 220); return; }
-    faqOpen = (id === "faq"); updateStreetGain();
     sheetTitle.textContent = item.titulo;
     sheetBody.innerHTML = '<button class="btn-sec" id="voltaMenu" style="margin-bottom:14px">‹ Voltar ao menu</button><div class="doc" id="doc"></div>';
     document.getElementById("voltaMenu").addEventListener("click", abrirMenu);
@@ -1315,67 +901,73 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 
     if (id === "como") {
       doc.innerHTML =
-        '<div class="passo"><b>01</b><div><h3>Escolha na vitrine</h3><p>Entre no SHOP, ajuste as quantidades e calcule o frete pelo CEP.</p></div></div>' +
-        '<div class="passo"><b>02</b><div><h3>Cupom e login</h3><p>Faça login para somar no ranking mensal e aplique cupom se tiver.</p></div></div>' +
-        '<div class="passo"><b>03</b><div><h3>Confirmação no WhatsApp</h3><p>Finalize para gerar o código e combinar pagamento no Pix e entrega.</p></div></div>';
+        '<h3>Como pedir</h3><p>Quatro passos, sem cadastro.</p>' +
+        '<div class="passo"><b>1</b><div><p>Escolhe os itens na loja e põe no carrinho.</p></div></div>' +
+        '<div class="passo"><b>2</b><div><p>Finaliza e o WhatsApp abre com o resumo pronto.</p></div></div>' +
+        '<div class="passo"><b>3</b><div><p>Manda o endereço e o Pix. O comprovante volta pelo mesmo chat.</p></div></div>' +
+        '<div class="passo"><b>4</b><div><p>A gente chama o motoboy do 99 e te manda nome e placa.</p></div></div>' +
+        '<h3>Como ler o cardápio</h3>' +
+        '<div class="qa"><h3>DOSE</h3><p>5g de maconha dá 1 baseado. Uma bala de MDMA já é uma dose inteira.</p></div>' +
+        '<div class="qa"><h3>TEMPO</h3><p>Maconha bate em 5 a 10 minutos. MDMA bate em 30 a 60.</p></div>' +
+        '<div class="qa"><h3>DURAÇÃO</h3><p>Maconha dura de 2 a 3 horas. MDMA dura de 4 a 6.</p></div>' +
+        '<div class="qa"><h3>PRIMEIRA VEZ</h3><p>Uma tragada ou meia bala já bastam. Não repita antes de 30 minutos e beba água.</p></div>' +
+        '<p class="nota">Até 40g de maconha é o que a lei costuma tratar como uso pessoal. Não é laudo nem receita.</p>' +
+        '<h3>A ficha</h3>' +
+        '<div class="conta-linha"><span>PRODUTO</span><b>Maconha prensada e MDMA em bala.</b></div>' +
+        '<div class="conta-linha"><span>ORIGEM</span><b>Comprada de terceiros e revendida.</b></div>' +
+        '<div class="conta-linha"><span>EMBALAGEM</span><b>Fechada, sem identificação por fora. Peso conferido antes de sair.</b></div>' +
+        '<div class="conta-linha"><span>PAGAMENTO</span><b>Pix. O comprovante é obrigatório antes da saída.</b></div>' +
+        '<div class="conta-linha"><span>MÍNIMO</span><b>R$20 em produto. Com a amostra grátis na primeira compra, você paga só a entrega.</b></div>';
       return;
     }
     if (id === "calc") {
       doc.innerHTML =
-        '<p>Simule o valor por grama tomando como base o Kit 20g (R$ 80,00).</p>' +
-        '<div class="calc-linha"><input id="calcGramas" type="number" min="1" max="200" value="20"><div class="calc-saida">Estimativa<br><b id="calcValor">R$ 80,00</b></div></div>' +
-        '<h3>Quiz rápido</h3><div class="qa"><h3>A partir de qual subtotal o frete local sai grátis?</h3><p>A partir de R$ 80,00 na região atendida de Cabo Frio.</p></div>';
+        '<h3>Quantos baseados dá?</h3><p>5g por baseado, na régua da casa.</p>' +
+        '<div class="calc-linha"><input id="calcGramas" type="number" min="1" max="200" value="5"><span>GRAMAS</span></div>' +
+        '<p class="calc-saida">DÁ PARA <b id="calcValor">1</b> BASEADO(S).</p>' +
+        '<h3>Qual tamanho serve?</h3><p class="nota">1 DE 3</p>' +
+        '<h3>Quantas vezes por semana você fuma?</h3>' +
+        '<div class="sheet-list"><button class="sheet-item" type="button"><span>Quase todo dia</span></button><button class="sheet-item" type="button"><span>Fim de semana</span></button><button class="sheet-item" type="button"><span>De vez em quando</span></button></div>';
       var inp = document.getElementById("calcGramas"), out = document.getElementById("calcValor");
-      inp.addEventListener("input", function () { out.textContent = fmt(Math.max(1, Math.min(200, parseInt(inp.value, 10) || 0)) * 4); });
+      inp.addEventListener("input", function () { var g = Math.max(1, Math.min(200, parseInt(inp.value, 10) || 0)); out.textContent = String(Math.max(1, Math.round(g / 5))); });
       return;
     }
-    if (id === "cesta") {
-      doc.innerHTML =
-        '<div class="cesta-hero" id="cestaHeroBox"><img src="' + IMG_BASE + 'robin.jpg" alt="Ilustração da campanha de cesta básica" onerror="document.getElementById(\'cestaHeroBox\').style.display=\'none\';"></div>' +
-        '<h3>Tirar de quem tem e dar a quem precisa</h3>' +
-        '<p>Uma cesta com arroz, feijão, óleo, leite e farinha sai por cerca de R$90. Toda doação entra no diário e a entrega é fotografada.</p>' +
-        '<h3>PIX PARA DOAÇÃO</h3>' +
-        '<div class="pix-box"><code id="pixCestaCod">chave Pix em breve</code><button type="button" id="btnCopiarPixCesta" data-pix="chave Pix em breve">COPIAR</button></div>' +
-        '<p class="nota">Qualquer valor. Não é pedido, é doação.</p>' +
-        '<div class="cesta-fotos"><img src="' + IMG_BASE + 'cesta1.jpg" alt="Foto da cesta básica 1"><img src="' + IMG_BASE + 'cesta2.jpg" alt="Foto da cesta básica 2"></div>';
-      return;
-    }
-    if (id === "indique") { doc.innerHTML = '<p>Indicou um amigo que fechou pedido com código? Peça o cupom de indicação no chat ou WhatsApp.</p><p class="nota">Cupons válidos são conferidos no servidor antes de aplicar.</p>'; return; }
-    if (id === "anonimo") { doc.innerHTML = '<p>Você pode navegar e montar o carrinho sem login. Pedidos anônimos não entram no ranking mensal.</p>'; return; }
-    if (id === "frete") { doc.innerHTML = '<p>Faixas de CEP atendidas em Cabo Frio (frete grátis a partir de R$ 80,00):</p><p class="nota">28900–28902 Centro (R$ 5) · 28903–28906 Passagem/Vila Nova (R$ 6) · 28907–28916 Bairros (R$ 7–8) · 28917–28919 Tamoios/Peró (R$ 12).</p>'; return; }
     if (id === "ranking") {
-      doc.innerHTML = '<p>Ranking mensal (Top 3). 1º caneca personalizada, 2º cupom de R$ 20, 3º cupom de R$ 10.</p><div id="listaRanking"><p class="vazio">Carregando...</p></div>';
-      fetch(API + "/api/ranking", { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      doc.innerHTML = '<p>Ranking do mês. O primeiro leva uma caneca da Cabo Brisa com a frase "melhor cliente do mês".</p><div id="listaRanking"><p class="vazio">Carregando...</p></div>';
+      fetch(API_BASE + "/api/ranking", { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
         var box = document.getElementById("listaRanking"); if (!box) return;
         var top3 = (d && Array.isArray(d.top3)) ? d.top3 : [];
         if (!top3.length) { box.innerHTML = '<p class="vazio">Ninguém no ranking ainda neste mês.</p>'; return; }
-        box.innerHTML = '<p class="nota" style="margin-bottom:10px">Mês: ' + escHtml(d.mes || "") + (d.fechado ? " · Fechado" : " · Em andamento") + '</p>' +
-          top3.map(function (p) { return '<div class="aval" style="border-left:2px solid #00ff96"><div class="quem">' + p.posicao + 'º · ' + escHtml(p.nome) + ' — ' + fmt(p.total) + '</div><p>' + escHtml(p.recompensa || "") + '</p></div>'; }).join("");
-      }).catch(function () { var box = document.getElementById("listaRanking"); if (box) box.innerHTML = '<p class="vazio">Sem conexão para carregar o ranking.</p>'; });
+        box.innerHTML = top3.map(function (p) { return '<div class="aval" style="border-left:2px solid #00ff96"><div class="quem">' + p.posicao + 'º · ' + escHtml(p.nome) + ' — ' + fmt(p.total) + '</div><p>' + escHtml(p.recompensa || "") + '</p></div>'; }).join("");
+      }).catch(function () { var box = document.getElementById("listaRanking"); if (box) box.innerHTML = '<p class="vazio">Ninguém no ranking ainda neste mês.</p>'; });
       return;
     }
     if (id === "diario") {
-      doc.innerHTML = '<p>O que chegou, o que saiu, o que mudou de preço.</p><div id="listaDiario"><p class="vazio">Carregando...</p></div>';
-      fetch(API + "/api/diario").then(function (r) { return r.ok ? r.json() : []; }).then(function (lista) {
-        var box = document.getElementById("listaDiario"); if (!box) return;
-        if (!Array.isArray(lista) || !lista.length) { box.innerHTML = '<p class="vazio">Sem registros no diário.</p>'; return; }
-        box.innerHTML = lista.map(function (l) { return '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">' + escHtml(l.quando || "HOJE") + '</div><p><strong>' + escHtml(l.texto || "") + '</strong></p></div>'; }).join("");
-      }).catch(function () {});
+      doc.innerHTML =
+        '<p>O que chegou, o que saiu, o que mudou de preço.</p>' +
+        '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">ESTA SEMANA</div><p><strong>Primeira compra agora tem 1 g de amostra grátis.</strong></p></div>' +
+        '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">HOJE</div><p><strong>Lote novo entrou, prensado a R$ 5 o grama.</strong></p></div>';
       return;
     }
     if (id === "avaliacoes") {
-      doc.innerHTML = '<p class="nota">Só avalia quem tem número de pedido. Avaliação rende R$2 de desconto na próxima compra.</p><div id="listaAval"><p class="vazio">Carregando...</p></div><h3>Deixar avaliação</h3><div class="estrelas" id="estrelas"><button type="button" data-v="1">★</button><button type="button" data-v="2">★</button><button type="button" data-v="3">★</button><button type="button" data-v="4">★</button><button type="button" data-v="5">★</button></div><div class="campo"><label for="comentario">Comentário</label><textarea id="comentario" rows="3" maxlength="240"></textarea></div><div class="campo"><label for="pedidoAval">Número do pedido</label><input id="pedidoAval" maxlength="20" placeholder="Ex.: CB123456"></div><button class="btn-sec" id="btnEnviarAval" type="button" style="border-color:#ff4fa3;color:#fff;background:rgba(255,79,163,.16)">Enviar</button><div id="resultadoAval"></div>';
-      try { var pSalvo = localStorage.getItem("cb_ultimo_pedido") || ""; if (pSalvo) document.getElementById("pedidoAval").value = pSalvo; } catch (e) {}
-      var notaAtual = 5, btnsEst = Array.prototype.slice.call(doc.querySelectorAll("#estrelas button"));
+      doc.innerHTML =
+        '<p>Só avalia quem tem número de pedido. Avaliação rende R$2 de desconto na próxima compra.</p>' +
+        '<div id="listaAval"><p class="vazio">Carregando...</p></div>' +
+        '<h3>Deixar avaliação</h3>' +
+        '<div class="estrelas" id="estrelas"><button type="button" data-v="1">★</button><button type="button" data-v="2">★</button><button type="button" data-v="3">★</button><button type="button" data-v="4">★</button><button type="button" data-v="5">★</button></div>' +
+        '<div class="campo"><label for="comentario">COMENTÁRIO</label><textarea id="comentario" rows="3" maxlength="240"></textarea></div>' +
+        '<div class="campo"><label for="pedidoAval">NÚMERO DO PEDIDO</label><input id="pedidoAval" maxlength="20"></div>' +
+        '<button class="btn-sec" id="btnEnviarAval" type="button">ENVIAR</button><div id="resultadoAval"></div>';
+      var notaAtual = 0, btnsEst = Array.prototype.slice.call(doc.querySelectorAll("#estrelas button"));
       function pint() { btnsEst.forEach(function (b, idx) { b.classList.toggle("on", idx < notaAtual); }); }
       pint();
-      btnsEst.forEach(function (b) { b.addEventListener("click", function () { breathSound(); notaAtual = parseInt(b.getAttribute("data-v"), 10) || 5; pint(); }); });
+      btnsEst.forEach(function (b) { b.addEventListener("click", function () { plim(true); notaAtual = parseInt(b.getAttribute("data-v"), 10) || 5; pint(); }); });
       var listaAvalEl = document.getElementById("listaAval"); carregarAvaliacoes(listaAvalEl);
       document.getElementById("btnEnviarAval").addEventListener("click", function () {
-        breathSound();
+        tec(780);
         var pedido = document.getElementById("pedidoAval").value.trim().toUpperCase(), comentario = document.getElementById("comentario").value.trim();
         if (!pedido) { showToast("Informe o número do pedido."); return; }
-        fetch(API + "/api/avaliacoes", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ pedido: pedido, nota: notaAtual, comentario: comentario }) })
+        fetch(API_BASE + "/api/avaliacoes", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ pedido: pedido, nota: notaAtual || 5, comentario: comentario }) })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
           .then(function (res) {
             if (!res.ok) { showToast((res.d && res.d.erro) || "Erro ao enviar."); return; }
@@ -1383,6 +975,34 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
             carregarAvaliacoes(listaAvalEl);
           });
       });
+      return;
+    }
+    if (id === "cesta") {
+      doc.innerHTML =
+        '<div class="cesta-hero" id="cestaHeroBox"><img src="' + IMG + 'robin.jpg" alt="Ilustração da campanha de cesta básica" onerror="document.getElementById(\'cestaHeroBox\').style.display=\'none\';"></div>' +
+        '<h3>Tirar de quem tem e dar a quem precisa</h3>' +
+        '<p>Uma cesta com arroz, feijão, óleo, leite e farinha sai por cerca de R$90. Toda doação entra no diário e a entrega é fotografada.</p>' +
+        '<h3>PIX PARA DOAÇÃO</h3><div class="pix-box"><code id="pixCestaCod">chave Pix em breve</code><button type="button" id="btnCopiarPixCesta" data-pix="chave Pix em breve">COPIAR</button></div>' +
+        '<p class="nota">Qualquer valor. Não é pedido, é doação.</p>' +
+        '<div class="cesta-fotos"><img src="' + IMG + 'cesta1.jpg" alt="Foto da cesta básica 1"><img src="' + IMG + 'cesta2.jpg" alt="Foto da cesta básica 2"></div>';
+      return;
+    }
+    if (id === "indique") {
+      doc.innerHTML =
+        '<p>Manda seu código pra alguém. Quem usar ganha R$2 de desconto.</p>' +
+        '<div class="campo"><label>SEU CÓDIGO</label><b>CBZ203</b></div>' +
+        '<button class="btn-sec" id="btnCopiarLinkInd" type="button" style="margin-bottom:8px">COPIAR LINK</button>' +
+        '<button class="btn-sec" id="btnCompInd" type="button">COMPARTILHAR</button>';
+      document.getElementById("btnCopiarLinkInd").addEventListener("click", function () { tec(820); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(location.origin + "/?ref=CBZ203").catch(function () {}); showToast("Link copiado."); });
+      document.getElementById("btnCompInd").addEventListener("click", function () { tec(820); if (navigator.share) navigator.share({ title: "Cabo Brisa", text: "Usa meu código CBZ203 na Cabo Brisa.", url: location.origin + "/?ref=CBZ203" }).catch(function () {}); else showToast("Código: CBZ203"); });
+      return;
+    }
+    if (id === "anonimo") {
+      doc.innerHTML =
+        '<h3>Pedido anônimo</h3><p>Você não cria cadastro e não manda documento nenhum.</p>' +
+        '<p>O pedido vai pro WhatsApp com o número e o endereço que você digitou. O motoboy chega, entrega na porta e vai embora. Ninguém na portaria precisa saber o que é.</p>' +
+        '<p>O endereço existe só no pedido aberto e é apagado depois da entrega. A loja não guarda nome completo, CPF nem e-mail, e o histórico do WhatsApp é apagado depois de 24h.</p>' +
+        '<p class="nota">Se comprar de novo daqui a um mês, digita o endereço outra vez. Não fica arquivo de quem mora onde.</p>';
       return;
     }
     if (id === "faq") {
@@ -1395,7 +1015,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     }
   }
 
-  /* ================= loja sem lag ================= */
+  /* ================= loja ================= */
   var WHATSAPP = "5522981551818";
   var PRODUCTS = [{ name: "Prensado 5g", price: 25 }, { name: "MDMA", price: 50 }, { name: "Kit 20g", price: 80 }];
   var FAIXAS_FRETE = [[28900, 28902, "Centro", 5], [28903, 28904, "Passagem", 6], [28905, 28906, "Vila Nova", 6], [28907, 28908, "Palmeiras / Braga", 7], [28909, 28910, "Foguete", 8], [28911, 28912, "Jardim Esperança", 7], [28913, 28914, "São Cristóvão / Ogiva", 8], [28915, 28916, "Porto do Carro", 7], [28917, 28919, "Tamoios / Peró", 12]];
@@ -1405,17 +1025,13 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   var subEls = [document.getElementById("sub0"), document.getElementById("sub1"), document.getElementById("sub2")];
   var detEls = [document.getElementById("det0"), document.getElementById("det1"), document.getElementById("det2")];
   var lineEls = [document.getElementById("line0"), document.getElementById("line1"), document.getElementById("line2")];
-  var minusBtns = [
-    document.querySelector('.step-btn[data-act="-1"][data-i="0"]'),
-    document.querySelector('.step-btn[data-act="-1"][data-i="1"]'),
-    document.querySelector('.step-btn[data-act="-1"][data-i="2"]')
-  ];
+  var minusBtns = [document.querySelector('.step-btn[data-act="-1"][data-i="0"]'), document.querySelector('.step-btn[data-act="-1"][data-i="1"]'), document.querySelector('.step-btn[data-act="-1"][data-i="2"]')];
   var cartTotalEl = document.getElementById("cartTotal"), cartEmptyEl = document.getElementById("cartEmpty");
   var lineDescontoEl = document.getElementById("lineDesconto"), subDescontoEl = document.getElementById("subDesconto"), detDescontoEl = document.getElementById("detDesconto");
   var lineFreteEl = document.getElementById("lineFrete"), subFreteEl = document.getElementById("subFrete"), detFreteEl = document.getElementById("detFrete");
 
   function calculaFreteLoja() {
-    breathSound();
+    tec(720);
     var cep = (shopCepEl.value || "").replace(/\D/g, "");
     if (cep.length !== 8) { freteEstado = { calculado: false, cep: "", bairro: "", taxaBase: 0, fora: false }; shopFreteMsg.className = "shop-frete-msg erro"; shopFreteMsg.textContent = "Digite os 8 números do CEP."; atualizarCarrinho(); return; }
     var p5 = parseInt(cep.slice(0, 5), 10), achou = FAIXAS_FRETE.filter(function (f) { return p5 >= f[0] && p5 <= f[1]; })[0];
@@ -1424,35 +1040,21 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }
   document.getElementById("btnCalcShopFrete").addEventListener("click", calculaFreteLoja);
   shopCepEl.addEventListener("input", function () { var v = shopCepEl.value.replace(/\D/g, "").slice(0, 8); shopCepEl.value = v.length > 5 ? v.slice(0, 5) + "-" + v.slice(5) : v; });
-  shopCupomEl.addEventListener("input", function () {
-    var upper = shopCupomEl.value.toUpperCase();
-    if (shopCupomEl.value !== upper) shopCupomEl.value = upper;
-    if (cupomAtivo.codigo && upper.trim() !== cupomAtivo.codigo) { cupomAtivo = { codigo: "", valor: 0 }; atualizarCarrinho(); }
-  });
+  shopCupomEl.addEventListener("input", function () { var upper = shopCupomEl.value.toUpperCase(); if (shopCupomEl.value !== upper) shopCupomEl.value = upper; if (cupomAtivo.codigo && upper.trim() !== cupomAtivo.codigo) { cupomAtivo = { codigo: "", valor: 0 }; atualizarCarrinho(); } });
 
   function validarCupomApi(cod, silencioso) {
-    return fetch(API + "/api/cupom/" + encodeURIComponent(cod), { credentials: "include" })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (!d || !d.valido) { cupomAtivo = { codigo: "", valor: 0 }; if (!silencioso) showToast((d && d.erro) || "Cupom inválido ou já usado."); atualizarCarrinho(); return; }
-        cupomAtivo = { codigo: cod, valor: Number(d.valor) || 0 };
-        if (!silencioso) showToast("Cupom aplicado: -" + fmt(cupomAtivo.valor));
-        atualizarCarrinho();
-      })
-      .catch(function () { if (!silencioso) showToast("Erro ao validar cupom."); });
+    return fetch(API_BASE + "/api/cupom/" + encodeURIComponent(cod), { credentials: "include" }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.valido) { cupomAtivo = { codigo: "", valor: 0 }; if (!silencioso) showToast((d && d.erro) || "Cupom inválido ou já usado."); atualizarCarrinho(); return; }
+      cupomAtivo = { codigo: cod, valor: Number(d.valor) || 0 };
+      if (!silencioso) showToast("Cupom aplicado: -" + fmt(cupomAtivo.valor));
+      atualizarCarrinho();
+    }).catch(function () { if (!silencioso) showToast("Erro ao validar cupom."); });
   }
-
-  document.getElementById("btnAplicarCupom").addEventListener("click", function () {
-    breathSound(); var cod = (shopCupomEl.value || "").trim().toUpperCase();
-    if (!cod) { cupomAtivo = { codigo: "", valor: 0 }; atualizarCarrinho(); return; }
-    validarCupomApi(cod, false);
-  });
+  document.getElementById("btnAplicarCupom").addEventListener("click", function () { tec(720); var cod = (shopCupomEl.value || "").trim().toUpperCase(); if (!cod) { cupomAtivo = { codigo: "", valor: 0 }; atualizarCarrinho(); return; } validarCupomApi(cod, false); });
 
   function montarResumoPedido() {
     var subtotal = 0, itensPayload = [], lines = ["Olá, Cabo Brisa! Quero fazer um pedido:"];
-    for (var i = 0; i < 3; i++) {
-      if (qty[i] > 0) { var sub = qty[i] * PRODUCTS[i].price; subtotal += sub; itensPayload.push({ nome: PRODUCTS[i].name, qtd: qty[i], preco: PRODUCTS[i].price }); lines.push("• " + qty[i] + "× " + PRODUCTS[i].name + " — " + fmt(sub)); }
-    }
+    for (var i = 0; i < 3; i++) { if (qty[i] > 0) { var sub = qty[i] * PRODUCTS[i].price; subtotal += sub; itensPayload.push({ nome: PRODUCTS[i].name, qtd: qty[i], preco: PRODUCTS[i].price }); lines.push("• " + qty[i] + "× " + PRODUCTS[i].name + " — " + fmt(sub)); } }
     var desconto = Math.min(subtotal, cupomAtivo.valor || 0);
     var freteValor = freteEstado.fora ? 0 : (subtotal >= 80 ? 0 : freteEstado.taxaBase);
     var totalFinal = Math.max(0, subtotal - desconto) + freteValor;
@@ -1483,12 +1085,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     lineDescontoEl.classList.toggle("zero", desconto <= 0);
     subDescontoEl.textContent = "-" + fmt(desconto);
     detDescontoEl.textContent = desconto > 0 ? cupomAtivo.codigo : "Nenhum aplicado";
-
     var freteValor = 0;
     if (!freteEstado.calculado) { lineFreteEl.classList.add("zero"); subFreteEl.textContent = "Pendente"; detFreteEl.textContent = "Calcule o CEP para incluir"; }
     else if (freteEstado.fora) { lineFreteEl.classList.remove("zero"); subFreteEl.textContent = "A combinar"; detFreteEl.textContent = "Fora de Cabo Frio"; shopFreteMsg.className = "shop-frete-msg fora"; shopFreteMsg.textContent = "Fora de Cabo Frio: frete a combinar no WhatsApp."; }
     else { freteValor = subtotal >= 80 ? 0 : freteEstado.taxaBase; lineFreteEl.classList.remove("zero"); subFreteEl.textContent = freteValor === 0 ? "Grátis" : fmt(freteValor); detFreteEl.textContent = freteEstado.bairro; shopFreteMsg.className = "shop-frete-msg ok"; shopFreteMsg.textContent = freteEstado.bairro + ": frete " + (freteValor === 0 ? "grátis" : fmt(freteValor)) + "."; }
-
     cartTotalEl.textContent = fmt(Math.max(0, subtotal - desconto) + freteValor);
     cartEmptyEl.classList.toggle("show", items === 0);
     var pode = items > 0 && freteEstado.calculado;
@@ -1500,44 +1100,33 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     btn.addEventListener("click", function () {
       var i = parseInt(btn.getAttribute("data-i"), 10), d = parseInt(btn.getAttribute("data-act"), 10), before = qty[i];
       qty[i] = Math.max(0, Math.min(99, qty[i] + d));
-      if (qty[i] !== before) { plimSound(); atualizarCarrinho(); }
+      if (qty[i] !== before) { plim(d > 0); atualizarCarrinho(); }
     });
   });
 
   btnFinalizar.addEventListener("click", function (e) {
     if (qty[0] + qty[1] + qty[2] === 0) { e.preventDefault(); showToast("Escolha pelo menos um item."); return; }
     if (!freteEstado.calculado) { e.preventDefault(); showToast("Calcule o frete antes de finalizar."); shopCepEl.focus(); return; }
-    e.preventDefault(); finalizeSound();
-    var resumo = montarResumoPedido(), codigoFallback = "CB" + String(Date.now()).slice(-6);
-    var cupomCodigo = (shopCupomEl.value || "").trim().toUpperCase();
-    function concluir(codigo) {
-      var num = String(codigo || codigoFallback).trim().toUpperCase();
-      try { localStorage.setItem("cb_ultimo_pedido", num); } catch (err) {}
-      window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(resumo.lines.concat(["Pedido: " + num]).join("\n")), "_blank", "noopener");
-    }
-    fetch(API + "/api/pedidos", {
-      method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
-      body: JSON.stringify({
-        codigo: codigoFallback, nome: (resumo.s && resumo.s.nome) || "Cliente Cabo Brisa", telefone: (resumo.s && resumo.s.zap) || "",
-        endereco: "CEP " + resumo.cepFormatado + " — " + (freteEstado.bairro || "Cabo Frio"), itens: resumo.itensPayload,
-        frete: resumo.freteValor, bairro: freteEstado.bairro, fora_regiao: freteEstado.fora, cupom: cupomCodigo || undefined
-      })
-    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) { concluir(data && data.codigo); }).catch(function () { concluir(codigoFallback); });
+    e.preventDefault(); tec(880);
+    var resumo = montarResumoPedido(), codigoFallback = "CB" + String(Date.now()).slice(-6), cupomCodigo = (shopCupomEl.value || "").trim().toUpperCase();
+    function concluir(codigo) { var num = String(codigo || codigoFallback).trim().toUpperCase(); try { localStorage.setItem("cb_ultimo_pedido", num); } catch (err) {} window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(resumo.lines.concat(["Pedido: " + num]).join("\n")), "_blank", "noopener"); }
+    fetch(API_BASE + "/api/pedidos", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ codigo: codigoFallback, nome: (resumo.s && resumo.s.nome) || "Cliente Cabo Brisa", telefone: (resumo.s && resumo.s.zap) || "", endereco: "CEP " + resumo.cepFormatado + " — " + (freteEstado.bairro || "Cabo Frio"), itens: resumo.itensPayload, frete: resumo.freteValor, bairro: freteEstado.bairro, fora_regiao: freteEstado.fora, cupom: cupomCodigo || undefined }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (data) { concluir(data && data.codigo); }).catch(function () { concluir(codigoFallback); });
   });
 
-  var cartWrap = document.getElementById("cartWrap"), cartToggle = document.getElementById("cartToggle");
-  cartToggle.addEventListener("click", function () { breathSound(); var open = cartWrap.classList.toggle("open"); cartToggle.setAttribute("aria-expanded", open ? "true" : "false"); });
+  var cartWrap = document.getElementById("cartWrap"), cartToggle = document.getElementById("cartToggle"), inShop = false, mainEl = document.getElementById("home");
+  cartToggle.addEventListener("click", function () { tec(660); var open = cartWrap.classList.toggle("open"); cartToggle.setAttribute("aria-expanded", open ? "true" : "false"); });
   function showShop() { shopEl.hidden = false; requestAnimationFrame(function () { shopEl.classList.add("open"); document.getElementById("shopTitle").focus({ preventScroll: true }); }); }
   function hideShop() { shopEl.classList.remove("open"); cartWrap.classList.remove("open"); setTimeout(function () { if (!shopEl.classList.contains("open")) shopEl.hidden = true; }, 450); }
-  function enterShop() { if (inShop) return; if (introActive) finishIntro(true); inShop = true; updateStreetGain(); breathSound(); sceneEl.style.transform = reduced ? "" : "scale(" + currentCfg().zoom + ")"; mainEl.classList.add("ui-hidden"); document.body.classList.add("in-shop"); setTimeout(function () { if (inShop) showShop(); }, reduced ? 60 : 850); }
-  function exitShop() { if (!inShop) return; inShop = false; updateStreetGain(); breathSound(); hideShop(); document.body.classList.remove("in-shop"); sceneEl.style.transform = ""; setTimeout(function () { if (!inShop) mainEl.classList.remove("ui-hidden"); }, reduced ? 60 : 650); }
-  document.getElementById("btnLoja").addEventListener("click", function () { plaqueTap(this, "shop", enterShop); });
+  function enterShop() { if (inShop) return; if (introActive) finishIntro(true); inShop = true; tec(760); sceneEl.style.transform = reduced ? "" : "scale(" + currentCfg().zoom + ")"; mainEl.classList.add("ui-hidden"); document.body.classList.add("in-shop"); setTimeout(function () { if (inShop) showShop(); }, reduced ? 60 : 850); }
+  function exitShop() { if (!inShop) return; inShop = false; tec(560); hideShop(); document.body.classList.remove("in-shop"); sceneEl.style.transform = ""; setTimeout(function () { if (!inShop) mainEl.classList.remove("ui-hidden"); }, reduced ? 60 : 650); }
+  document.getElementById("btnLoja").addEventListener("click", enterShop);
   document.getElementById("btnVoltar").addEventListener("click", exitShop);
 
   var backdrop = document.getElementById("duvidasBackdrop");
-  function openDuvidas() { if (introActive) finishIntro(true); modalOpen = true; faqOpen = true; updateStreetGain(); breathSound(); backdrop.hidden = false; requestAnimationFrame(function () { backdrop.classList.add("open"); }); }
-  function closeDuvidas() { modalOpen = false; faqOpen = false; updateStreetGain(); breathSound(); backdrop.classList.remove("open"); setTimeout(function () { if (!backdrop.classList.contains("open")) backdrop.hidden = true; }, 300); }
-  document.getElementById("btnDuvidas").addEventListener("click", function () { plaqueTap(this, "faq", abrirFaq); });
+  function openDuvidas() { if (introActive) finishIntro(true); tec(700); backdrop.hidden = false; requestAnimationFrame(function () { backdrop.classList.add("open"); }); }
+  function closeDuvidas() { tec(520); backdrop.classList.remove("open"); setTimeout(function () { if (!backdrop.classList.contains("open")) backdrop.hidden = true; }, 300); }
+  document.getElementById("btnDuvidas").addEventListener("click", openDuvidas);
   document.getElementById("btnFecharDuvidas").addEventListener("click", closeDuvidas);
   backdrop.addEventListener("click", function (e) { if (e.target === backdrop) closeDuvidas(); });
 
@@ -1547,18 +1136,19 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   var chatChave = (function () { var k = null; try { k = localStorage.getItem("cb_chat"); } catch (e) {} if (!k) { k = "c" + Math.random().toString(36).slice(2); try { localStorage.setItem("cb_chat", k); } catch (e) {} } return k; })();
   function horaCurta(iso) { var d = iso ? new Date(iso) : new Date(); if (isNaN(d.getTime())) d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
   function poeBolha(texto, minha, hora, id) { if (id && chatVistos[id]) return; if (id) chatVistos[id] = true; var p = document.createElement("p"); p.className = "chat-msg" + (minha ? " mine" : " loja"); p.textContent = texto; var h = document.createElement("span"); h.className = "hora"; h.textContent = hora || horaCurta(); p.appendChild(h); chatLog.appendChild(p); chatLog.scrollTop = chatLog.scrollHeight; }
-  function buscaChat() { fetch(API + "/api/chat?chave=" + encodeURIComponent(chatChave) + "&desde=" + chatUltimo, { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (!d || !d.mensagens) return; chatStatus.textContent = "online agora"; d.mensagens.forEach(function (m) { chatUltimo = Math.max(chatUltimo, m.id); var minha = m.de === "cliente"; poeBolha(m.texto, minha, horaCurta(m.criado_em), m.id); if (!minha && !chatAberto) chatBtn.classList.add("novo"); }); }).catch(function () { chatStatus.textContent = "sem conexão"; }); }
-  function abreChat() { if (chatAberto) return; if (introActive) finishIntro(true); breathSound(); chatAberto = true; chatBtn.classList.remove("novo"); chatPanel.hidden = false; if (!chatTimer) { buscaChat(); chatTimer = setInterval(function () { if (!document.hidden) buscaChat(); }, 2500); } requestAnimationFrame(function () { chatPanel.classList.add("open"); chatInput.focus({ preventScroll: true }); }); }
-  function fechaChat() { if (!chatAberto) return; breathSound(); chatAberto = false; chatPanel.classList.remove("open"); setTimeout(function () { if (!chatAberto) chatPanel.hidden = true; }, 280); }
+  function buscaChat() { fetch(API_BASE + "/api/chat?chave=" + encodeURIComponent(chatChave) + "&desde=" + chatUltimo, { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (!d || !d.mensagens) return; chatStatus.textContent = "online agora"; d.mensagens.forEach(function (m) { chatUltimo = Math.max(chatUltimo, m.id); var minha = m.de === "cliente"; poeBolha(m.texto, minha, horaCurta(m.criado_em), m.id); if (!minha && !chatAberto) chatBtn.classList.add("novo"); }); }).catch(function () { chatStatus.textContent = "sem conexão"; }); }
+  function abreChat() { if (chatAberto) return; if (introActive) finishIntro(true); tec(700); chatAberto = true; chatBtn.classList.remove("novo"); chatPanel.hidden = false; if (!chatTimer) { buscaChat(); chatTimer = setInterval(function () { if (!document.hidden) buscaChat(); }, 2500); } requestAnimationFrame(function () { chatPanel.classList.add("open"); chatInput.focus({ preventScroll: true }); }); }
+  function fechaChat() { tec(520); chatAberto = false; chatPanel.classList.remove("open"); setTimeout(function () { if (!chatAberto) chatPanel.hidden = true; }, 280); }
   chatBtn.addEventListener("click", function () { if (chatAberto) fechaChat(); else abreChat(); });
   document.getElementById("chatClose").addEventListener("click", fechaChat);
-  chatForm.addEventListener("submit", function (e) { e.preventDefault(); var limpo = (chatInput.value || "").trim().slice(0, 400); if (!limpo) return; breathSound(); chatInput.value = ""; var s = sessaoLer(); fetch(API + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ chave: chatChave, nome: s && s.nome ? s.nome : "", texto: limpo }) }).then(function () { buscaChat(); }); });
+  chatForm.addEventListener("submit", function (e) { e.preventDefault(); var limpo = (chatInput.value || "").trim().slice(0, 400); if (!limpo) return; tec(780); chatInput.value = ""; var s = sessaoLer(); fetch(API_BASE + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ chave: chatChave, nome: s && s.nome ? s.nome : "", texto: limpo }) }).then(function () { buscaChat(); }); });
   buscaChat();
 
   atualizarPlaqueLogin();
   atualizarCarrinho();
   sincronizarSessaoApi();
-  try { positionNeon(); applyNeon(); enterWaiting(); } catch (e) { document.body.classList.remove("intro"); document.body.classList.add("layers-on"); showButtons(true); }
+  positionNeon();
+  applyNeon();
 })();
 </script>
 </body>
