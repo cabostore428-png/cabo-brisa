@@ -265,6 +265,13 @@ body.waiting .menu-btn, body.intro .menu-btn { opacity: 0; pointer-events: none;
 .premio { margin-top: 12px; padding: 14px; border: 1px dashed rgba(255,212,0,.55); border-radius: 10px; background: rgba(0,0,0,.35); }
 .premio .cod { font-family: ui-monospace, monospace; font-size: 19px; font-weight: 800; letter-spacing: .16em; color: #ffd400; user-select: text; }
 .premio p { font-size: 12.5px; color: rgba(255,255,255,.68); margin-top: 5px; }
+.cesta-hero { width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,212,0,.35); margin-bottom: 14px; background: #040812; }
+.cesta-hero img { width: 100%; height: 210px; object-fit: cover; display: block; }
+.pix-box { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
+.pix-box code { flex: 1 1 0; padding: 11px 12px; border-radius: 10px; border: 1px dashed rgba(255,212,0,.6); background: rgba(0,0,0,.35); color: #ffd400; font-size: 13px; }
+.pix-box button { appearance: none; cursor: pointer; padding: 11px 14px; border-radius: 10px; border: 0; background: #ffd400; color: #211600; font-family: inherit; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.cesta-foto { width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.16); margin-top: 14px; background: #040812; }
+.cesta-foto img { width: 100%; height: 170px; object-fit: cover; display: block; }
 .tap-prompt { position: fixed; left: 50%; z-index: 8; bottom: calc(clamp(54px, 10vh, 96px) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); transform: translateX(-50%); appearance: none; background: none; border: none; cursor: pointer; padding: 14px 18px; white-space: nowrap; font-family: inherit; font-size: 13.5px; font-weight: 600; letter-spacing: .16em; color: rgba(255,255,255,.78); text-shadow: 0 0 12px rgba(0,255,150,.35), 0 1px 10px rgba(0,0,0,.9); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .6s, visibility linear .6s; }
 body.waiting .tap-prompt { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .9s .35s, visibility linear; animation: 2.8s ease-in-out 0s infinite normal none running promptPulse; }
 @keyframes promptPulse {
@@ -608,6 +615,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var API = "https://api.cabostore.de";
+  var IMG_BASE = "https://cabostore.de/";
 
   var VERT = {
     w: 1152, h: 2048, zoom: 2.15,
@@ -717,7 +725,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     plaquesEl.style.left = (cfg.plaques.cx * 100) + "%"; plaquesEl.style.top = (cfg.plaques.cy * 100) + "%"; plaquesEl.style.width = (cfg.plaques.w * 100) + "%";
     plaquesEl.style.fontSize = Math.max(8, (stageEl.clientWidth || window.innerWidth) * cfg.plaques.font) + "px";
     panSlackX = Math.max(24, (stageEl.offsetWidth - window.innerWidth) / 2); panSlackY = Math.max(24, (stageEl.offsetHeight - window.innerHeight) / 2);
-    if (waiting) { sceneEl.style.transition = "none"; introScale = introStartScale(); sceneEl.style.transform = "scale(" + introScale + ")"; sceneEl.style.filter = "brightness(.48) saturate(.62)"; }
+    if (waiting && !introAnim) { sceneEl.style.transition = "none"; introScale = introStartScale(); sceneEl.style.transform = "scale(" + introScale + ")"; sceneEl.style.filter = "brightness(.48) saturate(.62)"; }
     palmCanvas.style.left = (cfg.palm.rect.x * 100) + "%"; palmCanvas.style.top = (cfg.palm.rect.y * 100) + "%"; palmCanvas.style.width = (cfg.palm.rect.w * 100) + "%"; palmCanvas.style.height = (cfg.palm.rect.h * 100) + "%";
     palmResize(cfg); palmLoadTexture(cfg);
   }
@@ -737,7 +745,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         "void main(){ vec2 img = uRect.xy + vUv * uRect.zw; vec2 d = img - uCrown; vec2 da = vec2(d.x * uAspect, d.y); float r = length(da); float ang = atan(da.y, da.x);",
         "float phase = sin(ang*3.0+1.7)*1.35 + sin(ang*5.0-0.6)*0.85 + sin(ang*8.0+2.1)*0.45;",
         "float osc = sin(uTime*1.3+phase)*0.62 + sin(uTime*2.3+phase*1.7+1.3)*0.27 + sin(uTime*3.8-phase*0.6)*0.11;",
-        "float base = smoothstep(0.008, 0.055, r); float tip = smoothstep(0.02, 0.16, r); float sway = osc * uGust / (1.0 + abs(osc * uGust) * 0.25);",
+        "float base = smoothstep(0.008, 0.055, r); float sway = osc * uGust / (1.0 + abs(osc * uGust) * 0.25);",
         "vec2 tangent = vec2(-da.y, da.x) / max(r, 0.0001); vec2 dq = tangent * (r * sway * uDisp * uLevel * base);",
         "vec4 col = texture2D(uTex, img - vec2(dq.x / uAspect, dq.y));",
         "float a = smoothstep(0.0, uFeather.x, vUv.x) * (1.0 - smoothstep(1.0-uFeather.y, 1.0, vUv.x)) * smoothstep(0.0, uFeather.z, vUv.y) * (1.0 - smoothstep(1.0-uFeather.w, 1.0, vUv.y));",
@@ -898,7 +906,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }, { passive: false });
 
   /* ================= som ================= */
-  var soundOn = true, audioCtx = null, masterGain = null, noiseBuf = null, humGain = null, humOscs = [], humStopTimer = null, streetGain = null, streetNoiseBuf = null, streetStarted = false, streetPresent = false, faqOpen = false, windGain = null, windFilter = null, rustleGain = null, rustleFilter = null, trafficGain = null, trafficFilter = null, uiSoundLastAt = {};
+  var soundOn = true, audioCtx = null, masterGain = null, noiseBuf = null, humGain = null, humOscs = [], humStopTimer = null, streetGain = null, streetNoiseBuf = null, streetStarted = false, streetPresent = false, faqOpen = false, windGain = null, windFilter = null, uiSoundLastAt = {};
   var soundBtn = document.getElementById("soundBtn");
   function ensureAudio() {
     if (audioCtx) { if (audioCtx.state !== "running") audioCtx.resume().catch(function () {}); return true; }
@@ -1002,7 +1010,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       .then(function (d) {
         if (d && d.usuario) {
           var prev = sessaoLer() || {};
-          sessaoGravar({ id: d.usuario.id, nome: d.usuario.nome, email: d.usuario.email, zap: prev.zap || "" });
+          sessaoGravar({ id: d.usuario.id, nome: d.usuario.nome, email: d.usuario.email, zap: d.usuario.zap || prev.zap || "" });
         } else {
           sessaoGravar(null);
         }
@@ -1057,13 +1065,13 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       .then(function (res) {
         if (!res.ok) { erroEl.textContent = (res.d && res.d.erro) || "Falha na autenticação."; return; }
         var u = res.d.usuario || {};
-        sessaoGravar({ id: u.id, nome: u.nome, email: u.email, zap: zap });
+        sessaoGravar({ id: u.id, nome: u.nome, email: u.email, zap: u.zap || zap });
         atualizarPlaqueLogin(); fecharLogin(); showToast(modo === "criar" ? "Conta criada." : "Entrou.");
       })
       .catch(function () { erroEl.textContent = "Sem conexão com o servidor."; });
   });
 
-  /* ================= menu, ranking mensal, diário e avaliações ================= */
+  /* ================= menu, ranking mensal, diário, cesta e avaliações ================= */
   var MENU = [
     { id: "como", titulo: "Como funciona", cor: "#00ff96" },
     { id: "calc", titulo: "Calculadora e quiz", cor: "#2fb9ff" },
@@ -1102,13 +1110,89 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     fetch(API + "/api/avaliacoes").then(function (r) { return r.ok ? r.json() : []; }).then(function (d) { renderListaAvaliacoes(listaEl, Array.isArray(d) ? d : []); }).catch(function () { listaEl.innerHTML = '<p class="vazio">Nenhuma avaliação ainda.</p>'; });
   }
 
+  sheetBody.addEventListener("click", function (e) {
+    var faqBtn = e.target.closest && e.target.closest(".faq-q");
+    if (faqBtn) {
+      var item = faqBtn.closest(".faq-item");
+      if (!item) return;
+      var aberto = item.classList.toggle("open");
+      var sign = faqBtn.querySelector(".faq-sign");
+      if (sign) sign.textContent = aberto ? "−" : "+";
+      return;
+    }
+    var copyBtn = e.target.closest && e.target.closest("#btnCopiarPixCesta");
+    if (copyBtn) {
+      var cod = copyBtn.getAttribute("data-pix") || "chave Pix em breve";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cod).catch(function () {});
+      }
+      showToast("Copiado: " + cod);
+    }
+  });
+
   function abrirPainel(id) {
     var item = MENU.filter(function (m) { return m.id === id; })[0]; if (!item) return;
     if (id === "chat") { fecharMenu(); setTimeout(abreChat, 220); return; }
+    faqOpen = (id === "faq");
+    updateStreetGain();
     sheetTitle.textContent = item.titulo;
     sheetBody.innerHTML = '<button class="btn-sec" id="voltaMenu" style="margin-bottom:14px">‹ Voltar ao menu</button><div class="doc" id="doc"></div>';
     document.getElementById("voltaMenu").addEventListener("click", abrirMenu);
     var doc = document.getElementById("doc");
+
+    if (id === "como") {
+      doc.innerHTML =
+        '<div class="passo"><b>01</b><div><h3>Escolha na vitrine</h3><p>Entre no SHOP, ajuste as quantidades e calcule o frete pelo CEP.</p></div></div>' +
+        '<div class="passo"><b>02</b><div><h3>Cupom e login</h3><p>Faça login para somar no ranking mensal e aplique cupom se tiver.</p></div></div>' +
+        '<div class="passo"><b>03</b><div><h3>Confirmação no WhatsApp</h3><p>Finalize para gerar o código e combinar pagamento no Pix e entrega.</p></div></div>';
+      return;
+    }
+
+    if (id === "calc") {
+      doc.innerHTML =
+        '<p>Simule o valor por grama tomando como base o Kit 20g (R$ 80,00).</p>' +
+        '<div class="calc-linha"><input id="calcGramas" type="number" min="1" max="200" value="20"><div class="calc-saida">Estimativa<br><b id="calcValor">R$ 80,00</b></div></div>' +
+        '<h3>Quiz rápido</h3>' +
+        '<div class="qa"><h3>A partir de qual subtotal o frete local sai grátis?</h3><p>A partir de R$ 80,00 na região atendida de Cabo Frio.</p></div>';
+      var inp = document.getElementById("calcGramas"), out = document.getElementById("calcValor");
+      inp.addEventListener("input", function () {
+        var g = Math.max(1, Math.min(200, parseInt(inp.value, 10) || 0));
+        out.textContent = fmt(g * 4);
+      });
+      return;
+    }
+
+    if (id === "cesta") {
+      doc.innerHTML =
+        '<div class="cesta-hero"><img src="' + IMG_BASE + 'cesta1.jpg" alt="Ilustração da campanha de cesta básica"></div>' +
+        '<h3>Tirar de quem tem e dar a quem precisa</h3>' +
+        '<p>Uma cesta com arroz, feijão, óleo, leite e farinha sai por cerca de R$90. Toda doação entra no diário e a entrega é fotografada.</p>' +
+        '<h3>PIX PARA DOAÇÃO</h3>' +
+        '<div class="pix-box"><code id="pixCestaCod">chave Pix em breve</code><button type="button" id="btnCopiarPixCesta" data-pix="chave Pix em breve">COPIAR</button></div>' +
+        '<p class="nota">Qualquer valor. Não é pedido, é doação.</p>' +
+        '<div class="cesta-foto"><img src="' + IMG_BASE + 'cesta2.jpg" alt="Foto da cesta básica montada"></div>';
+      return;
+    }
+
+    if (id === "indique") {
+      doc.innerHTML =
+        '<p>Indicou um amigo que fechou pedido com código? Peça o cupom de indicação no chat ou WhatsApp.</p>' +
+        '<p class="nota">Cupons válidos são conferidos no servidor antes de aplicar.</p>';
+      return;
+    }
+
+    if (id === "anonimo") {
+      doc.innerHTML =
+        '<p>Você pode navegar e montar o carrinho sem login. Pedidos anônimos não entram no ranking mensal.</p>';
+      return;
+    }
+
+    if (id === "frete") {
+      doc.innerHTML =
+        '<p>Faixas de CEP atendidas em Cabo Frio (frete grátis a partir de R$ 80,00):</p>' +
+        '<p class="nota">28900–28902 Centro (R$ 5) · 28903–28906 Passagem/Vila Nova (R$ 6) · 28907–28916 Bairros (R$ 7–8) · 28917–28919 Tamoios/Peró (R$ 12).</p>';
+      return;
+    }
 
     if (id === "ranking") {
       doc.innerHTML = '<p>Ranking mensal (Top 3). 1º caneca personalizada, 2º cupom de R$ 20, 3º cupom de R$ 10.</p><div id="listaRanking"><p class="vazio">Carregando...</p></div>';
@@ -1160,10 +1244,13 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     }
 
     if (id === "faq") {
-      doc.innerHTML = '<div class="faq-acc"><div class="faq-item open"><button class="faq-q" type="button"><span>Como entro no ranking?</span><span class="faq-sign">−</span></button><div class="faq-a"><p>Faça login antes de fechar o pedido. Quando o pagamento é confirmado, o valor soma no mês.</p></div></div></div>';
-      return;
+      doc.innerHTML =
+        '<div class="faq-acc">' +
+          '<div class="faq-item open"><button class="faq-q" type="button"><span>Como entro no ranking?</span><span class="faq-sign">−</span></button><div class="faq-a"><p>Faça login antes de fechar o pedido. Quando o pagamento é confirmado, o valor soma no mês.</p></div></div>' +
+          '<div class="faq-item"><button class="faq-q" type="button"><span>Como funciona a entrega?</span><span class="faq-sign">+</span></button><div class="faq-a"><p>Calcule o CEP no SHOP. Compras a partir de R$ 80,00 têm frete local grátis em Cabo Frio.</p></div></div>' +
+          '<div class="faq-item"><button class="faq-q" type="button"><span>Posso usar cupom?</span><span class="faq-sign">+</span></button><div class="faq-a"><p>Sim, digite o código no campo de cupom do SHOP e clique em Aplicar antes de finalizar.</p></div></div>' +
+        '</div>';
     }
-    doc.innerHTML = '<p>Consulte os detalhes pelo chat ou WhatsApp.</p>';
   }
 
   /* ================= loja + frete + cupom ================= */
@@ -1182,19 +1269,36 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }
   document.getElementById("btnCalcShopFrete").addEventListener("click", calculaFreteLoja);
   shopCepEl.addEventListener("input", function () { var v = shopCepEl.value.replace(/\D/g, "").slice(0, 8); shopCepEl.value = v.length > 5 ? v.slice(0, 5) + "-" + v.slice(5) : v; });
+  shopCupomEl.addEventListener("input", function () {
+    var upper = shopCupomEl.value.toUpperCase();
+    if (shopCupomEl.value !== upper) shopCupomEl.value = upper;
+    if (cupomAtivo.codigo && upper.trim() !== cupomAtivo.codigo) {
+      cupomAtivo = { codigo: "", valor: 0 };
+      atualizarCarrinho();
+    }
+  });
+
+  function validarCupomApi(cod, silencioso) {
+    return fetch(API + "/api/cupom/" + encodeURIComponent(cod), { credentials: "include" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.valido) {
+          cupomAtivo = { codigo: "", valor: 0 };
+          if (!silencioso) showToast((d && d.erro) || "Cupom inválido ou já usado.");
+          atualizarCarrinho();
+          return;
+        }
+        cupomAtivo = { codigo: cod, valor: Number(d.valor) || 0 };
+        if (!silencioso) showToast("Cupom aplicado: -" + fmt(cupomAtivo.valor));
+        atualizarCarrinho();
+      })
+      .catch(function () { if (!silencioso) showToast("Erro ao validar cupom."); });
+  }
 
   document.getElementById("btnAplicarCupom").addEventListener("click", function () {
     var cod = (shopCupomEl.value || "").trim().toUpperCase();
     if (!cod) { cupomAtivo = { codigo: "", valor: 0 }; atualizarCarrinho(); return; }
-    fetch(API + "/api/cupom/" + encodeURIComponent(cod), { credentials: "include" })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (!d || !d.valido) { cupomAtivo = { codigo: "", valor: 0 }; showToast((d && d.erro) || "Cupom inválido ou já usado."); atualizarCarrinho(); return; }
-        cupomAtivo = { codigo: cod, valor: Number(d.valor) || 0 };
-        showToast("Cupom aplicado: -" + fmt(cupomAtivo.valor));
-        atualizarCarrinho();
-      })
-      .catch(function () { showToast("Erro ao validar cupom."); });
+    validarCupomApi(cod, false);
   });
 
   function montarResumoPedido() {
@@ -1224,6 +1328,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       document.getElementById("line" + i).classList.toggle("zero", qty[i] === 0);
       document.querySelector('.step-btn[data-act="-1"][data-i="' + i + '"]').disabled = qty[i] === 0;
     });
+    if (items === 0 && cupomAtivo.codigo) cupomAtivo = { codigo: "", valor: 0 };
     var desconto = Math.min(subtotal, cupomAtivo.valor || 0);
     document.getElementById("lineDesconto").classList.toggle("zero", desconto <= 0);
     document.getElementById("subDesconto").textContent = "-" + fmt(desconto);
@@ -1248,6 +1353,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       var i = parseInt(btn.getAttribute("data-i"), 10), d = parseInt(btn.getAttribute("data-act"), 10), before = qty[i];
       qty[i] = Math.max(0, Math.min(99, qty[i] + d)); atualizarCarrinho();
       if (qty[i] !== before) plimSound(d > 0);
+      if (cupomAtivo.codigo && (qty[0] + qty[1] + qty[2]) > 0) validarCupomApi(cupomAtivo.codigo, true);
     });
   });
 
