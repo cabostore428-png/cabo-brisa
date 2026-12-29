@@ -38,9 +38,31 @@ body.in-shop .scene { transform: scale(var(--zoom, 2.2)); filter: brightness(.9)
 .glow-name { --o: .46; background: radial-gradient(rgba(255,246,230,.52) 0%, rgba(255,238,214,.22) 34%, rgba(255,232,200,.07) 58%, rgba(255,232,200,.02) 78%, rgba(255,232,200,0) 100%); }
 .glow-street { --o: .32; background: radial-gradient(rgba(0,255,165,.42) 0%, rgba(0,230,140,.16) 40%, rgba(0,230,140,.05) 66%, rgba(0,230,140,0) 100%); }
 .dimmer { position: absolute; pointer-events: none; transform: translate(-50%, -50%); opacity: 0; will-change: opacity; transition: opacity .05s linear; border-radius: 50%; background: radial-gradient(rgba(2,7,9,.94) 0%, rgba(2,7,9,.72) 38%, rgba(2,7,9,.34) 62%, rgba(2,7,9,0) 78%); }
-.dimmer-letter { border-radius: 50%; background: radial-gradient(rgba(5,11,20,.72) 0%, rgba(5,11,20,.32) 55%, rgba(5,11,20,0) 80%); }
 .dimmer-entrega { border-radius: 35%; background: radial-gradient(rgba(4,9,11,.9) 0%, rgba(4,9,11,.62) 42%, rgba(4,9,11,.26) 66%, rgba(4,9,11,0) 80%); }
 .dimmer-street { background: radial-gradient(rgba(1,6,7,.64) 0%, rgba(1,6,7,.4) 42%, rgba(1,6,7,.16) 64%, rgba(1,6,7,0) 78%); }
+
+/* Garante placas e letreiro retos, sem inclinação ou distorção */
+nav.plaques,
+nav.plaques .plaque,
+.mini-logo,
+.neon-letra,
+.dimmer-letter {
+  transform: none;
+  rotate: 0deg;
+  skew: 0deg;
+}
+.dimmer-letter {
+  border-radius: 50%;
+  background: radial-gradient(rgba(5, 11, 20, .72) 0%, rgba(5, 11, 20, .32) 55%, rgba(5, 11, 20, 0) 80%);
+}
+
+/* Intro / neon do exemplo */
+.scene.apagada { transform: scale(0.92); filter: brightness(0.25) saturate(0.6); transition: transform 2.4s ease, filter 2.4s ease; }
+.scene.acesa { transform: scale(1); filter: brightness(1) saturate(1); transition: transform 2.4s ease, filter 2.4s ease; }
+.neon-letra { opacity: 0.15; transition: opacity 0.25s ease, text-shadow 0.25s ease; }
+.neon-letra.on { opacity: 1; text-shadow: 0 0 8px #fff, 0 0 22px #ffb347, 0 0 44px #ff8c1a; }
+.cacto.falha { filter: brightness(0.3); }
+
 body.intro .scene { filter: brightness(.52) saturate(.66); }
 body.intro .dimmer { opacity: 1; }
 body.intro .glow { opacity: 0; }
@@ -307,7 +329,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 </style>
 </head>
 <body class="intro waiting">
-<div class="scene" id="scene">
+<div class="scene apagada" id="scene">
   <div class="stage" id="stage">
     <div class="layer layer-sky" id="layerSky" aria-hidden="true">
       <picture>
@@ -330,7 +352,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     <div class="neon-layer" id="neonFacade" aria-hidden="true">
       <div class="glow glow-cactus" id="glowCactus"></div>
       <div class="glow glow-name" id="glowName"></div>
-      <div class="dimmer" id="dimCactus"></div>
+      <div class="dimmer cacto" id="dimCactus"></div>
       <div class="dimmer dimmer-entrega" id="dimEntrega"></div>
     </div>
     <div class="neon-layer" id="neonStreet" aria-hidden="true">
@@ -349,7 +371,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 <div class="grade" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 
-<button class="tap-prompt" id="tapPrompt" type="button">toque para acender</button>
+<button class="tap-prompt toque-acender" id="tapPrompt" type="button">toque para acender</button>
 <button class="sound-btn" id="soundBtn" type="button" aria-label="Desligar som" aria-pressed="true">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M11 5 6.6 9H3.2v6h3.4L11 19z" fill="currentColor" stroke="none"></path>
@@ -568,53 +590,82 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   var IMG_BASE = "https://cabostore.de/";
 
   /* ================= áudio WebAudio ================= */
-  var MASTER_VOL = 0.55;
-  var somLigado = true;
-  var audioCtx = null, masterGain = null;
-  var soundBtn = document.getElementById("soundBtn");
+  let audioCtx = null, masterGain = null, somLigado = true;
+  let ambienteTimer = null;
+  const soundBtn = document.getElementById("soundBtn");
   var clickStep = 0;
 
   function garantirAudio() {
     if (!audioCtx) {
-      var AC = window.AudioContext || window.webkitAudioContext;
+      const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       audioCtx = new AC();
       masterGain = audioCtx.createGain();
-      masterGain.gain.value = somLigado ? MASTER_VOL : 0;
+      masterGain.gain.value = somLigado ? 0.9 : 0;
       masterGain.connect(audioCtx.destination);
     }
-    if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
     return audioCtx;
   }
-  function tom(freq, dur, tipo, vol, deslizaPara) {
+  function tom(freq, dur = 0.12, tipo = "sine", vol = 0.15, deslizaPara = null) {
     if (!somLigado) return;
-    var ctx = garantirAudio(); if (!ctx) return;
-    var t = ctx.currentTime;
-    var osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = tipo || "sine";
+    const ctx = garantirAudio(), t = ctx.currentTime;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = tipo;
     osc.frequency.setValueAtTime(freq, t);
-    if (deslizaPara) osc.frequency.exponentialRampToValueAtTime(deslizaPara, t + (dur || 0.12));
-    g.gain.setValueAtTime(vol || 0.12, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.12));
+    if (deslizaPara) osc.frequency.exponentialRampToValueAtTime(deslizaPara, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(g).connect(masterGain);
-    osc.start(t); osc.stop(t + (dur || 0.12) + 0.02);
+    osc.start(t); osc.stop(t + dur + 0.02);
   }
-  function ruido(dur, vol, corte) {
+  function ruido(dur = 1, vol = 0.05, corte = 800) {
     if (!somLigado) return;
-    var ctx = garantirAudio(); if (!ctx) return;
-    var t = ctx.currentTime;
-    var d = dur || 1;
-    var buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * d)), ctx.sampleRate);
-    var dados = buffer.getChannelData(0);
-    for (var i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1;
-    var fonte = ctx.createBufferSource(); fonte.buffer = buffer;
-    var filtro = ctx.createBiquadFilter(); filtro.type = "lowpass"; filtro.frequency.value = corte || 600;
-    var g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol || 0.03, t + d * 0.3);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    const ctx = garantirAudio(), t = ctx.currentTime;
+    const buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * dur)), ctx.sampleRate);
+    const dados = buffer.getChannelData(0);
+    for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1;
+    const fonte = ctx.createBufferSource(); fonte.buffer = buffer;
+    const filtro = ctx.createBiquadFilter();
+    filtro.type = "lowpass"; filtro.frequency.value = corte;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + dur * 0.3);
+    g.gain.linearRampToValueAtTime(0, t + dur);
     fonte.connect(filtro).connect(g).connect(masterGain);
     fonte.start(t);
+  }
+  function cliqueNeon() {
+    if (!somLigado) return;
+    tom(1800, 0.05, "square", 0.04, 900);
+    setTimeout(() => tom(1400, 0.05, "square", 0.03, 800), 90);
+    const ctx = garantirAudio(), t = ctx.currentTime;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = "sawtooth"; osc.frequency.value = 120;
+    const filtro = ctx.createBiquadFilter();
+    filtro.type = "lowpass"; filtro.frequency.value = 400;
+    g.gain.setValueAtTime(0.04, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.5);
+    osc.connect(filtro).connect(g).connect(masterGain);
+    osc.start(t); osc.stop(t + 2.6);
+  }
+  function somAmbiente() {
+    if (!somLigado) return;
+    ruido(3, 0.035, 600);
+    ruido(4, 0.02, 250);
+    setTimeout(() => tom(4200, 0.08, "sine", 0.015), 600);
+    setTimeout(() => tom(4200, 0.08, "sine", 0.012), 1100);
+  }
+  function iniciarLoopAmbiente() {
+    pararLoopAmbiente();
+    if (!somLigado) return;
+    somAmbiente();
+    ambienteTimer = setInterval(() => {
+      if (somLigado && !document.hidden && !inShop) somAmbiente();
+    }, 4400);
+  }
+  function pararLoopAmbiente() {
+    if (ambienteTimer) { clearInterval(ambienteTimer); ambienteTimer = null; }
   }
   function tec(freq) { tom(freq || 660, 0.06, "square", 0.035); }
   function plim(adicionar) {
@@ -624,25 +675,14 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (adicionar === false) tom(640 * m, 0.12, "triangle", 0.06, 460 * m);
     else tom(920 * m, 0.12, "triangle", 0.06, 1220 * m);
   }
-  function somNeon() {
-    if (!somLigado) return;
-    var ctx = garantirAudio(); if (!ctx) return;
-    var t = ctx.currentTime;
-    var osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = "sawtooth"; osc.frequency.value = 120;
-    var filtro = ctx.createBiquadFilter(); filtro.type = "lowpass"; filtro.frequency.value = 400;
-    g.gain.setValueAtTime(0.035, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.5);
-    osc.connect(filtro).connect(g).connect(masterGain);
-    osc.start(t); osc.stop(t + 2.6);
-    ruido(2, 0.025, 600);
-  }
   function alternarSom() {
     somLigado = !somLigado;
-    if (masterGain) masterGain.gain.value = somLigado ? MASTER_VOL : 0;
+    if (masterGain) masterGain.gain.value = somLigado ? 0.9 : 0;
     soundBtn.classList.toggle("muted", !somLigado);
     soundBtn.setAttribute("aria-pressed", somLigado ? "true" : "false");
     soundBtn.setAttribute("aria-label", somLigado ? "Ligar som" : "Desligar som");
+    if (somLigado) iniciarLoopAmbiente();
+    else pararLoopAmbiente();
     return somLigado;
   }
   soundBtn.addEventListener("click", function (e) { e.stopPropagation(); alternarSom(); });
@@ -678,7 +718,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   function currentCfg() { return window.matchMedia("(min-aspect-ratio: 1/1)").matches ? HOR : VERT; }
 
   var dimCactusEl = document.getElementById("dimCactus"), dimEntregaEl = document.getElementById("dimEntrega"), dimStreetEl = document.getElementById("dimStreet"), dimLetterEls = [];
-  for (var li = 0; li < 9; li++) { var ld = document.createElement("div"); ld.className = "dimmer dimmer-letter"; neonFacade.appendChild(ld); dimLetterEls.push(ld); }
+  for (var li = 0; li < 9; li++) { var ld = document.createElement("div"); ld.className = "dimmer dimmer-letter neon-letra"; neonFacade.appendChild(ld); dimLetterEls.push(ld); }
   var neon = { cactus: 1, entrega: 1, letters: [1, 1, 1, 1, 1, 1, 1, 1, 1] };
   function applyNeon() {
     dimCactusEl.style.opacity = neon.cactus.toFixed(3);
@@ -715,7 +755,9 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }
 
   /* ================= introdução ================= */
-  var introDone = false, introActive = true, waiting = true, buttonsShown = false, introTimers = [], INTRO_MS = 2700;
+  var introDone = false, introActive = true, waiting = true, buttonsShown = false, introTimers = [], INTRO_MS = 2600;
+  var introFeita = false;
+  var tapPromptBtn = document.getElementById("tapPrompt") || document.querySelector(".toque-acender");
   var plaqueEls = Array.prototype.slice.call(document.querySelectorAll(".plaque"));
   function showButtons(instant) {
     if (buttonsShown && !instant) return;
@@ -725,45 +767,76 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }
   function clearIntroTimers() { introTimers.forEach(clearTimeout); introTimers = []; }
   function introAt(ms, fn) { introTimers.push(setTimeout(fn, ms)); }
+  function setLetraOn(i, on) {
+    neon.letters[i] = on ? 0 : 1;
+    if (dimLetterEls[i]) dimLetterEls[i].classList.toggle("on", !!on);
+  }
   function finishIntro(skipped) {
     if (introDone && !introActive) return;
-    introActive = false; waiting = false; introDone = true;
+    introActive = false; waiting = false; introDone = true; introFeita = true;
     document.body.classList.remove("waiting");
     clearIntroTimers();
     neon.cactus = 0; neon.entrega = 0;
-    for (var i = 0; i < 9; i++) neon.letters[i] = 0;
+    for (var i = 0; i < 9; i++) setLetraOn(i, true);
     applyNeon();
+    sceneEl.classList.remove("apagada");
+    sceneEl.classList.add("acesa");
     sceneEl.style.transform = "";
     sceneEl.style.filter = "";
     document.body.classList.remove("intro");
     document.body.classList.add("layers-on");
     showButtons(skipped === true);
   }
-  function startIntro() {
-    if (introDone) return;
+  function introducao() {
+    if (introFeita) return;
+    introFeita = true;
     introActive = true; waiting = false;
     document.body.classList.remove("waiting");
     document.body.classList.add("intro");
     document.body.classList.remove("layers-on", "btns-settled");
-    somNeon();
-    tec(660);
-    neon.cactus = 1; neon.entrega = 1;
-    for (var i = 0; i < 9; i++) neon.letters[i] = 1;
-    applyNeon();
-    introAt(520, function () { neon.cactus = 0; applyNeon(); tec(740); });
-    introAt(700, function () { neon.cactus = 0.7; applyNeon(); });
-    introAt(810, function () { neon.cactus = 0; applyNeon(); });
-    for (var li2 = 0; li2 < 9; li2++) {
+    garantirAudio();
+    sceneEl.classList.remove("apagada");
+    sceneEl.classList.add("acesa");
+    [300, 550].forEach(function (ms) {
+      introAt(ms, function () {
+        neon.cactus = 0.85;
+        dimCactusEl.classList.add("falha");
+        applyNeon();
+        tom(1600, 0.05, "square", 0.035, 800);
+      });
+      introAt(ms + 120, function () {
+        neon.cactus = 0;
+        dimCactusEl.classList.remove("falha");
+        applyNeon();
+      });
+    });
+    for (var i = 0; i < 9; i++) {
       (function (idx) {
-        introAt(1000 + idx * 75, function () { neon.letters[idx] = 0; applyNeon(); });
-      })(li2);
+        introAt(800 + idx * 180, function () {
+          setLetraOn(idx, true);
+          applyNeon();
+          tom(900 + idx * 60, 0.06, "sine", 0.03);
+          if (idx === 3) {
+            introAt(140, function () { setLetraOn(idx, false); applyNeon(); });
+            introAt(320, function () { setLetraOn(idx, true); applyNeon(); });
+          }
+        });
+      })(i);
     }
-    introAt(1950, function () { neon.entrega = 0; applyNeon(); tec(880); showButtons(false); });
+    introAt(1200, function () {
+      neon.entrega = 0;
+      applyNeon();
+      iniciarLoopAmbiente();
+      showButtons(false);
+    });
     introAt(INTRO_MS, function () { finishIntro(false); });
+  }
+  if (tapPromptBtn) {
+    tapPromptBtn.addEventListener("click", function (e) { e.stopPropagation(); introducao(); });
   }
   document.addEventListener("pointerdown", function (e) {
     if (e.target.closest && e.target.closest("#soundBtn")) return;
-    if (waiting) startIntro();
+    if (waiting) introducao();
     else if (introActive) finishIntro(true);
   }, true);
 
@@ -774,7 +847,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (hitNeon(cfg.cactus, e.clientX, e.clientY)) {
       neon.cactus = 0.85; applyNeon();
       setTimeout(function () { neon.cactus = 0; applyNeon(); }, 110);
-      tec(920); plim(true);
+      cliqueNeon();
       showToast("Cacto aceso — Cabo Brisa.");
       return;
     }
@@ -782,7 +855,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       for (var i = 0; i < neon.letters.length; i++) neon.letters[i] = 0.7;
       applyNeon();
       setTimeout(function () { for (var j = 0; j < neon.letters.length; j++) neon.letters[j] = 0; applyNeon(); }, 130);
-      tec(660);
+      cliqueNeon();
       enterShop();
     }
   });
