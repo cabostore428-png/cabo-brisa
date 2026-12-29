@@ -37,17 +37,17 @@ body.in-shop .scene { transform: scale(var(--zoom, 2.2)); filter: brightness(.9)
 .glow-cactus { --o: .52; background: radial-gradient(rgba(120,255,190,.62) 0%, rgba(0,255,150,.3) 30%, rgba(0,230,130,.11) 54%, rgba(0,230,130,.035) 74%, rgba(0,230,130,0) 100%); }
 .glow-name { --o: .46; background: radial-gradient(rgba(255,246,230,.52) 0%, rgba(255,238,214,.22) 34%, rgba(255,232,200,.07) 58%, rgba(255,232,200,.02) 78%, rgba(255,232,200,0) 100%); }
 .glow-street { --o: .32; background: radial-gradient(rgba(0,255,165,.42) 0%, rgba(0,230,140,.16) 40%, rgba(0,230,140,.05) 66%, rgba(0,230,140,0) 100%); }
-.dimmer { position: absolute; pointer-events: none; transform: translate(-50%, -50%); opacity: 0; will-change: opacity; transition: opacity .045s linear; background: radial-gradient(rgba(2,7,9,.94) 0%, rgba(2,7,9,.72) 38%, rgba(2,7,9,.34) 62%, rgba(2,7,9,0) 78%); }
-.dimmer-letter { background: radial-gradient(rgba(9,11,13,.86) 0%, rgba(9,11,13,.54) 40%, rgba(9,11,13,.2) 64%, rgba(9,11,13,0) 78%); }
-.dimmer-entrega { background: radial-gradient(rgba(4,9,11,.9) 0%, rgba(4,9,11,.62) 42%, rgba(4,9,11,.26) 66%, rgba(4,9,11,0) 80%); }
+.dimmer { position: absolute; pointer-events: none; transform: translate(-50%, -50%); opacity: 0; will-change: opacity; transition: opacity .05s linear; border-radius: 50%; background: radial-gradient(rgba(2,7,9,.94) 0%, rgba(2,7,9,.72) 38%, rgba(2,7,9,.34) 62%, rgba(2,7,9,0) 78%); }
+.dimmer-letter { border-radius: 40%; background: radial-gradient(rgba(9,11,13,.88) 0%, rgba(9,11,13,.56) 42%, rgba(9,11,13,.22) 66%, rgba(9,11,13,0) 80%); }
+.dimmer-entrega { border-radius: 35%; background: radial-gradient(rgba(4,9,11,.9) 0%, rgba(4,9,11,.62) 42%, rgba(4,9,11,.26) 66%, rgba(4,9,11,0) 80%); }
 .dimmer-street { background: radial-gradient(rgba(1,6,7,.64) 0%, rgba(1,6,7,.4) 42%, rgba(1,6,7,.16) 64%, rgba(1,6,7,0) 78%); }
-body.intro .scene { transform: scale(.92); filter: brightness(.48) saturate(.62); }
+body.intro .scene { filter: brightness(.52) saturate(.66); }
 body.intro .dimmer { opacity: 1; }
 body.intro .glow { opacity: 0; }
 .scene-shade { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: rgba(2,5,10,.42); opacity: 0; transition: opacity 1.2s .25s; }
 body.in-shop .scene-shade { opacity: 1; }
 .grade { position: fixed; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(125% 108% at 50% 42%, rgba(0,0,0,0) 56%, rgba(0,0,5,.55) 100%), linear-gradient(rgba(2,6,14,.34), rgba(0,0,0,0) 24%, rgba(0,0,0,0) 62%, rgba(1,3,8,.72)); }
-.grain { position: fixed; inset: -40px; pointer-events: none; z-index: 4; opacity: .05; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E"); animation: 1.1s steps(4) 0s infinite normal none running grain; }
+.grain { position: fixed; inset: -40px; pointer-events: none; z-index: 4; opacity: .045; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E"); animation: 1.1s steps(4) 0s infinite normal none running grain; }
 @keyframes grain {
   0% { transform: translate(0,0); }
   25% { transform: translate(-14px, 9px); }
@@ -89,10 +89,10 @@ body.in-shop .plaque { pointer-events: none; }
   52% { opacity: 1; }
   100% { opacity: 1; }
 }
-.toast { position: fixed; left: 50%; z-index: 30; bottom: calc(36px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); transform: translate(-50%, 16px); opacity: 0; pointer-events: none; max-width: min(92vw, 430px); text-align: center; padding: 12px 20px; border-radius: 14px; font-size: 14px; line-height: 1.45; color: #fff; background: rgba(3,12,10,.85); border: 1px solid rgba(0,255,150,.55); box-shadow: 0 0 22px rgba(0,255,150,.25); transition: opacity .3s, transform .3s; }
+.toast { position: fixed; left: 50%; z-index: 30; bottom: calc(36px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); transform: translate(-50%, 16px); opacity: 0; pointer-events: none; max-width: min(92vw, 430px); text-align: center; padding: 12px 20px; border-radius: 14px; font-size: 14px; line-height: 1.45; color: #fff; background: rgba(3,12,10,.88); border: 1px solid rgba(0,255,150,.55); box-shadow: 0 0 22px rgba(0,255,150,.25); transition: opacity .3s, transform .3s; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
-.shop { position: fixed; inset: 0; z-index: 7; overflow: hidden; display: flex; flex-direction: column; padding: clamp(12px, 2.4vh, 26px) clamp(16px, 4vw, 44px) calc(clamp(10px, 1.8vh, 18px) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); background: linear-gradient(rgba(2,5,10,.2), rgba(2,5,10,.08) 45%, rgba(2,5,10,.42)); opacity: 0; visibility: hidden; transform: translateY(20px); transition: opacity .55s, transform .55s, visibility linear .55s; }
-.shop.open { opacity: 1; visibility: visible; transform: none; transition: opacity .55s, transform .55s; }
+.shop { position: fixed; inset: 0; z-index: 7; overflow: hidden; display: flex; flex-direction: column; padding: clamp(12px, 2.4vh, 26px) clamp(16px, 4vw, 44px) calc(clamp(10px, 1.8vh, 18px) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); background: linear-gradient(rgba(2,5,10,.28), rgba(2,5,10,.14) 45%, rgba(2,5,10,.48)); opacity: 0; visibility: hidden; transform: translateY(20px); transition: opacity .45s, transform .45s, visibility linear .45s; }
+.shop.open { opacity: 1; visibility: visible; transform: none; transition: opacity .45s, transform .45s; }
 .shop[hidden], .modal-backdrop[hidden] { display: none; }
 .shop-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1180px; width: 100%; margin: 0 auto; }
 .mini-logo { font-family: "Baloo 2", "Arial Rounded MT Bold", system-ui, sans-serif; font-weight: 800; font-size: clamp(28px, 4.4vh, 42px); line-height: .92; text-transform: uppercase; color: #ffd400; -webkit-text-stroke: 1.5px #fff; text-shadow: 0 0 4px rgba(255,255,255,.8), 0 0 16px rgba(255,212,0,.7), 0 0 34px rgba(255,170,0,.4); outline: none; }
@@ -101,8 +101,8 @@ body.in-shop .plaque { pointer-events: none; }
 .mini-logo .mdots .b { background: #2fb9ff; box-shadow: 0 0 8px #2fb9ff; }
 .mini-logo .mdots .p { background: #ff4fa3; box-shadow: 0 0 8px #ff4fa3; }
 .mini-logo .mdots .y { background: #ffd400; box-shadow: 0 0 8px #ffd400; }
-.btn-voltar { appearance: none; cursor: pointer; flex: 0 0 auto; padding: 10px 22px; border-radius: 999px; background: rgba(4,8,20,.42); color: #fff; border: 1.5px solid rgba(255,255,255,.8); font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; box-shadow: 0 0 10px rgba(255,255,255,.3), 0 0 12px rgba(255,255,255,.1) inset; backdrop-filter: blur(4px); transition: transform .15s, box-shadow .15s; }
-.btn-voltar:hover, .btn-voltar:focus-visible { transform: translateY(-2px); outline: none; box-shadow: 0 0 16px rgba(255,255,255,.55), 0 0 12px rgba(255,255,255,.16) inset; }
+.btn-voltar { appearance: none; cursor: pointer; flex: 0 0 auto; padding: 10px 22px; border-radius: 999px; background: rgba(4,8,20,.65); color: #fff; border: 1.5px solid rgba(255,255,255,.8); font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; box-shadow: 0 0 10px rgba(255,255,255,.3); transition: transform .12s, box-shadow .12s; }
+.btn-voltar:hover, .btn-voltar:focus-visible { transform: translateY(-2px); outline: none; box-shadow: 0 0 16px rgba(255,255,255,.55); }
 .btn-voltar:active { transform: scale(.97); }
 .products { flex: 1 1 0; min-height: 0; width: 100%; max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-evenly; }
 .product { flex: 1 1 0; min-height: 0; display: flex; align-items: center; gap: clamp(13px, 3.4vw, 30px); padding: 4px 2px; }
@@ -120,36 +120,36 @@ body.in-shop .plaque { pointer-events: none; }
 .product p { margin-top: 4px; font-size: clamp(13px, 1.9vh, 15px); line-height: 1.4; color: rgba(255,255,255,.86); text-shadow: 0 1px 10px rgba(0,0,0,.9); }
 .buy-row { margin-top: clamp(8px, 1.6vh, 14px); display: flex; align-items: center; gap: 11px; flex-wrap: nowrap; }
 .price { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: clamp(19px, 3vh, 28px); color: var(--c); white-space: nowrap; text-shadow: 0 0 14px color-mix(in srgb, var(--c) 65%, transparent), 0 2px 10px rgba(0,0,0,.8); }
-.stepper { display: flex; align-items: center; gap: 4px; background: rgba(3,8,16,.55); border: 1.5px solid color-mix(in srgb, var(--c) 75%, transparent); border-radius: 999px; padding: 4px; box-shadow: 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); backdrop-filter: blur(5px); }
-.step-btn { appearance: none; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(255,255,255,.07); color: #fff; font-family: inherit; font-size: 25px; font-weight: 600; line-height: 1; display: flex; align-items: center; justify-content: center; transition: transform .15s, background .15s, opacity .15s; }
+.stepper { display: flex; align-items: center; gap: 4px; background: rgba(3,8,16,.78); border: 1.5px solid color-mix(in srgb, var(--c) 75%, transparent); border-radius: 999px; padding: 4px; box-shadow: 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); }
+.step-btn { appearance: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; width: 42px; height: 42px; border-radius: 50%; border: none; background: rgba(255,255,255,.08); color: #fff; font-family: inherit; font-size: 25px; font-weight: 600; line-height: 1; display: flex; align-items: center; justify-content: center; transition: transform .08s, background .08s, opacity .12s; }
 .step-btn:hover:not(:disabled), .step-btn:focus-visible { background: color-mix(in srgb, var(--c) 32%, transparent); outline: none; }
-.step-btn:active:not(:disabled) { transform: scale(.9); }
+.step-btn:active:not(:disabled) { transform: scale(.88); background: color-mix(in srgb, var(--c) 45%, transparent); }
 .step-btn:disabled { opacity: .28; cursor: default; }
 .qty-num { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 24px; min-width: 1.3ch; text-align: center; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
-.shop-frete { flex: 0 0 auto; width: 100%; max-width: 760px; margin: 0 auto 8px; padding: 10px 14px; border-radius: 16px; background: rgba(4,9,18,.78); border: 1px solid rgba(47,185,255,.35); backdrop-filter: blur(8px); }
+.shop-frete { flex: 0 0 auto; width: 100%; max-width: 760px; margin: 0 auto 8px; padding: 10px 14px; border-radius: 16px; background: rgba(4,9,18,.88); border: 1px solid rgba(47,185,255,.35); }
 .shop-frete-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .shop-frete-row:first-child { margin-top: 0; }
-.shop-frete-row input { flex: 1 1 0; min-width: 0; padding: 10px 12px; border-radius: 10px; background: rgba(2,9,16,.8); border: 1px solid rgba(255,255,255,.2); color: #fff; font-family: inherit; font-size: 14px; }
+.shop-frete-row input { flex: 1 1 0; min-width: 0; padding: 10px 12px; border-radius: 10px; background: rgba(2,9,16,.85); border: 1px solid rgba(255,255,255,.2); color: #fff; font-family: inherit; font-size: 14px; }
 .shop-frete-row input:focus { outline: none; border-color: #2fb9ff; }
-.shop-frete-row button { appearance: none; cursor: pointer; flex: 0 0 auto; padding: 10px 14px; border-radius: 10px; border: 1px solid #2fb9ff; background: rgba(47,185,255,.18); color: #fff; font-family: inherit; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.shop-frete-row button { appearance: none; cursor: pointer; touch-action: manipulation; flex: 0 0 auto; padding: 10px 14px; border-radius: 10px; border: 1px solid #2fb9ff; background: rgba(47,185,255,.18); color: #fff; font-family: inherit; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 #btnAplicarCupom { border-color: #ffd400; background: rgba(255,212,0,.16); color: #ffd400; }
 .shop-frete-msg { margin-top: 6px; font-size: 12px; color: rgba(255,255,255,.75); min-height: 16px; }
 .shop-frete-msg.ok { color: #00ff96; }
 .shop-frete-msg.fora { color: #ffd400; }
 .shop-frete-msg.erro { color: #ff8f8f; }
 .cart-wrap { flex: 0 0 auto; position: relative; width: 100%; max-width: 760px; margin: 0 auto; }
-.cart-bar { display: flex; align-items: center; gap: 14px; padding: 9px 10px 9px 20px; border-radius: 999px; background: rgba(4,9,18,.78); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 14px 38px rgba(0,0,0,.55), 0 0 18px rgba(0,255,150,.06) inset; backdrop-filter: blur(10px); }
-.cart-toggle { appearance: none; cursor: pointer; flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; gap: 10px; text-align: left; background: none; border: none; color: #fff; font-family: inherit; padding: 6px 0; }
+.cart-bar { display: flex; align-items: center; gap: 14px; padding: 9px 10px 9px 20px; border-radius: 999px; background: rgba(4,9,18,.9); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 14px 38px rgba(0,0,0,.55); }
+.cart-toggle { appearance: none; cursor: pointer; touch-action: manipulation; flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; gap: 10px; text-align: left; background: none; border: none; color: #fff; font-family: inherit; padding: 6px 0; }
 .cart-toggle .lbl { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.72); white-space: nowrap; }
 .cart-toggle strong { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 25px; line-height: 1; color: #ffd400; white-space: nowrap; text-shadow: 0 0 14px rgba(255,212,0,.55); }
-.cart-toggle .chev { font-size: 13px; color: rgba(255,255,255,.75); transition: transform .3s; }
+.cart-toggle .chev { font-size: 13px; color: rgba(255,255,255,.75); transition: transform .25s; }
 .cart-wrap.open .cart-toggle .chev { transform: rotate(180deg); }
-.btn-finalizar { flex: 0 0 auto; text-align: center; text-decoration: none; padding: 13px 24px; border-radius: 999px; background: #ffd400; color: #211600; font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; box-shadow: 0 0 20px rgba(255,212,0,.5), 0 0 12px rgba(255,255,255,.35) inset; transition: transform .15s, box-shadow .15s, opacity .15s, filter .15s; }
-.btn-finalizar:hover, .btn-finalizar:focus-visible { transform: translateY(-2px); outline: none; box-shadow: 0 0 28px rgba(255,212,0,.75), 0 0 12px rgba(255,255,255,.4) inset; }
+.btn-finalizar { flex: 0 0 auto; text-align: center; text-decoration: none; padding: 13px 24px; border-radius: 999px; background: #ffd400; color: #211600; font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; box-shadow: 0 0 20px rgba(255,212,0,.5); transition: transform .12s, box-shadow .12s, opacity .12s, filter .12s; }
+.btn-finalizar:hover, .btn-finalizar:focus-visible { transform: translateY(-2px); outline: none; box-shadow: 0 0 28px rgba(255,212,0,.75); }
 .btn-finalizar:active { transform: scale(.98); }
 .btn-finalizar.disabled { opacity: .45; filter: saturate(.35); }
-.cart-detail { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); padding: 18px 20px 14px; border-radius: 22px; background: rgba(5,9,22,.92); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 22px 54px rgba(0,0,0,.6); backdrop-filter: blur(12px); opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .32s, transform .32s, visibility linear .32s; }
-.cart-wrap.open .cart-detail { opacity: 1; visibility: visible; transform: none; transition: opacity .32s, transform .32s; }
+.cart-detail { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); padding: 18px 20px 14px; border-radius: 22px; background: rgba(5,9,22,.96); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 22px 54px rgba(0,0,0,.6); opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .25s, transform .25s, visibility linear .25s; }
+.cart-wrap.open .cart-detail { opacity: 1; visibility: visible; transform: none; transition: opacity .25s, transform .25s; }
 .cart-detail h2 { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 700; font-size: 21px; text-shadow: 0 0 12px rgba(255,212,0,.45); margin-bottom: 10px; }
 .cart-lines { display: flex; flex-direction: column; gap: 10px; }
 .cart-line { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; align-items: baseline; }
@@ -171,18 +171,18 @@ body.in-shop .plaque { pointer-events: none; }
 @media (max-width: 560px) {
   .buy-row { gap: 8px; }
   .price { font-size: 20px; }
-  .step-btn { width: 37px; height: 37px; font-size: 23px; }
+  .step-btn { width: 40px; height: 40px; font-size: 23px; }
   .qty-num { font-size: 22px; }
 }
 @media (max-height: 640px) and (max-width: 920px) {
   .thumb { width: min(21vh, 30vw); height: min(21vh, 30vw); }
   .product p { display: none; }
-  .step-btn { width: 38px; height: 38px; }
+  .step-btn { width: 40px; height: 40px; }
 }
-.panel { background: rgba(5,9,22,.82); border: 1px solid rgba(255,255,255,.16); border-radius: 20px; backdrop-filter: blur(10px); box-shadow: 0 18px 50px rgba(0,0,0,.45); }
-.modal-backdrop { position: fixed; inset: 0; z-index: 10; padding: 18px; display: flex; align-items: center; justify-content: center; background: rgba(1,2,8,.68); backdrop-filter: blur(6px); opacity: 0; visibility: hidden; transition: opacity .35s, visibility linear .35s; }
-.modal-backdrop.open { opacity: 1; visibility: visible; transition: opacity .35s; }
-.modal { position: relative; width: min(450px, 100%); padding: 28px 26px 24px; transform: translateY(14px) scale(.98); transition: transform .35s; max-height: 88vh; overflow-y: auto; }
+.panel { background: rgba(5,9,22,.9); border: 1px solid rgba(255,255,255,.16); border-radius: 20px; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+.modal-backdrop { position: fixed; inset: 0; z-index: 10; padding: 18px; display: flex; align-items: center; justify-content: center; background: rgba(1,2,8,.72); opacity: 0; visibility: hidden; transition: opacity .3s, visibility linear .3s; }
+.modal-backdrop.open { opacity: 1; visibility: visible; transition: opacity .3s; }
+.modal { position: relative; width: min(450px, 100%); padding: 28px 26px 24px; transform: translateY(14px) scale(.98); transition: transform .3s; max-height: 88vh; overflow-y: auto; }
 .modal-backdrop.open .modal { transform: none; }
 .modal h2 { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 31px; color: #ffd400; -webkit-text-stroke: 1px #fff; text-shadow: 0 0 14px rgba(255,212,0,.6); margin-bottom: 6px; }
 .modal-close { position: absolute; top: 14px; right: 14px; appearance: none; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(4,8,20,.5); color: #fff; font-family: inherit; font-size: 19px; line-height: 1; }
@@ -192,33 +192,30 @@ body.in-shop .plaque { pointer-events: none; }
 .faq-row h3 { font-size: 15.5px; font-weight: 700; margin-bottom: 3px; }
 .faq-row p { font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.8); }
 .modal .btn-finalizar { display: block; margin-top: 20px; padding: 16px 20px; }
-.login-modal { border-color: rgba(53,182,255,.55); box-shadow: 0 18px 50px rgba(0,0,0,.5), 0 0 26px rgba(53,182,255,.28), 0 0 22px rgba(53,182,255,.08) inset; }
-.login-modal h2 { color: #eaf6ff; -webkit-text-stroke: 0; text-shadow: 0 0 6px rgba(255,255,255,.85), 0 0 18px rgba(53,182,255,.85), 0 0 38px rgba(53,182,255,.45); letter-spacing: .06em; text-transform: uppercase; }
+.login-modal { border-color: rgba(53,182,255,.55); box-shadow: 0 18px 50px rgba(0,0,0,.5), 0 0 26px rgba(53,182,255,.28); }
+.login-modal h2 { color: #eaf6ff; -webkit-text-stroke: 0; text-shadow: 0 0 6px rgba(255,255,255,.85), 0 0 18px rgba(53,182,255,.85); letter-spacing: .06em; text-transform: uppercase; }
 .login-modal .pista { font-size: 13px; color: rgba(255,255,255,.6); margin-bottom: 4px; }
 .login-modal label { display: block; margin-top: 14px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.72); }
-.login-modal input { display: block; width: 100%; margin-top: 7px; padding: 13px 15px; border-radius: 12px; background: rgba(2,9,16,.65); color: #fff; border: 1.5px solid rgba(53,182,255,.5); font-family: inherit; font-size: 16px; box-shadow: 0 0 14px rgba(53,182,255,.12) inset; transition: border-color .18s, box-shadow .18s; }
-.login-modal input:focus { outline: none; border-color: #35b6ff; box-shadow: 0 0 14px rgba(53,182,255,.55), 0 0 14px rgba(53,182,255,.18) inset; }
-.btn-login { appearance: none; cursor: pointer; display: block; width: 100%; margin-top: 20px; padding: 15px 20px; border-radius: 999px; background: rgba(53,182,255,.14); color: #fff; border: 1.5px solid #35b6ff; font-family: inherit; font-size: 15px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 0 8px rgba(255,255,255,.7); box-shadow: 0 0 16px rgba(53,182,255,.6), 0 0 14px rgba(53,182,255,.25) inset; transition: box-shadow .18s, background .18s, filter .18s; }
-.btn-login:hover, .btn-login:focus-visible { background: rgba(53,182,255,.24); outline: none; box-shadow: 0 0 24px rgba(53,182,255,.9), 0 0 16px rgba(53,182,255,.4) inset; animation: .5s linear 0s 1 normal none running plaqueFlicker; }
-.btn-login:active { filter: brightness(1.3); }
+.login-modal input { display: block; width: 100%; margin-top: 7px; padding: 13px 15px; border-radius: 12px; background: rgba(2,9,16,.65); color: #fff; border: 1.5px solid rgba(53,182,255,.5); font-family: inherit; font-size: 16px; }
+.login-modal input:focus { outline: none; border-color: #35b6ff; }
+.btn-login { appearance: none; cursor: pointer; display: block; width: 100%; margin-top: 20px; padding: 15px 20px; border-radius: 999px; background: rgba(53,182,255,.14); color: #fff; border: 1.5px solid #35b6ff; font-family: inherit; font-size: 15px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 0 16px rgba(53,182,255,.6); }
+.btn-login:hover, .btn-login:focus-visible { background: rgba(53,182,255,.24); outline: none; }
 .troca-modo { display: block; margin: 16px auto 0; background: none; border: 0; color: rgba(255,255,255,.72); font-family: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
 .troca-modo:hover { color: #35b6ff; }
 .erro-login { margin-top: 12px; font-size: 13px; color: #ff8f8f; min-height: 18px; }
 .conta-linha { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,.12); font-size: 14px; }
 .conta-linha span { color: rgba(255,255,255,.55); }
-.menu-btn { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 8; appearance: none; cursor: pointer; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: 3px; background: rgba(3,9,16,.62); border: 1.5px solid rgba(255,255,255,.6); box-shadow: 0 0 14px rgba(255,255,255,.25), 0 0 12px rgba(255,255,255,.08) inset; backdrop-filter: blur(6px); transition: transform .15s, box-shadow .15s, opacity .4s; }
-.menu-btn i { width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px #fff; }
-.menu-btn:hover, .menu-btn:focus-visible { transform: translateY(-2px); outline: none; box-shadow: 0 0 20px rgba(255,255,255,.55), 0 0 12px rgba(255,255,255,.16) inset; }
-body.in-shop .menu-btn { opacity: 0; pointer-events: none; }
-body.waiting .menu-btn, body.intro .menu-btn { opacity: 0; pointer-events: none; }
+.menu-btn { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 8; appearance: none; cursor: pointer; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: 3px; background: rgba(3,9,16,.68); border: 1.5px solid rgba(255,255,255,.6); box-shadow: 0 0 14px rgba(255,255,255,.25); transition: transform .15s, opacity .4s; }
+.menu-btn i { width: 4px; height: 4px; border-radius: 50%; background: #fff; }
+.menu-btn:hover, .menu-btn:focus-visible { transform: translateY(-2px); outline: none; }
+body.in-shop .menu-btn, body.waiting .menu-btn, body.intro .menu-btn { opacity: 0; pointer-events: none; }
 .sheet { position: fixed; inset: 0; z-index: 20; }
 .sheet[hidden] { display: none; }
-.sheet-bg { position: absolute; inset: 0; background: rgba(1,2,8,.72); backdrop-filter: blur(5px); }
+.sheet-bg { position: absolute; inset: 0; background: rgba(1,2,8,.76); }
 .sheet-box { position: absolute; top: 0; right: 0; bottom: 0; width: min(390px, 92vw); background: rgba(5,9,20,.98); border-left: 1px solid rgba(255,255,255,.18); box-shadow: -24px 0 60px rgba(0,0,0,.6); padding: 20px 18px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .sheet-head h2 { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 25px; color: #ffd400; -webkit-text-stroke: .8px #fff; text-shadow: 0 0 14px rgba(255,212,0,.55); }
 .sheet-close { appearance: none; cursor: pointer; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(4,8,20,.5); color: #fff; font-family: inherit; font-size: 18px; line-height: 1; }
-.sheet-close:hover, .sheet-close:focus-visible { border-color: #fff; outline: none; }
 .sheet-list { display: grid; gap: 8px; }
 .sheet-item { appearance: none; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 12px; padding: 15px 16px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); color: #fff; font-family: inherit; font-size: 15px; font-weight: 600; }
 .sheet-item:hover, .sheet-item:focus-visible { outline: none; border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, rgba(255,255,255,.05)); }
@@ -238,7 +235,6 @@ body.waiting .menu-btn, body.intro .menu-btn { opacity: 0; pointer-events: none;
 .faq-acc { display: grid; gap: 8px; margin-top: 8px; }
 .faq-item { border: 1px solid rgba(255,255,255,.16); border-radius: 10px; background: rgba(255,255,255,.04); overflow: hidden; }
 .faq-q { appearance: none; cursor: pointer; width: 100%; background: none; border: 0; color: #fff; font-family: inherit; font-size: 14px; font-weight: 700; text-align: left; padding: 13px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.faq-q:hover, .faq-q:focus-visible { outline: none; background: rgba(255,255,255,.06); }
 .faq-sign { flex: 0 0 auto; font-size: 18px; line-height: 1; color: #ffd400; font-weight: 800; }
 .faq-a { display: none; padding: 0 14px 13px; border-top: 1px solid rgba(255,255,255,.08); }
 .faq-item.open .faq-a { display: block; }
@@ -248,7 +244,6 @@ body.waiting .menu-btn, body.intro .menu-btn { opacity: 0; pointer-events: none;
 .campo { margin-bottom: 10px; }
 .campo label { display: block; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.55); margin-bottom: 5px; }
 .campo input, .campo textarea { width: 100%; padding: 11px; border-radius: 10px; background: rgba(2,9,16,.7); border: 1px solid rgba(255,255,255,.2); color: #fff; font-family: inherit; font-size: 14px; }
-.campo input:focus, .campo textarea:focus { outline: none; border-color: #00ff96; }
 .calc-linha { display: flex; gap: 10px; align-items: center; margin: 12px 0 10px; }
 .calc-linha input { width: 100px; padding: 11px; border-radius: 10px; background: rgba(2,9,16,.7); border: 1px solid rgba(255,255,255,.2); color: #fff; text-align: center; font-weight: 700; }
 .calc-saida { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.6); }
@@ -259,9 +254,8 @@ body.waiting .menu-btn, body.intro .menu-btn { opacity: 0; pointer-events: none;
 .aval .est { color: #ffd400; font-size: 12px; letter-spacing: 2px; margin-top: 4px; }
 .aval p { font-size: 13.5px; margin-top: 6px; color: rgba(255,255,255,.8); }
 .estrelas { display: flex; gap: 4px; margin: 10px 0; }
-.estrelas button { appearance: none; cursor: pointer; background: none; border: 0; font-size: 28px; padding: 0; color: #ffd400; opacity: .25; transition: opacity .15s, transform .15s; }
+.estrelas button { appearance: none; cursor: pointer; background: none; border: 0; font-size: 28px; padding: 0; color: #ffd400; opacity: .25; }
 .estrelas button.on { opacity: 1; }
-.estrelas button:hover { transform: scale(1.08); }
 .premio { margin-top: 12px; padding: 14px; border: 1px dashed rgba(255,212,0,.55); border-radius: 10px; background: rgba(0,0,0,.35); }
 .premio .cod { font-family: ui-monospace, monospace; font-size: 19px; font-weight: 800; letter-spacing: .16em; color: #ffd400; user-select: text; }
 .premio p { font-size: 12.5px; color: rgba(255,255,255,.68); margin-top: 5px; }
@@ -278,25 +272,21 @@ body.waiting .tap-prompt { opacity: 1; visibility: visible; pointer-events: auto
   0%, 100% { filter: brightness(.72); }
   50% { filter: brightness(1.14); }
 }
-.tap-prompt:focus-visible { outline: 2px solid rgba(255,255,255,.8); outline-offset: 2px; border-radius: 999px; }
-.sound-btn { position: fixed; z-index: 9; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; appearance: none; cursor: pointer; color: rgba(255,255,255,.82); background: rgba(3,10,16,.42); border: 1px solid rgba(255,255,255,.26); backdrop-filter: blur(5px); box-shadow: 0 0 14px rgba(0,0,0,.35); transition: opacity .45s, color .25s, border-color .25s, visibility linear; animation: .9s ease .5s 1 normal backwards running soundIn; }
-@keyframes soundIn { 0% { opacity: 0; } }
+.sound-btn { position: fixed; z-index: 9; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; appearance: none; cursor: pointer; color: rgba(255,255,255,.82); background: rgba(3,10,16,.55); border: 1px solid rgba(255,255,255,.26); box-shadow: 0 0 14px rgba(0,0,0,.35); transition: opacity .45s, color .25s, border-color .25s, visibility linear; }
 .sound-btn svg { width: 21px; height: 21px; display: block; }
 .sound-btn .slash { display: none; }
 .sound-btn.muted { color: rgba(255,255,255,.42); }
 .sound-btn.muted .waves { display: none; }
 .sound-btn.muted .slash { display: block; }
-.sound-btn:hover, .sound-btn:focus-visible { color: #fff; border-color: rgba(255,255,255,.55); outline: none; }
-body.in-shop .sound-btn { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s, visibility linear .45s; }
-.chat-btn { position: fixed; z-index: 9; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; appearance: none; cursor: pointer; color: #fff; background: rgba(3,9,16,.62); border: 1.5px solid rgba(0,255,150,.7); box-shadow: 0 0 14px rgba(0,255,150,.35); backdrop-filter: blur(6px); transition: transform .15s, box-shadow .15s, opacity .4s; }
+body.in-shop .sound-btn { opacity: 0; visibility: hidden; pointer-events: none; }
+.chat-btn { position: fixed; z-index: 9; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; appearance: none; cursor: pointer; color: #fff; background: rgba(3,9,16,.68); border: 1.5px solid rgba(0,255,150,.7); box-shadow: 0 0 14px rgba(0,255,150,.35); transition: transform .15s, opacity .4s; }
 .chat-btn svg { width: 22px; height: 22px; display: block; }
-.chat-btn:hover, .chat-btn:focus-visible { transform: translateY(-2px); outline: none; box-shadow: 0 0 20px rgba(0,255,150,.7); }
 .chat-btn .pisca { position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%; background: #00ff96; box-shadow: 0 0 10px #00ff96; display: none; }
 .chat-btn.novo .pisca { display: block; }
 body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 0; pointer-events: none; }
-.chat-panel { position: fixed; z-index: 21; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(72px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: min(340px, 88vw); height: min(70vh, 460px); display: flex; flex-direction: column; padding: 15px; border-radius: 18px; background: rgba(5,9,20,.98); border: 1px solid rgba(0,255,150,.45); box-shadow: 0 22px 54px rgba(0,0,0,.65); opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .3s, transform .3s, visibility linear .3s; }
+.chat-panel { position: fixed; z-index: 21; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(72px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: min(340px, 88vw); height: min(70vh, 460px); display: flex; flex-direction: column; padding: 15px; border-radius: 18px; background: rgba(5,9,20,.98); border: 1px solid rgba(0,255,150,.45); box-shadow: 0 22px 54px rgba(0,0,0,.65); opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .25s, transform .25s, visibility linear .25s; }
 .chat-panel[hidden] { display: none; }
-.chat-panel.open { opacity: 1; visibility: visible; transform: none; transition: opacity .3s, transform .3s; }
+.chat-panel.open { opacity: 1; visibility: visible; transform: none; transition: opacity .25s, transform .25s; }
 .chat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex: 0 0 auto; }
 .chat-head h3 { font-family: "Baloo 2", system-ui, sans-serif; font-size: 18px; color: #7fffc9; }
 .chat-head small { display: block; margin-top: 2px; font-size: 11px; color: rgba(255,255,255,.55); }
@@ -309,7 +299,6 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 .chat-msg .hora { display: block; margin-top: 3px; font-size: 10px; color: rgba(255,255,255,.45); }
 .chat-form { display: flex; gap: 8px; margin-top: 10px; flex: 0 0 auto; }
 .chat-form input { flex: 1 1 0; min-width: 0; padding: 11px 12px; border-radius: 11px; background: rgba(2,9,16,.7); border: 1px solid rgba(0,255,150,.4); color: #fff; font-family: inherit; font-size: 16px; }
-.chat-form input:focus { outline: none; border-color: #00ff96; }
 .chat-send { appearance: none; cursor: pointer; flex: 0 0 auto; width: 44px; border-radius: 11px; border: 1px solid #00ff96; background: rgba(0,255,150,.18); color: #fff; display: flex; align-items: center; justify-content: center; }
 .chat-send svg { width: 18px; height: 18px; }
 .plaque.lit.tap-flicker, body.btns-settled .plaque.lit.tap-flicker { animation: .32s linear 0s 1 normal both running plaqueTapFlicker; }
@@ -322,7 +311,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   100% { opacity: 1; filter: brightness(1.15); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .grain, .thumb img, .plaque.lit, .plaque.lit:hover, .plaque.lit:focus-visible, .plaque.lit:active, .btn-login:hover, .tap-prompt, .sound-btn { animation: none; }
+  .grain, .thumb img, .plaque.lit, .plaque.lit:hover, .plaque.lit:focus-visible, .plaque.lit:active, .tap-prompt { animation: none; }
   .scene-shade, main, .shop, .modal, .modal-backdrop, .cart-detail, .chat-panel { transition: none; }
   body.in-shop .scene { transform: none; }
 }
@@ -622,16 +611,12 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     cactus: { x: .470, y: .402, w: .24, h: .175 },
     name:   { x: .475, y: .488, w: .46, h: .085 },
     street: { x: .470, y: .805, w: .60, h: .21 },
-    door:   { x: .475, y: .635 },
     offCactus:  { cx: .467, cy: .402, rx: .078, ry: .088 },
     offEntrega: { cx: .660, cy: .561, rx: .078, ry: .034 },
     offStreet:  { cx: .485, cy: .865, rx: .270, ry: .165 },
     letters: { cy: .486, ry: .030, rx: .023,
                centers: [.350, .382, .412, .448, .497, .529, .550, .574, .604] },
-    palm: { file: "fachada-vertical.webp",
-            rect: { x: .600, y: .110, w: .400, h: .390 },
-            crown: { x: .922, y: .412 },
-            feather: [.10, .02, .10, .10], disp: .080 },
+    palm: { file: "fachada-vertical.webp", rect: { x: .600, y: .110, w: .400, h: .390 }, crown: { x: .922, y: .412 }, feather: [.10, .02, .10, .10], disp: .080 },
     plaques: { cx: .477, cy: .521, w: .305, font: .0185 }
   };
   var HOR = {
@@ -639,22 +624,18 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     cactus: { x: .500, y: .282, w: .155, h: .34 },
     name:   { x: .500, y: .440, w: .34, h: .125 },
     street: { x: .500, y: .905, w: .46, h: .20 },
-    door:   { x: .500, y: .695 },
     offCactus:  { cx: .494, cy: .298, rx: .064, ry: .152 },
     offEntrega: { cx: .636, cy: .552, rx: .052, ry: .042 },
-    offStreet:  { cx: .500, y: .920, rx: .205, ry: .115 },
+    offStreet:  { cx: .500, cy: .920, rx: .205, ry: .115 },
     letters: { cy: .438, ry: .048, rx: .017,
                centers: [.407, .431, .453, .479, .515, .538, .553, .571, .592] },
-    palm: { file: "fachada-horizontal.jpg",
-            rect: { x: .575, y: 0, w: .425, h: .420 },
-            crown: { x: .837, y: .238 },
-            feather: [.09, .02, .012, .13], disp: .049 },
+    palm: { file: "fachada-horizontal.jpg", rect: { x: .575, y: 0, w: .425, h: .420 }, crown: { x: .837, y: .238 }, feather: [.09, .02, .012, .13], disp: .049 },
     plaques: { cx: .500, cy: .486, w: .190, font: .0088 }
   };
   var sceneEl = document.getElementById("scene");
   var stageEl = document.getElementById("stage");
   var layers = [
-    { el: document.getElementById("layerSky"),    f: 0.22 },
+    { el: document.getElementById("layerSky"), f: 0.22 },
     { el: document.getElementById("layerFacade"), f: 0.58 },
     { el: document.getElementById("layerStreet"), f: 1.00 }
   ];
@@ -718,14 +699,14 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   function positionNeon() {
     var cfg = currentCfg();
     ["cactus", "name", "street"].forEach(function (k) { var g = cfg[k]; placePct(glows[k], g.x, g.y, g.w, g.h); });
-    placePct(dimCactusEl, cfg.offCactus.cx, cfg.offCactus.cy, cfg.offCactus.rx * 2.3, cfg.offCactus.ry * 2.3);
-    placePct(dimEntregaEl, cfg.offEntrega.cx, cfg.offEntrega.cy, cfg.offEntrega.rx * 2.3, cfg.offEntrega.ry * 2.3);
-    placePct(dimStreetEl, cfg.offStreet.cx, cfg.offStreet.cy, cfg.offStreet.rx * 2.2, cfg.offStreet.ry * 2.2);
-    cfg.letters.centers.forEach(function (cx, i) { placePct(dimLetterEls[i], cx, cfg.letters.cy, cfg.letters.rx * 2.05, cfg.letters.ry * 2.05); });
+    placePct(dimCactusEl, cfg.offCactus.cx, cfg.offCactus.cy, cfg.offCactus.rx * 2.1, cfg.offCactus.ry * 2.1);
+    placePct(dimEntregaEl, cfg.offEntrega.cx, cfg.offEntrega.cy, cfg.offEntrega.rx * 2.1, cfg.offEntrega.ry * 2.1);
+    placePct(dimStreetEl, cfg.offStreet.cx, cfg.offStreet.cy, cfg.offStreet.rx * 2.1, cfg.offStreet.ry * 2.1);
+    cfg.letters.centers.forEach(function (cx, i) { placePct(dimLetterEls[i], cx, cfg.letters.cy, cfg.letters.rx * 1.9, cfg.letters.ry * 1.9); });
     plaquesEl.style.left = (cfg.plaques.cx * 100) + "%"; plaquesEl.style.top = (cfg.plaques.cy * 100) + "%"; plaquesEl.style.width = (cfg.plaques.w * 100) + "%";
     plaquesEl.style.fontSize = Math.max(8, (stageEl.clientWidth || window.innerWidth) * cfg.plaques.font) + "px";
     panSlackX = Math.max(24, (stageEl.offsetWidth - window.innerWidth) / 2); panSlackY = Math.max(24, (stageEl.offsetHeight - window.innerHeight) / 2);
-    if (waiting && !introAnim) { sceneEl.style.transition = "none"; introScale = introStartScale(); sceneEl.style.transform = "scale(" + introScale + ")"; sceneEl.style.filter = "brightness(.48) saturate(.62)"; }
+    if (waiting && !introAnim) { sceneEl.style.transition = "none"; introScale = introStartScale(); sceneEl.style.transform = "scale(" + introScale + ")"; sceneEl.style.filter = "brightness(.52) saturate(.66)"; }
     palmCanvas.style.left = (cfg.palm.rect.x * 100) + "%"; palmCanvas.style.top = (cfg.palm.rect.y * 100) + "%"; palmCanvas.style.width = (cfg.palm.rect.w * 100) + "%"; palmCanvas.style.height = (cfg.palm.rect.h * 100) + "%";
     palmResize(cfg); palmLoadTexture(cfg);
   }
@@ -906,9 +887,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     focalZoom(next, e.clientX, e.clientY); if (zoomTarget === 1) resetPan(0.06); wakeZoom(0.18);
   }, { passive: false });
 
-  /* ================= som restaurado e audível ================= */
+  /* ================= áudio balanceado (sem apito nos botões) ================= */
   var soundOn = true, audioCtx = null, masterGain = null, noiseBuf = null, humGain = null, humOscs = [], humStopTimer = null, streetGain = null, streetNoiseBuf = null, streetStarted = false, streetPresent = false, faqOpen = false, windGain = null, windFilter = null, uiSoundLastAt = {};
   var soundBtn = document.getElementById("soundBtn");
+  var MASTER_VOL = 0.42;
 
   function ensureAudio() {
     if (audioCtx) {
@@ -919,9 +901,9 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (!AC) return false;
     try { audioCtx = new AC(); } catch (err) { return false; }
     masterGain = audioCtx.createGain();
-    masterGain.gain.value = soundOn ? 0.9 : 0;
+    masterGain.gain.value = soundOn ? MASTER_VOL : 0;
     masterGain.connect(audioCtx.destination);
-    noiseBuf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.16), audioCtx.sampleRate);
+    noiseBuf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.12), audioCtx.sampleRate);
     var data = noiseBuf.getChannelData(0);
     for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     return true;
@@ -929,19 +911,19 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 
   function crackle(intensity) {
     if (!soundOn || !ensureAudio()) return;
-    var k = intensity || 0.8;
+    var k = intensity || 0.6;
     var t = audioCtx.currentTime;
     var src = audioCtx.createBufferSource();
     src.buffer = noiseBuf;
     var bp = audioCtx.createBiquadFilter();
     bp.type = "bandpass";
-    bp.frequency.value = 2600 + Math.random() * 1400;
-    bp.Q.value = 1.6;
+    bp.frequency.value = 2400 + Math.random() * 1100;
+    bp.Q.value = 1.4;
     var g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.18 * k, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+    g.gain.setValueAtTime(0.09 * k, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
     src.connect(bp); bp.connect(g); g.connect(masterGain);
-    src.start(t); src.stop(t + 0.07);
+    src.start(t); src.stop(t + 0.06);
   }
 
   function humStart() {
@@ -949,12 +931,12 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     humGain = audioCtx.createGain();
     humGain.gain.value = 0.001;
     humGain.connect(masterGain);
-    [60, 120, 180].forEach(function (f, idx) {
+    [60, 120].forEach(function (f, idx) {
       var o = audioCtx.createOscillator();
-      o.type = idx === 0 ? "sawtooth" : "sine";
+      o.type = idx === 0 ? "triangle" : "sine";
       o.frequency.value = f;
       var og = audioCtx.createGain();
-      og.gain.value = idx === 0 ? 0.3 : 0.45;
+      og.gain.value = idx === 0 ? 0.35 : 0.25;
       o.connect(og); og.connect(humGain);
       o.start();
       humOscs.push(o);
@@ -964,7 +946,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 
   function humSet(level, tau) {
     if (audioCtx && humGain) {
-      humGain.gain.setTargetAtTime(0.045 * level, audioCtx.currentTime, tau || 0.08);
+      humGain.gain.setTargetAtTime(0.018 * level, audioCtx.currentTime, tau || 0.08);
     }
   }
 
@@ -980,14 +962,11 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 
   function updateStreetGain(tau) {
     if (!audioCtx || !streetGain) return;
-    var alvo = streetPresent ? ((inShop || faqOpen) ? 0.45 : 1) : 0;
+    var alvo = streetPresent ? ((inShop || faqOpen) ? 0.4 : 1) : 0;
     streetGain.gain.setTargetAtTime(alvo, audioCtx.currentTime, tau || 0.35);
   }
 
-  function streetSetPresent(on) {
-    streetPresent = on;
-    updateStreetGain(0.4);
-  }
+  function streetSetPresent(on) { streetPresent = on; updateStreetGain(0.4); }
 
   function streetStart() {
     if (!audioCtx) return;
@@ -1000,14 +979,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     streetGain.gain.value = 0.001;
     streetGain.connect(masterGain);
     var s = audioCtx.createBufferSource();
-    s.buffer = streetNoiseBuf;
-    s.loop = true;
+    s.buffer = streetNoiseBuf; s.loop = true;
     windFilter = audioCtx.createBiquadFilter();
-    windFilter.type = "bandpass";
-    windFilter.frequency.value = 420;
-    windFilter.Q.value = 0.7;
-    windGain = audioCtx.createGain();
-    windGain.gain.value = 0.065;
+    windFilter.type = "bandpass"; windFilter.frequency.value = 380; windFilter.Q.value = 0.8;
+    windGain = audioCtx.createGain(); windGain.gain.value = 0.032;
     s.connect(windFilter); windFilter.connect(windGain); windGain.connect(streetGain);
     s.start();
     updateStreetGain(0.5);
@@ -1016,70 +991,48 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   function uiGate(k, ms) {
     var n = performance.now();
     if (uiSoundLastAt[k] && n - uiSoundLastAt[k] < ms) return false;
-    uiSoundLastAt[k] = n;
-    return true;
+    uiSoundLastAt[k] = n; return true;
   }
 
   function uiAudioReady() {
     if (!soundOn || !ensureAudio()) return false;
     if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
-    streetStart();
-    return true;
+    streetStart(); return true;
   }
 
   function neonTec(at, tecFreq, scale) {
     var src = audioCtx.createBufferSource();
     src.buffer = noiseBuf;
     var bp = audioCtx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.value = tecFreq;
-    bp.Q.value = 1.8;
+    bp.type = "bandpass"; bp.frequency.value = tecFreq; bp.Q.value = 2.0;
     var g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.16 * scale, at);
-    g.gain.exponentialRampToValueAtTime(0.001, at + 0.045);
+    g.gain.setValueAtTime(0.08 * scale, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 0.035);
     src.connect(bp); bp.connect(g); g.connect(masterGain);
-    src.start(at); src.stop(at + 0.06);
-  }
-
-  function playTone(freq, dur, vol, type) {
-    if (!soundOn || !uiAudioReady()) return;
-    var t = audioCtx.currentTime;
-    var o = audioCtx.createOscillator();
-    var g = audioCtx.createGain();
-    o.type = type || "sine";
-    o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(vol || 0.08, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + (dur || 0.09));
-    o.connect(g); g.connect(masterGain);
-    o.start(t); o.stop(t + (dur || 0.09) + 0.02);
+    src.start(at); src.stop(at + 0.045);
   }
 
   function neonTecPair() {
     if (!soundOn || !uiGate("tec", 140) || !uiAudioReady()) return;
     var t = audioCtx.currentTime;
-    neonTec(t, 2800, 1.15);
-    neonTec(t + 0.055, 3600, 0.85);
+    neonTec(t, 2600, 0.85);
+    neonTec(t + 0.05, 3200, 0.6);
   }
 
   function breathSound() {
-    if (!soundOn || !uiGate("br", 70) || !uiAudioReady()) return;
-    neonTec(audioCtx.currentTime, 1900, 0.7);
+    if (!soundOn || !uiGate("br", 80) || !uiAudioReady()) return;
+    neonTec(audioCtx.currentTime, 1800, 0.45);
   }
 
-  function plimSound(added) {
-    if (!soundOn || !uiGate("pl", 65) || !uiAudioReady()) return;
-    playTone(added ? 760 : 520, 0.08, 0.09, "triangle");
+  function plimSound() {
+    if (!soundOn || !uiGate("pl", 55) || !uiAudioReady()) return;
+    neonTec(audioCtx.currentTime, 2900, 0.35);
   }
 
-  function finalizeSound() {
-    if (!soundOn || !uiGate("fn", 300) || !uiAudioReady()) return;
-    playTone(580, 0.09, 0.1, "sine");
-    setTimeout(function () { playTone(880, 0.14, 0.11, "sine"); }, 70);
-  }
-
+  function finalizeSound() { neonTecPair(); }
   function facadeTouchSound() {
-    if (!soundOn || !uiGate("fc", 160) || !uiAudioReady()) return;
-    neonTec(audioCtx.currentTime, 2200, 0.55);
+    if (!soundOn || !uiGate("fc", 180) || !uiAudioReady()) return;
+    neonTec(audioCtx.currentTime, 2100, 0.35);
   }
 
   soundBtn.addEventListener("click", function (e) {
@@ -1088,25 +1041,18 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     soundBtn.classList.toggle("muted", !soundOn);
     soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
     soundBtn.setAttribute("aria-label", soundOn ? "Desligar som" : "Ligar som");
-    if (soundOn) {
-      uiAudioReady();
-      playTone(660, 0.07, 0.07, "sine");
-    }
-    if (audioCtx && masterGain) {
-      masterGain.gain.setTargetAtTime(soundOn ? 0.9 : 0, audioCtx.currentTime, 0.04);
-    }
+    if (soundOn) uiAudioReady();
+    if (audioCtx && masterGain) masterGain.gain.setTargetAtTime(soundOn ? MASTER_VOL : 0, audioCtx.currentTime, 0.04);
   });
 
-  /* ================= introdução estável ================= */
+  /* ================= introdução ================= */
   var introDone = false, flickerStarted = false, buttonsShown = false, introScale = 1, introTimers = [], introAnim = null, INTRO_MS = 2700;
   var plaqueEls = Array.prototype.slice.call(document.querySelectorAll(".plaque"));
   function showButtons(instant) {
     if (buttonsShown && !instant) return;
     buttonsShown = true;
     document.body.classList.add("show-btns");
-    plaqueEls.forEach(function (el, i) {
-      setTimeout(function () { el.classList.add("lit"); }, instant ? 0 : i * 180);
-    });
+    plaqueEls.forEach(function (el, i) { setTimeout(function () { el.classList.add("lit"); }, instant ? 0 : i * 180); });
     setTimeout(function () { document.body.classList.add("btns-settled"); }, instant ? 0 : 900);
   }
   function clearIntroTimers() { introTimers.forEach(clearTimeout); introTimers = []; }
@@ -1119,7 +1065,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (introDone && !introActive) return;
     introActive = false; waiting = false; introDone = true;
     document.body.classList.remove("waiting");
-    if (skipped === true) crackle(0.6);
+    if (skipped === true) crackle(0.5);
     humFadeOut(1.0);
     swayTarget = 1;
     clearIntroTimers();
@@ -1157,20 +1103,19 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     var start = introStartScale();
     if (sceneEl.animate) {
       introAnim = sceneEl.animate(
-        [{ transform: "scale(" + start + ")", filter: "brightness(.48) saturate(.62)" }, { transform: "scale(1)", filter: "brightness(1) saturate(1)" }],
+        [{ transform: "scale(" + start + ")", filter: "brightness(.52) saturate(.66)" }, { transform: "scale(1)", filter: "brightness(1) saturate(1)" }],
         { duration: INTRO_MS, easing: "cubic-bezier(.22,.61,.21,1)" }
       );
       introAnim.onfinish = function () { finishIntro(false); };
     }
-    introAt(550, function () { neon.cactus = 0; applyNeon(); crackle(0.9); });
+    introAt(550, function () { neon.cactus = 0; applyNeon(); crackle(0.8); });
     introAt(720, function () { neon.cactus = 0.7; applyNeon(); });
-    introAt(830, function () { neon.cactus = 0; applyNeon(); crackle(0.5); });
+    introAt(830, function () { neon.cactus = 0; applyNeon(); crackle(0.45); });
     for (var li2 = 0; li2 < 9; li2++) {
       (function (idx) {
         introAt(1050 + idx * 75, function () {
-          neon.letters[idx] = 0;
-          applyNeon();
-          if (idx % 2 === 0) crackle(0.35);
+          neon.letters[idx] = 0; applyNeon();
+          if (idx % 2 === 0) crackle(0.3);
         });
       })(li2);
     }
@@ -1188,13 +1133,9 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     applyNeon();
     introScale = introStartScale();
     sceneEl.style.transform = "scale(" + introScale + ")";
-    sceneEl.style.filter = "brightness(.48) saturate(.62)";
+    sceneEl.style.filter = "brightness(.52) saturate(.66)";
   }
-  function beginIntro() {
-    if (!waiting) return;
-    suppressClickUntil = performance.now() + 450;
-    startIntro();
-  }
+  function beginIntro() { if (!waiting) return; suppressClickUntil = performance.now() + 450; startIntro(); }
   document.addEventListener("pointerdown", function (e) {
     if (e.target.closest && e.target.closest("#soundBtn")) return;
     if (waiting) beginIntro();
@@ -1206,17 +1147,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   function plaqueTap(el, kind, openFn) {
     if (plaqueOpening) return;
     plaqueOpening = true;
-    el.classList.remove("tap-flicker");
-    void el.offsetWidth;
-    el.classList.add("tap-flicker");
+    el.classList.remove("tap-flicker"); void el.offsetWidth; el.classList.add("tap-flicker");
     neonTecPair();
-    setTimeout(function () {
-      el.classList.remove("tap-flicker");
-      plaqueOpening = false;
-      if (!waiting) openFn();
-    }, 320);
+    setTimeout(function () { el.classList.remove("tap-flicker"); plaqueOpening = false; if (!waiting) openFn(); }, 320);
   }
-
   function signHitAt(x, y) {
     var cfg = currentCfg(), r = stageEl.getBoundingClientRect();
     if (!r.width || !r.height) return null;
@@ -1225,43 +1159,26 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (Math.abs(fx - cfg.name.x) <= cfg.name.w * 0.58 && Math.abs(fy - cfg.name.y) <= cfg.name.h * 0.72) return "name";
     return null;
   }
-
   var signTimers = [];
   function clearSignTimers() { signTimers.forEach(clearTimeout); signTimers = []; }
-
   function triggerSign(kind) {
-    neonTecPair();
-    clearSignTimers();
-
+    neonTecPair(); clearSignTimers();
     if (kind === "cactus") {
-      crackle(0.8);
-      var cSeq = [[0, 0.9], [75, 0], [140, 0.7], [210, 0], [320, 0.4], [400, 0]];
-      cSeq.forEach(function (step) {
-        signTimers.push(setTimeout(function () {
-          neon.cactus = step[1];
-          applyNeon();
-        }, step[0]));
+      crackle(0.7);
+      [[0, 0.9], [75, 0], [140, 0.7], [210, 0], [320, 0.4], [400, 0]].forEach(function (step) {
+        signTimers.push(setTimeout(function () { neon.cactus = step[1]; applyNeon(); }, step[0]));
       });
       return;
     }
-
     if (kind === "name") {
-      crackle(0.9);
-      function setAllLetters(val) {
-        for (var i = 0; i < 9; i++) neon.letters[i] = val;
-        applyNeon();
-      }
-      setAllLetters(0.95);
-      signTimers.push(setTimeout(function () { setAllLetters(0.1); crackle(0.5); }, 65));
-      signTimers.push(setTimeout(function () { setAllLetters(0.9); }, 130));
-      signTimers.push(setTimeout(function () { setAllLetters(0.0); }, 200));
-      signTimers.push(setTimeout(function () {
-        neon.letters[2] = 0.85; neon.letters[5] = 0.85; neon.letters[7] = 0.85;
-        applyNeon();
-      }, 280));
-      signTimers.push(setTimeout(function () { setAllLetters(0.0); crackle(0.35); }, 370));
-      signTimers.push(setTimeout(function () { neon.letters[0] = 0.6; neon.letters[4] = 0.6; applyNeon(); }, 460));
-      signTimers.push(setTimeout(function () { setAllLetters(0.0); }, 540));
+      crackle(0.75);
+      function setAll(v) { for (var i = 0; i < 9; i++) neon.letters[i] = v; applyNeon(); }
+      setAll(0.95);
+      signTimers.push(setTimeout(function () { setAll(0.1); crackle(0.4); }, 65));
+      signTimers.push(setTimeout(function () { setAll(0.9); }, 130));
+      signTimers.push(setTimeout(function () { setAll(0.0); }, 200));
+      signTimers.push(setTimeout(function () { neon.letters[2] = 0.85; neon.letters[5] = 0.85; neon.letters[7] = 0.85; applyNeon(); }, 280));
+      signTimers.push(setTimeout(function () { setAll(0.0); }, 370));
     }
   }
 
@@ -1270,7 +1187,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   function escHtml(s) { return String(s || "").replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
   function fmt(v) { return "R$ " + Number(v || 0).toFixed(2).replace(".", ","); }
 
-  /* ================= contas (cookie httpOnly via /api) ================= */
+  /* ================= contas ================= */
   var CHAVE_SESSAO = "cb_sessao_ui";
   function sessaoLer() { try { return JSON.parse(localStorage.getItem(CHAVE_SESSAO) || "null"); } catch (e) { return null; } }
   function sessaoGravar(u) {
@@ -1281,12 +1198,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     return fetch(API + "/api/me", { credentials: "include" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
-        if (d && d.usuario) {
-          var prev = sessaoLer() || {};
-          sessaoGravar({ id: d.usuario.id, nome: d.usuario.nome, email: d.usuario.email, zap: d.usuario.zap || prev.zap || "" });
-        } else {
-          sessaoGravar(null);
-        }
+        if (d && d.usuario) { var prev = sessaoLer() || {}; sessaoGravar({ id: d.usuario.id, nome: d.usuario.nome, email: d.usuario.email, zap: d.usuario.zap || prev.zap || "" }); }
+        else sessaoGravar(null);
         atualizarPlaqueLogin();
       })
       .catch(function () { atualizarPlaqueLogin(); });
@@ -1311,13 +1224,11 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   loginBd.addEventListener("click", function (e) { if (e.target === loginBd) fecharLogin(); });
   contaBd.addEventListener("click", function (e) { if (e.target === contaBd) fecharConta(); });
   document.getElementById("btnSair").addEventListener("click", function () {
-    breathSound();
-    fetch(API + "/api/sair", { method: "POST", credentials: "include" }).catch(function () {});
+    breathSound(); fetch(API + "/api/sair", { method: "POST", credentials: "include" }).catch(function () {});
     sessaoGravar(null); atualizarPlaqueLogin(); fecharConta(); showToast("Saiu da conta.");
   });
   document.getElementById("loginForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    breathSound();
+    e.preventDefault(); breathSound();
     var erroEl = document.getElementById("loginErro");
     var email = document.getElementById("loginEmail").value.trim().toLowerCase();
     var senha = document.getElementById("loginSenha").value;
@@ -1326,16 +1237,9 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { erroEl.textContent = "Digita um e-mail válido."; return; }
     if (senha.length < 4) { erroEl.textContent = "A senha precisa de pelo menos 4 caracteres."; return; }
     if (modo === "criar" && nome.length < 2) { erroEl.textContent = "Digita seu nome."; return; }
-
     var rota = modo === "criar" ? "/api/cadastro" : "/api/login";
     var payload = modo === "criar" ? { nome: nome, email: email, senha: senha } : { email: email, senha: senha };
-
-    fetch(API + rota, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify(payload)
-    })
+    fetch(API + rota, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify(payload) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         if (!res.ok) { erroEl.textContent = (res.d && res.d.erro) || "Falha na autenticação."; return; }
@@ -1346,7 +1250,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       .catch(function () { erroEl.textContent = "Sem conexão com o servidor."; });
   });
 
-  /* ================= menu, ranking mensal, diário, cesta e avaliações ================= */
+  /* ================= menu & painéis ================= */
   var MENU = [
     { id: "como", titulo: "Como funciona", cor: "#00ff96" },
     { id: "calc", titulo: "Calculadora e quiz", cor: "#2fb9ff" },
@@ -1388,21 +1292,14 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   sheetBody.addEventListener("click", function (e) {
     var faqBtn = e.target.closest && e.target.closest(".faq-q");
     if (faqBtn) {
-      breathSound();
-      var item = faqBtn.closest(".faq-item");
-      if (!item) return;
-      var aberto = item.classList.toggle("open");
-      var sign = faqBtn.querySelector(".faq-sign");
-      if (sign) sign.textContent = aberto ? "−" : "+";
+      breathSound(); var item = faqBtn.closest(".faq-item"); if (!item) return;
+      var aberto = item.classList.toggle("open"); var sign = faqBtn.querySelector(".faq-sign"); if (sign) sign.textContent = aberto ? "−" : "+";
       return;
     }
     var copyBtn = e.target.closest && e.target.closest("#btnCopiarPixCesta");
     if (copyBtn) {
-      breathSound();
-      var cod = copyBtn.getAttribute("data-pix") || "chave Pix em breve";
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(cod).catch(function () {});
-      }
+      breathSound(); var cod = copyBtn.getAttribute("data-pix") || "chave Pix em breve";
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(cod).catch(function () {});
       showToast("Copiado: " + cod);
     }
   });
@@ -1410,8 +1307,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   function abrirPainel(id) {
     var item = MENU.filter(function (m) { return m.id === id; })[0]; if (!item) return;
     if (id === "chat") { fecharMenu(); setTimeout(abreChat, 220); return; }
-    faqOpen = (id === "faq");
-    updateStreetGain();
+    faqOpen = (id === "faq"); updateStreetGain();
     sheetTitle.textContent = item.titulo;
     sheetBody.innerHTML = '<button class="btn-sec" id="voltaMenu" style="margin-bottom:14px">‹ Voltar ao menu</button><div class="doc" id="doc"></div>';
     document.getElementById("voltaMenu").addEventListener("click", abrirMenu);
@@ -1424,21 +1320,15 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         '<div class="passo"><b>03</b><div><h3>Confirmação no WhatsApp</h3><p>Finalize para gerar o código e combinar pagamento no Pix e entrega.</p></div></div>';
       return;
     }
-
     if (id === "calc") {
       doc.innerHTML =
         '<p>Simule o valor por grama tomando como base o Kit 20g (R$ 80,00).</p>' +
         '<div class="calc-linha"><input id="calcGramas" type="number" min="1" max="200" value="20"><div class="calc-saida">Estimativa<br><b id="calcValor">R$ 80,00</b></div></div>' +
-        '<h3>Quiz rápido</h3>' +
-        '<div class="qa"><h3>A partir de qual subtotal o frete local sai grátis?</h3><p>A partir de R$ 80,00 na região atendida de Cabo Frio.</p></div>';
+        '<h3>Quiz rápido</h3><div class="qa"><h3>A partir de qual subtotal o frete local sai grátis?</h3><p>A partir de R$ 80,00 na região atendida de Cabo Frio.</p></div>';
       var inp = document.getElementById("calcGramas"), out = document.getElementById("calcValor");
-      inp.addEventListener("input", function () {
-        var g = Math.max(1, Math.min(200, parseInt(inp.value, 10) || 0));
-        out.textContent = fmt(g * 4);
-      });
+      inp.addEventListener("input", function () { out.textContent = fmt(Math.max(1, Math.min(200, parseInt(inp.value, 10) || 0)) * 4); });
       return;
     }
-
     if (id === "cesta") {
       doc.innerHTML =
         '<div class="cesta-hero" id="cestaHeroBox"><img src="' + IMG_BASE + 'robin.jpg" alt="Ilustração da campanha de cesta básica" onerror="document.getElementById(\'cestaHeroBox\').style.display=\'none\';"></div>' +
@@ -1447,50 +1337,23 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         '<h3>PIX PARA DOAÇÃO</h3>' +
         '<div class="pix-box"><code id="pixCestaCod">chave Pix em breve</code><button type="button" id="btnCopiarPixCesta" data-pix="chave Pix em breve">COPIAR</button></div>' +
         '<p class="nota">Qualquer valor. Não é pedido, é doação.</p>' +
-        '<div class="cesta-fotos">' +
-          '<img src="' + IMG_BASE + 'cesta1.jpg" alt="Foto da cesta básica 1">' +
-          '<img src="' + IMG_BASE + 'cesta2.jpg" alt="Foto da cesta básica 2">' +
-        '</div>';
+        '<div class="cesta-fotos"><img src="' + IMG_BASE + 'cesta1.jpg" alt="Foto da cesta básica 1"><img src="' + IMG_BASE + 'cesta2.jpg" alt="Foto da cesta básica 2"></div>';
       return;
     }
-
-    if (id === "indique") {
-      doc.innerHTML =
-        '<p>Indicou um amigo que fechou pedido com código? Peça o cupom de indicação no chat ou WhatsApp.</p>' +
-        '<p class="nota">Cupons válidos são conferidos no servidor antes de aplicar.</p>';
-      return;
-    }
-
-    if (id === "anonimo") {
-      doc.innerHTML =
-        '<p>Você pode navegar e montar o carrinho sem login. Pedidos anônimos não entram no ranking mensal.</p>';
-      return;
-    }
-
-    if (id === "frete") {
-      doc.innerHTML =
-        '<p>Faixas de CEP atendidas em Cabo Frio (frete grátis a partir de R$ 80,00):</p>' +
-        '<p class="nota">28900–28902 Centro (R$ 5) · 28903–28906 Passagem/Vila Nova (R$ 6) · 28907–28916 Bairros (R$ 7–8) · 28917–28919 Tamoios/Peró (R$ 12).</p>';
-      return;
-    }
-
+    if (id === "indique") { doc.innerHTML = '<p>Indicou um amigo que fechou pedido com código? Peça o cupom de indicação no chat ou WhatsApp.</p><p class="nota">Cupons válidos são conferidos no servidor antes de aplicar.</p>'; return; }
+    if (id === "anonimo") { doc.innerHTML = '<p>Você pode navegar e montar o carrinho sem login. Pedidos anônimos não entram no ranking mensal.</p>'; return; }
+    if (id === "frete") { doc.innerHTML = '<p>Faixas de CEP atendidas em Cabo Frio (frete grátis a partir de R$ 80,00):</p><p class="nota">28900–28902 Centro (R$ 5) · 28903–28906 Passagem/Vila Nova (R$ 6) · 28907–28916 Bairros (R$ 7–8) · 28917–28919 Tamoios/Peró (R$ 12).</p>'; return; }
     if (id === "ranking") {
       doc.innerHTML = '<p>Ranking mensal (Top 3). 1º caneca personalizada, 2º cupom de R$ 20, 3º cupom de R$ 10.</p><div id="listaRanking"><p class="vazio">Carregando...</p></div>';
-      fetch(API + "/api/ranking", { credentials: "include" })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) {
-          var box = document.getElementById("listaRanking"); if (!box) return;
-          var top3 = (d && Array.isArray(d.top3)) ? d.top3 : [];
-          if (!top3.length) { box.innerHTML = '<p class="vazio">Ninguém no ranking ainda neste mês.</p>'; return; }
-          box.innerHTML = '<p class="nota" style="margin-bottom:10px">Mês: ' + escHtml(d.mes || "") + (d.fechado ? " · Fechado" : " · Em andamento") + '</p>' +
-            top3.map(function (p) {
-              return '<div class="aval" style="border-left:2px solid #00ff96"><div class="quem">' + p.posicao + 'º · ' + escHtml(p.nome) + ' — ' + fmt(p.total) + '</div><p>' + escHtml(p.recompensa || "") + '</p></div>';
-            }).join("");
-        })
-        .catch(function () { var box = document.getElementById("listaRanking"); if (box) box.innerHTML = '<p class="vazio">Sem conexão para carregar o ranking.</p>'; });
+      fetch(API + "/api/ranking", { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        var box = document.getElementById("listaRanking"); if (!box) return;
+        var top3 = (d && Array.isArray(d.top3)) ? d.top3 : [];
+        if (!top3.length) { box.innerHTML = '<p class="vazio">Ninguém no ranking ainda neste mês.</p>'; return; }
+        box.innerHTML = '<p class="nota" style="margin-bottom:10px">Mês: ' + escHtml(d.mes || "") + (d.fechado ? " · Fechado" : " · Em andamento") + '</p>' +
+          top3.map(function (p) { return '<div class="aval" style="border-left:2px solid #00ff96"><div class="quem">' + p.posicao + 'º · ' + escHtml(p.nome) + ' — ' + fmt(p.total) + '</div><p>' + escHtml(p.recompensa || "") + '</p></div>'; }).join("");
+      }).catch(function () { var box = document.getElementById("listaRanking"); if (box) box.innerHTML = '<p class="vazio">Sem conexão para carregar o ranking.</p>'; });
       return;
     }
-
     if (id === "diario") {
       doc.innerHTML = '<p>O que chegou, o que saiu, o que mudou de preço.</p><div id="listaDiario"><p class="vazio">Carregando...</p></div>';
       fetch(API + "/api/diario").then(function (r) { return r.ok ? r.json() : []; }).then(function (lista) {
@@ -1500,7 +1363,6 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       }).catch(function () {});
       return;
     }
-
     if (id === "avaliacoes") {
       doc.innerHTML = '<p class="nota">Só avalia quem tem número de pedido. Avaliação rende R$2 de desconto na próxima compra.</p><div id="listaAval"><p class="vazio">Carregando...</p></div><h3>Deixar avaliação</h3><div class="estrelas" id="estrelas"><button type="button" data-v="1">★</button><button type="button" data-v="2">★</button><button type="button" data-v="3">★</button><button type="button" data-v="4">★</button><button type="button" data-v="5">★</button></div><div class="campo"><label for="comentario">Comentário</label><textarea id="comentario" rows="3" maxlength="240"></textarea></div><div class="campo"><label for="pedidoAval">Número do pedido</label><input id="pedidoAval" maxlength="20" placeholder="Ex.: CB123456"></div><button class="btn-sec" id="btnEnviarAval" type="button" style="border-color:#ff4fa3;color:#fff;background:rgba(255,79,163,.16)">Enviar</button><div id="resultadoAval"></div>';
       try { var pSalvo = localStorage.getItem("cb_ultimo_pedido") || ""; if (pSalvo) document.getElementById("pedidoAval").value = pSalvo; } catch (e) {}
@@ -1523,7 +1385,6 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       });
       return;
     }
-
     if (id === "faq") {
       doc.innerHTML =
         '<div class="faq-acc">' +
@@ -1534,12 +1395,24 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     }
   }
 
-  /* ================= loja + frete + cupom ================= */
+  /* ================= loja sem lag ================= */
   var WHATSAPP = "5522981551818";
   var PRODUCTS = [{ name: "Prensado 5g", price: 25 }, { name: "MDMA", price: 50 }, { name: "Kit 20g", price: 80 }];
   var FAIXAS_FRETE = [[28900, 28902, "Centro", 5], [28903, 28904, "Passagem", 6], [28905, 28906, "Vila Nova", 6], [28907, 28908, "Palmeiras / Braga", 7], [28909, 28910, "Foguete", 8], [28911, 28912, "Jardim Esperança", 7], [28913, 28914, "São Cristóvão / Ogiva", 8], [28915, 28916, "Porto do Carro", 7], [28917, 28919, "Tamoios / Peró", 12]];
   var qty = [0, 0, 0], freteEstado = { calculado: false, cep: "", bairro: "", taxaBase: 0, fora: false }, cupomAtivo = { codigo: "", valor: 0 };
   var shopEl = document.getElementById("shop"), btnFinalizar = document.getElementById("btnFinalizar"), shopCepEl = document.getElementById("shopCep"), shopCupomEl = document.getElementById("shopCupom"), shopFreteMsg = document.getElementById("shopFreteMsg");
+  var qtyEls = [document.getElementById("qty0"), document.getElementById("qty1"), document.getElementById("qty2")];
+  var subEls = [document.getElementById("sub0"), document.getElementById("sub1"), document.getElementById("sub2")];
+  var detEls = [document.getElementById("det0"), document.getElementById("det1"), document.getElementById("det2")];
+  var lineEls = [document.getElementById("line0"), document.getElementById("line1"), document.getElementById("line2")];
+  var minusBtns = [
+    document.querySelector('.step-btn[data-act="-1"][data-i="0"]'),
+    document.querySelector('.step-btn[data-act="-1"][data-i="1"]'),
+    document.querySelector('.step-btn[data-act="-1"][data-i="2"]')
+  ];
+  var cartTotalEl = document.getElementById("cartTotal"), cartEmptyEl = document.getElementById("cartEmpty");
+  var lineDescontoEl = document.getElementById("lineDesconto"), subDescontoEl = document.getElementById("subDesconto"), detDescontoEl = document.getElementById("detDesconto");
+  var lineFreteEl = document.getElementById("lineFrete"), subFreteEl = document.getElementById("subFrete"), detFreteEl = document.getElementById("detFrete");
 
   function calculaFreteLoja() {
     breathSound();
@@ -1554,22 +1427,14 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   shopCupomEl.addEventListener("input", function () {
     var upper = shopCupomEl.value.toUpperCase();
     if (shopCupomEl.value !== upper) shopCupomEl.value = upper;
-    if (cupomAtivo.codigo && upper.trim() !== cupomAtivo.codigo) {
-      cupomAtivo = { codigo: "", valor: 0 };
-      atualizarCarrinho();
-    }
+    if (cupomAtivo.codigo && upper.trim() !== cupomAtivo.codigo) { cupomAtivo = { codigo: "", valor: 0 }; atualizarCarrinho(); }
   });
 
   function validarCupomApi(cod, silencioso) {
     return fetch(API + "/api/cupom/" + encodeURIComponent(cod), { credentials: "include" })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (!d || !d.valido) {
-          cupomAtivo = { codigo: "", valor: 0 };
-          if (!silencioso) showToast((d && d.erro) || "Cupom inválido ou já usado.");
-          atualizarCarrinho();
-          return;
-        }
+        if (!d || !d.valido) { cupomAtivo = { codigo: "", valor: 0 }; if (!silencioso) showToast((d && d.erro) || "Cupom inválido ou já usado."); atualizarCarrinho(); return; }
         cupomAtivo = { codigo: cod, valor: Number(d.valor) || 0 };
         if (!silencioso) showToast("Cupom aplicado: -" + fmt(cupomAtivo.valor));
         atualizarCarrinho();
@@ -1578,17 +1443,16 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }
 
   document.getElementById("btnAplicarCupom").addEventListener("click", function () {
-    breathSound();
-    var cod = (shopCupomEl.value || "").trim().toUpperCase();
+    breathSound(); var cod = (shopCupomEl.value || "").trim().toUpperCase();
     if (!cod) { cupomAtivo = { codigo: "", valor: 0 }; atualizarCarrinho(); return; }
     validarCupomApi(cod, false);
   });
 
   function montarResumoPedido() {
     var subtotal = 0, itensPayload = [], lines = ["Olá, Cabo Brisa! Quero fazer um pedido:"];
-    PRODUCTS.forEach(function (p, i) {
-      if (qty[i] > 0) { var sub = qty[i] * p.price; subtotal += sub; itensPayload.push({ nome: p.name, qtd: qty[i], preco: p.price }); lines.push("• " + qty[i] + "× " + p.name + " — " + fmt(sub)); }
-    });
+    for (var i = 0; i < 3; i++) {
+      if (qty[i] > 0) { var sub = qty[i] * PRODUCTS[i].price; subtotal += sub; itensPayload.push({ nome: PRODUCTS[i].name, qtd: qty[i], preco: PRODUCTS[i].price }); lines.push("• " + qty[i] + "× " + PRODUCTS[i].name + " — " + fmt(sub)); }
+    }
     var desconto = Math.min(subtotal, cupomAtivo.valor || 0);
     var freteValor = freteEstado.fora ? 0 : (subtotal >= 80 ? 0 : freteEstado.taxaBase);
     var totalFinal = Math.max(0, subtotal - desconto) + freteValor;
@@ -1605,38 +1469,38 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 
   function atualizarCarrinho() {
     var subtotal = 0, items = 0;
-    PRODUCTS.forEach(function (p, i) {
-      var sub = qty[i] * p.price; subtotal += sub; items += qty[i];
-      document.getElementById("qty" + i).textContent = qty[i]; document.getElementById("sub" + i).textContent = fmt(sub); document.getElementById("det" + i).textContent = qty[i] + " × " + fmt(p.price);
-      document.getElementById("line" + i).classList.toggle("zero", qty[i] === 0);
-      document.querySelector('.step-btn[data-act="-1"][data-i="' + i + '"]').disabled = qty[i] === 0;
-    });
+    for (var i = 0; i < 3; i++) {
+      var q = qty[i], sub = q * PRODUCTS[i].price;
+      subtotal += sub; items += q;
+      qtyEls[i].textContent = q;
+      subEls[i].textContent = fmt(sub);
+      detEls[i].textContent = q + " × " + fmt(PRODUCTS[i].price);
+      lineEls[i].classList.toggle("zero", q === 0);
+      minusBtns[i].disabled = q === 0;
+    }
     if (items === 0 && cupomAtivo.codigo) cupomAtivo = { codigo: "", valor: 0 };
     var desconto = Math.min(subtotal, cupomAtivo.valor || 0);
-    document.getElementById("lineDesconto").classList.toggle("zero", desconto <= 0);
-    document.getElementById("subDesconto").textContent = "-" + fmt(desconto);
-    document.getElementById("detDesconto").textContent = desconto > 0 ? cupomAtivo.codigo : "Nenhum aplicado";
+    lineDescontoEl.classList.toggle("zero", desconto <= 0);
+    subDescontoEl.textContent = "-" + fmt(desconto);
+    detDescontoEl.textContent = desconto > 0 ? cupomAtivo.codigo : "Nenhum aplicado";
 
-    var lineFrete = document.getElementById("lineFrete"), subFrete = document.getElementById("subFrete"), detFrete = document.getElementById("detFrete"), freteValor = 0;
-    if (!freteEstado.calculado) { lineFrete.classList.add("zero"); subFrete.textContent = "Pendente"; detFrete.textContent = "Calcule o CEP para incluir"; }
-    else if (freteEstado.fora) { lineFrete.classList.remove("zero"); subFrete.textContent = "A combinar"; detFrete.textContent = "Fora de Cabo Frio"; shopFreteMsg.className = "shop-frete-msg fora"; shopFreteMsg.textContent = "Fora de Cabo Frio: frete a combinar no WhatsApp."; }
-    else { freteValor = subtotal >= 80 ? 0 : freteEstado.taxaBase; lineFrete.classList.remove("zero"); subFrete.textContent = freteValor === 0 ? "Grátis" : fmt(freteValor); detFrete.textContent = freteEstado.bairro; shopFreteMsg.className = "shop-frete-msg ok"; shopFreteMsg.textContent = freteEstado.bairro + ": frete " + (freteValor === 0 ? "grátis" : fmt(freteValor)) + "."; }
+    var freteValor = 0;
+    if (!freteEstado.calculado) { lineFreteEl.classList.add("zero"); subFreteEl.textContent = "Pendente"; detFreteEl.textContent = "Calcule o CEP para incluir"; }
+    else if (freteEstado.fora) { lineFreteEl.classList.remove("zero"); subFreteEl.textContent = "A combinar"; detFreteEl.textContent = "Fora de Cabo Frio"; shopFreteMsg.className = "shop-frete-msg fora"; shopFreteMsg.textContent = "Fora de Cabo Frio: frete a combinar no WhatsApp."; }
+    else { freteValor = subtotal >= 80 ? 0 : freteEstado.taxaBase; lineFreteEl.classList.remove("zero"); subFreteEl.textContent = freteValor === 0 ? "Grátis" : fmt(freteValor); detFreteEl.textContent = freteEstado.bairro; shopFreteMsg.className = "shop-frete-msg ok"; shopFreteMsg.textContent = freteEstado.bairro + ": frete " + (freteValor === 0 ? "grátis" : fmt(freteValor)) + "."; }
 
-    var totalFinal = Math.max(0, subtotal - desconto) + freteValor;
-    document.getElementById("cartTotal").textContent = fmt(totalFinal);
-    document.getElementById("cartEmpty").classList.toggle("show", items === 0);
+    cartTotalEl.textContent = fmt(Math.max(0, subtotal - desconto) + freteValor);
+    cartEmptyEl.classList.toggle("show", items === 0);
     var pode = items > 0 && freteEstado.calculado;
     btnFinalizar.classList.toggle("disabled", !pode);
     btnFinalizar.setAttribute("aria-disabled", pode ? "false" : "true");
-    if (pode) btnFinalizar.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(montarResumoPedido().lines.join("\n"));
   }
 
   Array.prototype.forEach.call(document.querySelectorAll(".step-btn"), function (btn) {
     btn.addEventListener("click", function () {
       var i = parseInt(btn.getAttribute("data-i"), 10), d = parseInt(btn.getAttribute("data-act"), 10), before = qty[i];
-      qty[i] = Math.max(0, Math.min(99, qty[i] + d)); atualizarCarrinho();
-      if (qty[i] !== before) plimSound(d > 0);
-      if (cupomAtivo.codigo && (qty[0] + qty[1] + qty[2]) > 0) validarCupomApi(cupomAtivo.codigo, true);
+      qty[i] = Math.max(0, Math.min(99, qty[i] + d));
+      if (qty[i] !== before) { plimSound(); atualizarCarrinho(); }
     });
   });
 
@@ -1646,46 +1510,33 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     e.preventDefault(); finalizeSound();
     var resumo = montarResumoPedido(), codigoFallback = "CB" + String(Date.now()).slice(-6);
     var cupomCodigo = (shopCupomEl.value || "").trim().toUpperCase();
-
     function concluir(codigo) {
       var num = String(codigo || codigoFallback).trim().toUpperCase();
       try { localStorage.setItem("cb_ultimo_pedido", num); } catch (err) {}
       window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(resumo.lines.concat(["Pedido: " + num]).join("\n")), "_blank", "noopener");
     }
-
     fetch(API + "/api/pedidos", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
+      method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
       body: JSON.stringify({
-        codigo: codigoFallback,
-        nome: (resumo.s && resumo.s.nome) || "Cliente Cabo Brisa",
-        telefone: (resumo.s && resumo.s.zap) || "",
-        endereco: "CEP " + resumo.cepFormatado + " — " + (freteEstado.bairro || "Cabo Frio"),
-        itens: resumo.itensPayload,
-        frete: resumo.freteValor,
-        bairro: freteEstado.bairro,
-        fora_regiao: freteEstado.fora,
-        cupom: cupomCodigo || undefined
+        codigo: codigoFallback, nome: (resumo.s && resumo.s.nome) || "Cliente Cabo Brisa", telefone: (resumo.s && resumo.s.zap) || "",
+        endereco: "CEP " + resumo.cepFormatado + " — " + (freteEstado.bairro || "Cabo Frio"), itens: resumo.itensPayload,
+        frete: resumo.freteValor, bairro: freteEstado.bairro, fora_regiao: freteEstado.fora, cupom: cupomCodigo || undefined
       })
-    })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) { concluir(data && data.codigo); })
-      .catch(function () { concluir(codigoFallback); });
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) { concluir(data && data.codigo); }).catch(function () { concluir(codigoFallback); });
   });
 
   var cartWrap = document.getElementById("cartWrap"), cartToggle = document.getElementById("cartToggle");
   cartToggle.addEventListener("click", function () { breathSound(); var open = cartWrap.classList.toggle("open"); cartToggle.setAttribute("aria-expanded", open ? "true" : "false"); });
   function showShop() { shopEl.hidden = false; requestAnimationFrame(function () { shopEl.classList.add("open"); document.getElementById("shopTitle").focus({ preventScroll: true }); }); }
-  function hideShop() { shopEl.classList.remove("open"); cartWrap.classList.remove("open"); setTimeout(function () { if (!shopEl.classList.contains("open")) shopEl.hidden = true; }, 600); }
-  function enterShop() { if (inShop) return; if (introActive) finishIntro(true); inShop = true; updateStreetGain(); breathSound(); sceneEl.style.transform = reduced ? "" : "scale(" + currentCfg().zoom + ")"; mainEl.classList.add("ui-hidden"); document.body.classList.add("in-shop"); setTimeout(function () { if (inShop) showShop(); }, reduced ? 60 : 980); }
-  function exitShop() { if (!inShop) return; inShop = false; updateStreetGain(); breathSound(); hideShop(); document.body.classList.remove("in-shop"); sceneEl.style.transform = ""; setTimeout(function () { if (!inShop) mainEl.classList.remove("ui-hidden"); }, reduced ? 60 : 780); }
+  function hideShop() { shopEl.classList.remove("open"); cartWrap.classList.remove("open"); setTimeout(function () { if (!shopEl.classList.contains("open")) shopEl.hidden = true; }, 450); }
+  function enterShop() { if (inShop) return; if (introActive) finishIntro(true); inShop = true; updateStreetGain(); breathSound(); sceneEl.style.transform = reduced ? "" : "scale(" + currentCfg().zoom + ")"; mainEl.classList.add("ui-hidden"); document.body.classList.add("in-shop"); setTimeout(function () { if (inShop) showShop(); }, reduced ? 60 : 850); }
+  function exitShop() { if (!inShop) return; inShop = false; updateStreetGain(); breathSound(); hideShop(); document.body.classList.remove("in-shop"); sceneEl.style.transform = ""; setTimeout(function () { if (!inShop) mainEl.classList.remove("ui-hidden"); }, reduced ? 60 : 650); }
   document.getElementById("btnLoja").addEventListener("click", function () { plaqueTap(this, "shop", enterShop); });
   document.getElementById("btnVoltar").addEventListener("click", exitShop);
 
   var backdrop = document.getElementById("duvidasBackdrop");
   function openDuvidas() { if (introActive) finishIntro(true); modalOpen = true; faqOpen = true; updateStreetGain(); breathSound(); backdrop.hidden = false; requestAnimationFrame(function () { backdrop.classList.add("open"); }); }
-  function closeDuvidas() { modalOpen = false; faqOpen = false; updateStreetGain(); breathSound(); backdrop.classList.remove("open"); setTimeout(function () { if (!backdrop.classList.contains("open")) backdrop.hidden = true; }, 350); }
+  function closeDuvidas() { modalOpen = false; faqOpen = false; updateStreetGain(); breathSound(); backdrop.classList.remove("open"); setTimeout(function () { if (!backdrop.classList.contains("open")) backdrop.hidden = true; }, 300); }
   document.getElementById("btnDuvidas").addEventListener("click", function () { plaqueTap(this, "faq", abrirFaq); });
   document.getElementById("btnFecharDuvidas").addEventListener("click", closeDuvidas);
   backdrop.addEventListener("click", function (e) { if (e.target === backdrop) closeDuvidas(); });
@@ -1698,7 +1549,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   function poeBolha(texto, minha, hora, id) { if (id && chatVistos[id]) return; if (id) chatVistos[id] = true; var p = document.createElement("p"); p.className = "chat-msg" + (minha ? " mine" : " loja"); p.textContent = texto; var h = document.createElement("span"); h.className = "hora"; h.textContent = hora || horaCurta(); p.appendChild(h); chatLog.appendChild(p); chatLog.scrollTop = chatLog.scrollHeight; }
   function buscaChat() { fetch(API + "/api/chat?chave=" + encodeURIComponent(chatChave) + "&desde=" + chatUltimo, { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (!d || !d.mensagens) return; chatStatus.textContent = "online agora"; d.mensagens.forEach(function (m) { chatUltimo = Math.max(chatUltimo, m.id); var minha = m.de === "cliente"; poeBolha(m.texto, minha, horaCurta(m.criado_em), m.id); if (!minha && !chatAberto) chatBtn.classList.add("novo"); }); }).catch(function () { chatStatus.textContent = "sem conexão"; }); }
   function abreChat() { if (chatAberto) return; if (introActive) finishIntro(true); breathSound(); chatAberto = true; chatBtn.classList.remove("novo"); chatPanel.hidden = false; if (!chatTimer) { buscaChat(); chatTimer = setInterval(function () { if (!document.hidden) buscaChat(); }, 2500); } requestAnimationFrame(function () { chatPanel.classList.add("open"); chatInput.focus({ preventScroll: true }); }); }
-  function fechaChat() { if (!chatAberto) return; breathSound(); chatAberto = false; chatPanel.classList.remove("open"); setTimeout(function () { if (!chatAberto) chatPanel.hidden = true; }, 320); }
+  function fechaChat() { if (!chatAberto) return; breathSound(); chatAberto = false; chatPanel.classList.remove("open"); setTimeout(function () { if (!chatAberto) chatPanel.hidden = true; }, 280); }
   chatBtn.addEventListener("click", function () { if (chatAberto) fechaChat(); else abreChat(); });
   document.getElementById("chatClose").addEventListener("click", fechaChat);
   chatForm.addEventListener("submit", function (e) { e.preventDefault(); var limpo = (chatInput.value || "").trim().slice(0, 400); if (!limpo) return; breathSound(); chatInput.value = ""; var s = sessaoLer(); fetch(API + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ chave: chatChave, nome: s && s.nome ? s.nome : "", texto: limpo }) }).then(function () { buscaChat(); }); });
