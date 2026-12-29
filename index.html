@@ -265,6 +265,13 @@ body.waiting .menu-btn, body.intro .menu-btn { opacity: 0; pointer-events: none;
 .premio { margin-top: 12px; padding: 14px; border: 1px dashed rgba(255,212,0,.55); border-radius: 10px; background: rgba(0,0,0,.35); }
 .premio .cod { font-family: ui-monospace, monospace; font-size: 19px; font-weight: 800; letter-spacing: .16em; color: #ffd400; user-select: text; }
 .premio p { font-size: 12.5px; color: rgba(255,255,255,.68); margin-top: 5px; }
+.cesta-hero { width: 100%; border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,212,0,.35); margin-bottom: 14px; background: #040812; }
+.cesta-hero img { width: 100%; height: 220px; object-fit: cover; display: block; }
+.pix-box { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
+.pix-box code { flex: 1 1 0; padding: 11px 12px; border-radius: 10px; border: 1px dashed rgba(255,212,0,.6); background: rgba(0,0,0,.35); color: #ffd400; font-size: 13px; }
+.pix-box button { appearance: none; cursor: pointer; padding: 11px 14px; border-radius: 10px; border: 0; background: #ffd400; color: #211600; font-family: inherit; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.cesta-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.cesta-fotos img { width: 100%; height: 140px; object-fit: cover; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: #040812; display: block; }
 .tap-prompt { position: fixed; left: 50%; z-index: 8; bottom: calc(clamp(54px, 10vh, 96px) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); transform: translateX(-50%); appearance: none; background: none; border: none; cursor: pointer; padding: 14px 18px; white-space: nowrap; font-family: inherit; font-size: 13.5px; font-weight: 600; letter-spacing: .16em; color: rgba(255,255,255,.78); text-shadow: 0 0 12px rgba(0,255,150,.35), 0 1px 10px rgba(0,0,0,.9); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .6s, visibility linear .6s; }
 body.waiting .tap-prompt { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .9s .35s, visibility linear; animation: 2.8s ease-in-out 0s infinite normal none running promptPulse; }
 @keyframes promptPulse {
@@ -608,6 +615,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var API = "https://api.cabostore.de";
+  var IMG_BASE = "https://cabostore.de/";
 
   var VERT = {
     w: 1152, h: 2048, zoom: 2.15,
@@ -717,10 +725,11 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     plaquesEl.style.left = (cfg.plaques.cx * 100) + "%"; plaquesEl.style.top = (cfg.plaques.cy * 100) + "%"; plaquesEl.style.width = (cfg.plaques.w * 100) + "%";
     plaquesEl.style.fontSize = Math.max(8, (stageEl.clientWidth || window.innerWidth) * cfg.plaques.font) + "px";
     panSlackX = Math.max(24, (stageEl.offsetWidth - window.innerWidth) / 2); panSlackY = Math.max(24, (stageEl.offsetHeight - window.innerHeight) / 2);
-    if (waiting) { sceneEl.style.transition = "none"; introScale = introStartScale(); sceneEl.style.transform = "scale(" + introScale + ")"; sceneEl.style.filter = "brightness(.48) saturate(.62)"; }
+    if (waiting && !introAnim) { sceneEl.style.transition = "none"; introScale = introStartScale(); sceneEl.style.transform = "scale(" + introScale + ")"; sceneEl.style.filter = "brightness(.48) saturate(.62)"; }
     palmCanvas.style.left = (cfg.palm.rect.x * 100) + "%"; palmCanvas.style.top = (cfg.palm.rect.y * 100) + "%"; palmCanvas.style.width = (cfg.palm.rect.w * 100) + "%"; palmCanvas.style.height = (cfg.palm.rect.h * 100) + "%";
     palmResize(cfg); palmLoadTexture(cfg);
   }
+  window.addEventListener("resize", positionNeon);
 
   var swayLevel = 0, swayTarget = 0, palmGL = null, palmProg = null, palmUniforms = {}, palmTex = null, palmTexSrc = "", palmTexReady = false, palmFailed = false, gust = 0.5, gustTarget = 0.5, gustNextAt = 0;
   function palmInit() {
@@ -737,7 +746,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         "void main(){ vec2 img = uRect.xy + vUv * uRect.zw; vec2 d = img - uCrown; vec2 da = vec2(d.x * uAspect, d.y); float r = length(da); float ang = atan(da.y, da.x);",
         "float phase = sin(ang*3.0+1.7)*1.35 + sin(ang*5.0-0.6)*0.85 + sin(ang*8.0+2.1)*0.45;",
         "float osc = sin(uTime*1.3+phase)*0.62 + sin(uTime*2.3+phase*1.7+1.3)*0.27 + sin(uTime*3.8-phase*0.6)*0.11;",
-        "float base = smoothstep(0.008, 0.055, r); float tip = smoothstep(0.02, 0.16, r); float sway = osc * uGust / (1.0 + abs(osc * uGust) * 0.25);",
+        "float base = smoothstep(0.008, 0.055, r); float sway = osc * uGust / (1.0 + abs(osc * uGust) * 0.25);",
         "vec2 tangent = vec2(-da.y, da.x) / max(r, 0.0001); vec2 dq = tangent * (r * sway * uDisp * uLevel * base);",
         "vec4 col = texture2D(uTex, img - vec2(dq.x / uAspect, dq.y));",
         "float a = smoothstep(0.0, uFeather.x, vUv.x) * (1.0 - smoothstep(1.0-uFeather.y, 1.0, vUv.x)) * smoothstep(0.0, uFeather.z, vUv.y) * (1.0 - smoothstep(1.0-uFeather.w, 1.0, vUv.y));",
@@ -897,92 +906,364 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     focalZoom(next, e.clientX, e.clientY); if (zoomTarget === 1) resetPan(0.06); wakeZoom(0.18);
   }, { passive: false });
 
-  /* ================= som ================= */
-  var soundOn = true, audioCtx = null, masterGain = null, noiseBuf = null, humGain = null, humOscs = [], humStopTimer = null, streetGain = null, streetNoiseBuf = null, streetStarted = false, streetPresent = false, faqOpen = false, windGain = null, windFilter = null, rustleGain = null, rustleFilter = null, trafficGain = null, trafficFilter = null, uiSoundLastAt = {};
+  /* ================= som restaurado e audível ================= */
+  var soundOn = true, audioCtx = null, masterGain = null, noiseBuf = null, humGain = null, humOscs = [], humStopTimer = null, streetGain = null, streetNoiseBuf = null, streetStarted = false, streetPresent = false, faqOpen = false, windGain = null, windFilter = null, uiSoundLastAt = {};
   var soundBtn = document.getElementById("soundBtn");
+
   function ensureAudio() {
-    if (audioCtx) { if (audioCtx.state !== "running") audioCtx.resume().catch(function () {}); return true; }
-    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    if (audioCtx) {
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+      return true;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
     try { audioCtx = new AC(); } catch (err) { return false; }
-    masterGain = audioCtx.createGain(); masterGain.gain.value = soundOn ? 1 : 0; masterGain.connect(audioCtx.destination);
-    noiseBuf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.12), audioCtx.sampleRate);
-    var data = noiseBuf.getChannelData(0); for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = soundOn ? 0.9 : 0;
+    masterGain.connect(audioCtx.destination);
+    noiseBuf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.16), audioCtx.sampleRate);
+    var data = noiseBuf.getChannelData(0);
+    for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     return true;
   }
+
   function crackle(intensity) {
-    if (!audioCtx || intensity <= 0) return;
-    var src = audioCtx.createBufferSource(); src.buffer = noiseBuf;
-    var bp = audioCtx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 3200;
-    var g = audioCtx.createGain(); g.gain.setValueAtTime(0.05 * intensity, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.04);
-    src.connect(bp); bp.connect(g); g.connect(masterGain); src.start(); src.stop(audioCtx.currentTime + 0.05);
+    if (!soundOn || !ensureAudio()) return;
+    var k = intensity || 0.8;
+    var t = audioCtx.currentTime;
+    var src = audioCtx.createBufferSource();
+    src.buffer = noiseBuf;
+    var bp = audioCtx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 2600 + Math.random() * 1400;
+    bp.Q.value = 1.6;
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.18 * k, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+    src.connect(bp); bp.connect(g); g.connect(masterGain);
+    src.start(t); src.stop(t + 0.07);
   }
-  function humStart() { if (!audioCtx || humOscs.length) return; humGain = audioCtx.createGain(); humGain.gain.value = 0; humGain.connect(masterGain); [60, 120].forEach(function (f) { var o = audioCtx.createOscillator(); o.type = "sine"; o.frequency.value = f; o.connect(humGain); o.start(); humOscs.push(o); }); }
-  function humSet(level, tau) { if (audioCtx && humGain) humGain.gain.setTargetAtTime(0.014 * level, audioCtx.currentTime, tau || 0.05); }
-  function humFadeOut(sec) { if (!audioCtx || !humOscs.length) return; humSet(0, sec / 3); clearTimeout(humStopTimer); humStopTimer = setTimeout(function () { humOscs.forEach(function (o) { try { o.stop(); } catch (e) {} }); humOscs = []; humGain = null; }, sec * 1000 + 200); }
-  function updateStreetGain(tau) { if (!audioCtx || !streetGain) return; streetGain.gain.setTargetAtTime(streetPresent ? ((inShop || faqOpen) ? 0.5 : 1) : 0, audioCtx.currentTime, tau || 0.35); }
-  function streetSetPresent(on) { streetPresent = on; updateStreetGain(0.4); }
+
+  function humStart() {
+    if (!audioCtx || humOscs.length) return;
+    humGain = audioCtx.createGain();
+    humGain.gain.value = 0.001;
+    humGain.connect(masterGain);
+    [60, 120, 180].forEach(function (f, idx) {
+      var o = audioCtx.createOscillator();
+      o.type = idx === 0 ? "sawtooth" : "sine";
+      o.frequency.value = f;
+      var og = audioCtx.createGain();
+      og.gain.value = idx === 0 ? 0.3 : 0.45;
+      o.connect(og); og.connect(humGain);
+      o.start();
+      humOscs.push(o);
+    });
+    humSet(1, 0.25);
+  }
+
+  function humSet(level, tau) {
+    if (audioCtx && humGain) {
+      humGain.gain.setTargetAtTime(0.045 * level, audioCtx.currentTime, tau || 0.08);
+    }
+  }
+
+  function humFadeOut(sec) {
+    if (!audioCtx || !humOscs.length) return;
+    humSet(0, sec / 3);
+    clearTimeout(humStopTimer);
+    humStopTimer = setTimeout(function () {
+      humOscs.forEach(function (o) { try { o.stop(); } catch (e) {} });
+      humOscs = []; humGain = null;
+    }, sec * 1000 + 250);
+  }
+
+  function updateStreetGain(tau) {
+    if (!audioCtx || !streetGain) return;
+    var alvo = streetPresent ? ((inShop || faqOpen) ? 0.45 : 1) : 0;
+    streetGain.gain.setTargetAtTime(alvo, audioCtx.currentTime, tau || 0.35);
+  }
+
+  function streetSetPresent(on) {
+    streetPresent = on;
+    updateStreetGain(0.4);
+  }
+
   function streetStart() {
-    if (!audioCtx || streetStarted) { streetPresent = true; updateStreetGain(0.4); return; }
+    if (!audioCtx) return;
+    if (streetStarted) { streetPresent = true; updateStreetGain(0.4); return; }
     streetStarted = true; streetPresent = true;
     streetNoiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate);
-    var d = streetNoiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    streetGain = audioCtx.createGain(); streetGain.gain.value = 0; streetGain.connect(masterGain);
-    var s = audioCtx.createBufferSource(); s.buffer = streetNoiseBuf; s.loop = true;
-    windFilter = audioCtx.createBiquadFilter(); windFilter.type = "bandpass"; windFilter.frequency.value = 480;
-    windGain = audioCtx.createGain(); windGain.gain.value = 0.02;
-    s.connect(windFilter); windFilter.connect(windGain); windGain.connect(streetGain); s.start();
+    var d = streetNoiseBuf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    streetGain = audioCtx.createGain();
+    streetGain.gain.value = 0.001;
+    streetGain.connect(masterGain);
+    var s = audioCtx.createBufferSource();
+    s.buffer = streetNoiseBuf;
+    s.loop = true;
+    windFilter = audioCtx.createBiquadFilter();
+    windFilter.type = "bandpass";
+    windFilter.frequency.value = 420;
+    windFilter.Q.value = 0.7;
+    windGain = audioCtx.createGain();
+    windGain.gain.value = 0.065;
+    s.connect(windFilter); windFilter.connect(windGain); windGain.connect(streetGain);
+    s.start();
     updateStreetGain(0.5);
   }
-  function uiGate(k, ms) { var n = performance.now(); if (uiSoundLastAt[k] && n - uiSoundLastAt[k] < ms) return false; uiSoundLastAt[k] = n; return true; }
-  function uiAudioReady() { if (!soundOn || !ensureAudio()) return false; streetStart(); return true; }
-  function neonTec(at, tecFreq, scale) { var src = audioCtx.createBufferSource(); src.buffer = noiseBuf; var bp = audioCtx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = tecFreq; var g = audioCtx.createGain(); g.gain.setValueAtTime(0.03 * scale, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.02); src.connect(bp); bp.connect(g); g.connect(masterGain); src.start(at); src.stop(at + 0.04); }
-  function resumeAudioFromGesture() { if (!ensureAudio()) return false; if (audioCtx.state !== "running") audioCtx.resume().catch(function () {}); return true; }
-  function neonTecPair() { resumeAudioFromGesture(); if (!soundOn || !uiGate("tec", 250) || !uiAudioReady()) return; neonTec(audioCtx.currentTime + 0.04, 3200, 1.4); }
-  function breathSound() { if (!soundOn || !uiGate("br", 90) || !uiAudioReady()) return; neonTec(audioCtx.currentTime + 0.04, 1800, 0.25); }
-  function plimSound(added) { if (!soundOn || !uiGate("pl", 85) || !uiAudioReady()) return; neonTec(audioCtx.currentTime, added ? 2700 : 2100, 0.2); }
-  function finalizeSound() { if (!soundOn || !uiGate("fn", 600) || !uiAudioReady()) return; neonTec(audioCtx.currentTime, 3500, 0.5); }
-  function facadeTouchSound() { if (!soundOn || !uiGate("fc", 230) || !uiAudioReady()) return; neonTec(audioCtx.currentTime, 2300, 0.15); }
-  soundBtn.addEventListener("click", function () { soundOn = !soundOn; soundBtn.classList.toggle("muted", !soundOn); soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false"); if (soundOn) uiAudioReady(); if (audioCtx && masterGain) masterGain.gain.setTargetAtTime(soundOn ? 1 : 0, audioCtx.currentTime, 0.04); });
 
+  function uiGate(k, ms) {
+    var n = performance.now();
+    if (uiSoundLastAt[k] && n - uiSoundLastAt[k] < ms) return false;
+    uiSoundLastAt[k] = n;
+    return true;
+  }
+
+  function uiAudioReady() {
+    if (!soundOn || !ensureAudio()) return false;
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+    streetStart();
+    return true;
+  }
+
+  function neonTec(at, tecFreq, scale) {
+    var src = audioCtx.createBufferSource();
+    src.buffer = noiseBuf;
+    var bp = audioCtx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = tecFreq;
+    bp.Q.value = 1.8;
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.16 * scale, at);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 0.045);
+    src.connect(bp); bp.connect(g); g.connect(masterGain);
+    src.start(at); src.stop(at + 0.06);
+  }
+
+  function playTone(freq, dur, vol, type) {
+    if (!soundOn || !uiAudioReady()) return;
+    var t = audioCtx.currentTime;
+    var o = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol || 0.08, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + (dur || 0.09));
+    o.connect(g); g.connect(masterGain);
+    o.start(t); o.stop(t + (dur || 0.09) + 0.02);
+  }
+
+  function neonTecPair() {
+    if (!soundOn || !uiGate("tec", 140) || !uiAudioReady()) return;
+    var t = audioCtx.currentTime;
+    neonTec(t, 2800, 1.15);
+    neonTec(t + 0.055, 3600, 0.85);
+  }
+
+  function breathSound() {
+    if (!soundOn || !uiGate("br", 70) || !uiAudioReady()) return;
+    neonTec(audioCtx.currentTime, 1900, 0.7);
+  }
+
+  function plimSound(added) {
+    if (!soundOn || !uiGate("pl", 65) || !uiAudioReady()) return;
+    playTone(added ? 760 : 520, 0.08, 0.09, "triangle");
+  }
+
+  function finalizeSound() {
+    if (!soundOn || !uiGate("fn", 300) || !uiAudioReady()) return;
+    playTone(580, 0.09, 0.1, "sine");
+    setTimeout(function () { playTone(880, 0.14, 0.11, "sine"); }, 70);
+  }
+
+  function facadeTouchSound() {
+    if (!soundOn || !uiGate("fc", 160) || !uiAudioReady()) return;
+    neonTec(audioCtx.currentTime, 2200, 0.55);
+  }
+
+  soundBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    soundBtn.classList.toggle("muted", !soundOn);
+    soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    soundBtn.setAttribute("aria-label", soundOn ? "Desligar som" : "Ligar som");
+    if (soundOn) {
+      uiAudioReady();
+      playTone(660, 0.07, 0.07, "sine");
+    }
+    if (audioCtx && masterGain) {
+      masterGain.gain.setTargetAtTime(soundOn ? 0.9 : 0, audioCtx.currentTime, 0.04);
+    }
+  });
+
+  /* ================= introdução estável ================= */
   var introDone = false, flickerStarted = false, buttonsShown = false, introScale = 1, introTimers = [], introAnim = null, INTRO_MS = 2700;
   var plaqueEls = Array.prototype.slice.call(document.querySelectorAll(".plaque"));
-  function showButtons(instant) { if (buttonsShown && !instant) return; buttonsShown = true; document.body.classList.add("show-btns"); plaqueEls.forEach(function (el, i) { setTimeout(function () { el.classList.add("lit"); }, instant ? 0 : i * 180); }); setTimeout(function () { document.body.classList.add("btns-settled"); }, instant ? 0 : 900); }
+  function showButtons(instant) {
+    if (buttonsShown && !instant) return;
+    buttonsShown = true;
+    document.body.classList.add("show-btns");
+    plaqueEls.forEach(function (el, i) {
+      setTimeout(function () { el.classList.add("lit"); }, instant ? 0 : i * 180);
+    });
+    setTimeout(function () { document.body.classList.add("btns-settled"); }, instant ? 0 : 900);
+  }
   function clearIntroTimers() { introTimers.forEach(clearTimeout); introTimers = []; }
   function introAt(ms, fn) { introTimers.push(setTimeout(fn, ms)); }
-  function introStartScale() { var r = stageEl.getBoundingClientRect(); return (!r.width || !r.height) ? 0.92 : Math.min(0.95, Math.max(0.88, Math.max(window.innerWidth / r.width, window.innerHeight / r.height) + 0.008)); }
+  function introStartScale() {
+    var r = stageEl.getBoundingClientRect();
+    return (!r.width || !r.height) ? 0.92 : Math.min(0.95, Math.max(0.88, Math.max(window.innerWidth / r.width, window.innerHeight / r.height) + 0.008));
+  }
   function finishIntro(skipped) {
-    if (!introActive) return; introActive = false; waiting = false; document.body.classList.remove("waiting");
-    if (skipped === true) crackle(0.3); humFadeOut(1.1); swayTarget = 1; introDone = true; clearIntroTimers();
-    if (introAnim) { introAnim.cancel(); introAnim = null; }
-    neon.cactus = 0; neon.entrega = 0; for (var i = 0; i < 9; i++) neon.letters[i] = 0; applyNeon();
-    sceneEl.style.transition = "none"; sceneEl.style.transform = ""; sceneEl.style.filter = ""; document.body.classList.remove("intro"); document.body.classList.add("layers-on");
+    if (introDone && !introActive) return;
+    introActive = false; waiting = false; introDone = true;
+    document.body.classList.remove("waiting");
+    if (skipped === true) crackle(0.6);
+    humFadeOut(1.0);
+    swayTarget = 1;
+    clearIntroTimers();
+    if (introAnim) { try { introAnim.cancel(); } catch (e) {} introAnim = null; }
+    neon.cactus = 0; neon.entrega = 0;
+    for (var i = 0; i < 9; i++) neon.letters[i] = 0;
+    applyNeon();
+    sceneEl.style.transition = "none";
+    sceneEl.style.transform = "";
+    sceneEl.style.filter = "";
+    document.body.classList.remove("intro");
+    document.body.classList.add("layers-on");
     showButtons(skipped === true);
-    if (!flickerStarted) { flickerStarted = true; setInterval(function () { if (!document.hidden && !introActive) { neon.cactus = 0.5; applyNeon(); setTimeout(function () { neon.cactus = 0; applyNeon(); }, 90); } }, 4500); }
+    if (!flickerStarted) {
+      flickerStarted = true;
+      setInterval(function () {
+        if (!document.hidden && !introActive && !inShop) {
+          neon.cactus = 0.55; applyNeon();
+          setTimeout(function () { neon.cactus = 0; applyNeon(); }, 95);
+        }
+      }, 4800);
+    }
   }
   function startIntro() {
-    introActive = true; waiting = false; document.body.classList.remove("waiting"); humStart();
-    document.body.classList.add("intro"); document.body.classList.remove("layers-on", "zoom-control", "show-btns", "btns-settled");
-    neon.cactus = 1; neon.entrega = 1; for (var i = 0; i < 9; i++) neon.letters[i] = 1; applyNeon();
+    if (introDone) return;
+    introActive = true; waiting = false;
+    document.body.classList.remove("waiting");
+    uiAudioReady();
+    humStart();
+    document.body.classList.add("intro");
+    document.body.classList.remove("layers-on", "zoom-control", "show-btns", "btns-settled");
+    neon.cactus = 1; neon.entrega = 1;
+    for (var i = 0; i < 9; i++) neon.letters[i] = 1;
+    applyNeon();
     var start = introStartScale();
-    if (sceneEl.animate) { introAnim = sceneEl.animate([{ transform: "scale(" + start + ")", filter: "brightness(.48) saturate(.62)" }, { transform: "scale(1)", filter: "brightness(1) saturate(1)" }], { duration: INTRO_MS, fill: "forwards" }); introAnim.onfinish = function () { finishIntro(); }; }
-    introAt(650, function () { neon.cactus = 0; applyNeon(); crackle(0.5); });
-    for (var li2 = 0; li2 < 9; li2++) (function (idx) { introAt(1100 + idx * 70, function () { neon.letters[idx] = 0; applyNeon(); }); })(li2);
-    introAt(2050, function () { neon.entrega = 0; applyNeon(); showButtons(false); });
-    introAt(INTRO_MS + 80, finishIntro);
+    if (sceneEl.animate) {
+      introAnim = sceneEl.animate(
+        [{ transform: "scale(" + start + ")", filter: "brightness(.48) saturate(.62)" }, { transform: "scale(1)", filter: "brightness(1) saturate(1)" }],
+        { duration: INTRO_MS, easing: "cubic-bezier(.22,.61,.21,1)" }
+      );
+      introAnim.onfinish = function () { finishIntro(false); };
+    }
+    introAt(550, function () { neon.cactus = 0; applyNeon(); crackle(0.9); });
+    introAt(720, function () { neon.cactus = 0.7; applyNeon(); });
+    introAt(830, function () { neon.cactus = 0; applyNeon(); crackle(0.5); });
+    for (var li2 = 0; li2 < 9; li2++) {
+      (function (idx) {
+        introAt(1050 + idx * 75, function () {
+          neon.letters[idx] = 0;
+          applyNeon();
+          if (idx % 2 === 0) crackle(0.35);
+        });
+      })(li2);
+    }
+    introAt(2000, function () { neon.entrega = 0; applyNeon(); neonTecPair(); showButtons(false); });
+    introAt(INTRO_MS + 100, function () { finishIntro(false); });
   }
   function enterWaiting() {
-    if (inShop || modalOpen) return; waiting = true; introActive = true; streetSetPresent(false);
-    document.body.classList.add("intro", "waiting"); document.body.classList.remove("layers-on", "show-btns", "btns-settled");
-    neon.cactus = 1; neon.entrega = 1; for (var i = 0; i < 9; i++) neon.letters[i] = 1; applyNeon();
-    introScale = introStartScale(); sceneEl.style.transform = "scale(" + introScale + ")"; sceneEl.style.filter = "brightness(.48) saturate(.62)";
+    if (inShop || modalOpen) return;
+    waiting = true; introActive = true; introDone = false;
+    streetSetPresent(false);
+    document.body.classList.add("intro", "waiting");
+    document.body.classList.remove("layers-on", "show-btns", "btns-settled");
+    neon.cactus = 1; neon.entrega = 1;
+    for (var i = 0; i < 9; i++) neon.letters[i] = 1;
+    applyNeon();
+    introScale = introStartScale();
+    sceneEl.style.transform = "scale(" + introScale + ")";
+    sceneEl.style.filter = "brightness(.48) saturate(.62)";
   }
-  function beginIntro() { if (!waiting) return; suppressClickUntil = performance.now() + 450; uiAudioReady(); startIntro(); }
-  document.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest("#soundBtn")) return; if (waiting) beginIntro(); else if (introActive) finishIntro(true); }, true);
+  function beginIntro() {
+    if (!waiting) return;
+    suppressClickUntil = performance.now() + 450;
+    startIntro();
+  }
+  document.addEventListener("pointerdown", function (e) {
+    if (e.target.closest && e.target.closest("#soundBtn")) return;
+    if (waiting) beginIntro();
+    else if (introActive) finishIntro(true);
+  }, true);
 
+  /* ================= cliques nos botões + piscar do "Cabo Brisa" ================= */
   var plaqueOpening = false;
-  function plaqueTap(el, kind, openFn) { if (plaqueOpening) return; plaqueOpening = true; el.classList.remove("tap-flicker"); void el.offsetWidth; el.classList.add("tap-flicker"); neonTecPair(); setTimeout(function () { el.classList.remove("tap-flicker"); plaqueOpening = false; if (!waiting) openFn(); }, 320); }
-  function signHitAt(x, y) { var cfg = currentCfg(), r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) return null; var fx = (x - r.left) / r.width, fy = (y - r.top) / r.height; if (Math.hypot((fx - cfg.offCactus.cx) / cfg.offCactus.rx, (fy - cfg.offCactus.cy) / cfg.offCactus.ry) <= 1.2) return "cactus"; if (Math.abs(fx - cfg.name.x) <= cfg.name.w * 0.56 && Math.abs(fy - cfg.name.y) <= cfg.name.h * 0.65) return "name"; return null; }
-  function triggerSign(kind) { neonTecPair(); if (kind === "cactus") { neon.cactus = 0.85; applyNeon(); setTimeout(function () { neon.cactus = 0; applyNeon(); }, 220); } }
+  function plaqueTap(el, kind, openFn) {
+    if (plaqueOpening) return;
+    plaqueOpening = true;
+    el.classList.remove("tap-flicker");
+    void el.offsetWidth;
+    el.classList.add("tap-flicker");
+    neonTecPair();
+    setTimeout(function () {
+      el.classList.remove("tap-flicker");
+      plaqueOpening = false;
+      if (!waiting) openFn();
+    }, 320);
+  }
+
+  function signHitAt(x, y) {
+    var cfg = currentCfg(), r = stageEl.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    var fx = (x - r.left) / r.width, fy = (y - r.top) / r.height;
+    if (Math.hypot((fx - cfg.offCactus.cx) / cfg.offCactus.rx, (fy - cfg.offCactus.cy) / cfg.offCactus.ry) <= 1.25) return "cactus";
+    if (Math.abs(fx - cfg.name.x) <= cfg.name.w * 0.58 && Math.abs(fy - cfg.name.y) <= cfg.name.h * 0.72) return "name";
+    return null;
+  }
+
+  var signTimers = [];
+  function clearSignTimers() { signTimers.forEach(clearTimeout); signTimers = []; }
+
+  function triggerSign(kind) {
+    neonTecPair();
+    clearSignTimers();
+
+    if (kind === "cactus") {
+      crackle(0.8);
+      var cSeq = [[0, 0.9], [75, 0], [140, 0.7], [210, 0], [320, 0.4], [400, 0]];
+      cSeq.forEach(function (step) {
+        signTimers.push(setTimeout(function () {
+          neon.cactus = step[1];
+          applyNeon();
+        }, step[0]));
+      });
+      return;
+    }
+
+    if (kind === "name") {
+      crackle(0.9);
+      function setAllLetters(val) {
+        for (var i = 0; i < 9; i++) neon.letters[i] = val;
+        applyNeon();
+      }
+      setAllLetters(0.95);
+      signTimers.push(setTimeout(function () { setAllLetters(0.1); crackle(0.5); }, 65));
+      signTimers.push(setTimeout(function () { setAllLetters(0.9); }, 130));
+      signTimers.push(setTimeout(function () { setAllLetters(0.0); }, 200));
+      signTimers.push(setTimeout(function () {
+        neon.letters[2] = 0.85; neon.letters[5] = 0.85; neon.letters[7] = 0.85;
+        applyNeon();
+      }, 280));
+      signTimers.push(setTimeout(function () { setAllLetters(0.0); crackle(0.35); }, 370));
+      signTimers.push(setTimeout(function () { neon.letters[0] = 0.6; neon.letters[4] = 0.6; applyNeon(); }, 460));
+      signTimers.push(setTimeout(function () { setAllLetters(0.0); }, 540));
+    }
+  }
 
   var toast = document.getElementById("toast"), toastTimer = null;
   function showToast(msg) { toast.textContent = msg; toast.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 3400); }
@@ -1002,7 +1283,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       .then(function (d) {
         if (d && d.usuario) {
           var prev = sessaoLer() || {};
-          sessaoGravar({ id: d.usuario.id, nome: d.usuario.nome, email: d.usuario.email, zap: prev.zap || "" });
+          sessaoGravar({ id: d.usuario.id, nome: d.usuario.nome, email: d.usuario.email, zap: d.usuario.zap || prev.zap || "" });
         } else {
           sessaoGravar(null);
         }
@@ -1026,15 +1307,17 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   btnLogin.addEventListener("click", function () { plaqueTap(this, "login", abrirConta); });
   document.getElementById("btnFecharLogin").addEventListener("click", fecharLogin);
   document.getElementById("btnFecharConta").addEventListener("click", fecharConta);
-  document.getElementById("trocaModo").addEventListener("click", function () { mudarModo(modo === "entrar" ? "criar" : "entrar"); });
+  document.getElementById("trocaModo").addEventListener("click", function () { breathSound(); mudarModo(modo === "entrar" ? "criar" : "entrar"); });
   loginBd.addEventListener("click", function (e) { if (e.target === loginBd) fecharLogin(); });
   contaBd.addEventListener("click", function (e) { if (e.target === contaBd) fecharConta(); });
   document.getElementById("btnSair").addEventListener("click", function () {
+    breathSound();
     fetch(API + "/api/sair", { method: "POST", credentials: "include" }).catch(function () {});
     sessaoGravar(null); atualizarPlaqueLogin(); fecharConta(); showToast("Saiu da conta.");
   });
   document.getElementById("loginForm").addEventListener("submit", function (e) {
     e.preventDefault();
+    breathSound();
     var erroEl = document.getElementById("loginErro");
     var email = document.getElementById("loginEmail").value.trim().toLowerCase();
     var senha = document.getElementById("loginSenha").value;
@@ -1057,13 +1340,13 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       .then(function (res) {
         if (!res.ok) { erroEl.textContent = (res.d && res.d.erro) || "Falha na autenticação."; return; }
         var u = res.d.usuario || {};
-        sessaoGravar({ id: u.id, nome: u.nome, email: u.email, zap: zap });
+        sessaoGravar({ id: u.id, nome: u.nome, email: u.email, zap: u.zap || zap });
         atualizarPlaqueLogin(); fecharLogin(); showToast(modo === "criar" ? "Conta criada." : "Entrou.");
       })
       .catch(function () { erroEl.textContent = "Sem conexão com o servidor."; });
   });
 
-  /* ================= menu, ranking mensal, diário e avaliações ================= */
+  /* ================= menu, ranking mensal, diário, cesta e avaliações ================= */
   var MENU = [
     { id: "como", titulo: "Como funciona", cor: "#00ff96" },
     { id: "calc", titulo: "Calculadora e quiz", cor: "#2fb9ff" },
@@ -1083,7 +1366,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     sheetTitle.textContent = "Cabo Brisa";
     sheetBody.innerHTML = '<div class="sheet-list">' + MENU.map(function (m) { return '<button class="sheet-item" style="--c:' + m.cor + '" data-p="' + m.id + '"><i></i><span>' + m.titulo + '</span><b>›</b></button>'; }).join("") + '</div>';
     sheetEl.hidden = false;
-    Array.prototype.forEach.call(sheetBody.querySelectorAll(".sheet-item"), function (b) { b.addEventListener("click", function () { abrirPainel(b.dataset.p); }); });
+    Array.prototype.forEach.call(sheetBody.querySelectorAll(".sheet-item"), function (b) { b.addEventListener("click", function () { breathSound(); abrirPainel(b.dataset.p); }); });
   }
   function fecharMenu() { modalOpen = false; faqOpen = false; updateStreetGain(); breathSound(); sheetEl.hidden = true; if (lastFocus) lastFocus.focus({ preventScroll: true }); }
   document.getElementById("btnMenu").addEventListener("click", abrirMenu);
@@ -1102,13 +1385,94 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     fetch(API + "/api/avaliacoes").then(function (r) { return r.ok ? r.json() : []; }).then(function (d) { renderListaAvaliacoes(listaEl, Array.isArray(d) ? d : []); }).catch(function () { listaEl.innerHTML = '<p class="vazio">Nenhuma avaliação ainda.</p>'; });
   }
 
+  sheetBody.addEventListener("click", function (e) {
+    var faqBtn = e.target.closest && e.target.closest(".faq-q");
+    if (faqBtn) {
+      breathSound();
+      var item = faqBtn.closest(".faq-item");
+      if (!item) return;
+      var aberto = item.classList.toggle("open");
+      var sign = faqBtn.querySelector(".faq-sign");
+      if (sign) sign.textContent = aberto ? "−" : "+";
+      return;
+    }
+    var copyBtn = e.target.closest && e.target.closest("#btnCopiarPixCesta");
+    if (copyBtn) {
+      breathSound();
+      var cod = copyBtn.getAttribute("data-pix") || "chave Pix em breve";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cod).catch(function () {});
+      }
+      showToast("Copiado: " + cod);
+    }
+  });
+
   function abrirPainel(id) {
     var item = MENU.filter(function (m) { return m.id === id; })[0]; if (!item) return;
     if (id === "chat") { fecharMenu(); setTimeout(abreChat, 220); return; }
+    faqOpen = (id === "faq");
+    updateStreetGain();
     sheetTitle.textContent = item.titulo;
     sheetBody.innerHTML = '<button class="btn-sec" id="voltaMenu" style="margin-bottom:14px">‹ Voltar ao menu</button><div class="doc" id="doc"></div>';
     document.getElementById("voltaMenu").addEventListener("click", abrirMenu);
     var doc = document.getElementById("doc");
+
+    if (id === "como") {
+      doc.innerHTML =
+        '<div class="passo"><b>01</b><div><h3>Escolha na vitrine</h3><p>Entre no SHOP, ajuste as quantidades e calcule o frete pelo CEP.</p></div></div>' +
+        '<div class="passo"><b>02</b><div><h3>Cupom e login</h3><p>Faça login para somar no ranking mensal e aplique cupom se tiver.</p></div></div>' +
+        '<div class="passo"><b>03</b><div><h3>Confirmação no WhatsApp</h3><p>Finalize para gerar o código e combinar pagamento no Pix e entrega.</p></div></div>';
+      return;
+    }
+
+    if (id === "calc") {
+      doc.innerHTML =
+        '<p>Simule o valor por grama tomando como base o Kit 20g (R$ 80,00).</p>' +
+        '<div class="calc-linha"><input id="calcGramas" type="number" min="1" max="200" value="20"><div class="calc-saida">Estimativa<br><b id="calcValor">R$ 80,00</b></div></div>' +
+        '<h3>Quiz rápido</h3>' +
+        '<div class="qa"><h3>A partir de qual subtotal o frete local sai grátis?</h3><p>A partir de R$ 80,00 na região atendida de Cabo Frio.</p></div>';
+      var inp = document.getElementById("calcGramas"), out = document.getElementById("calcValor");
+      inp.addEventListener("input", function () {
+        var g = Math.max(1, Math.min(200, parseInt(inp.value, 10) || 0));
+        out.textContent = fmt(g * 4);
+      });
+      return;
+    }
+
+    if (id === "cesta") {
+      doc.innerHTML =
+        '<div class="cesta-hero" id="cestaHeroBox"><img src="' + IMG_BASE + 'robin.jpg" alt="Ilustração da campanha de cesta básica" onerror="document.getElementById(\'cestaHeroBox\').style.display=\'none\';"></div>' +
+        '<h3>Tirar de quem tem e dar a quem precisa</h3>' +
+        '<p>Uma cesta com arroz, feijão, óleo, leite e farinha sai por cerca de R$90. Toda doação entra no diário e a entrega é fotografada.</p>' +
+        '<h3>PIX PARA DOAÇÃO</h3>' +
+        '<div class="pix-box"><code id="pixCestaCod">chave Pix em breve</code><button type="button" id="btnCopiarPixCesta" data-pix="chave Pix em breve">COPIAR</button></div>' +
+        '<p class="nota">Qualquer valor. Não é pedido, é doação.</p>' +
+        '<div class="cesta-fotos">' +
+          '<img src="' + IMG_BASE + 'cesta1.jpg" alt="Foto da cesta básica 1">' +
+          '<img src="' + IMG_BASE + 'cesta2.jpg" alt="Foto da cesta básica 2">' +
+        '</div>';
+      return;
+    }
+
+    if (id === "indique") {
+      doc.innerHTML =
+        '<p>Indicou um amigo que fechou pedido com código? Peça o cupom de indicação no chat ou WhatsApp.</p>' +
+        '<p class="nota">Cupons válidos são conferidos no servidor antes de aplicar.</p>';
+      return;
+    }
+
+    if (id === "anonimo") {
+      doc.innerHTML =
+        '<p>Você pode navegar e montar o carrinho sem login. Pedidos anônimos não entram no ranking mensal.</p>';
+      return;
+    }
+
+    if (id === "frete") {
+      doc.innerHTML =
+        '<p>Faixas de CEP atendidas em Cabo Frio (frete grátis a partir de R$ 80,00):</p>' +
+        '<p class="nota">28900–28902 Centro (R$ 5) · 28903–28906 Passagem/Vila Nova (R$ 6) · 28907–28916 Bairros (R$ 7–8) · 28917–28919 Tamoios/Peró (R$ 12).</p>';
+      return;
+    }
 
     if (id === "ranking") {
       doc.innerHTML = '<p>Ranking mensal (Top 3). 1º caneca personalizada, 2º cupom de R$ 20, 3º cupom de R$ 10.</p><div id="listaRanking"><p class="vazio">Carregando...</p></div>';
@@ -1143,9 +1507,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       var notaAtual = 5, btnsEst = Array.prototype.slice.call(doc.querySelectorAll("#estrelas button"));
       function pint() { btnsEst.forEach(function (b, idx) { b.classList.toggle("on", idx < notaAtual); }); }
       pint();
-      btnsEst.forEach(function (b) { b.addEventListener("click", function () { notaAtual = parseInt(b.getAttribute("data-v"), 10) || 5; pint(); }); });
+      btnsEst.forEach(function (b) { b.addEventListener("click", function () { breathSound(); notaAtual = parseInt(b.getAttribute("data-v"), 10) || 5; pint(); }); });
       var listaAvalEl = document.getElementById("listaAval"); carregarAvaliacoes(listaAvalEl);
       document.getElementById("btnEnviarAval").addEventListener("click", function () {
+        breathSound();
         var pedido = document.getElementById("pedidoAval").value.trim().toUpperCase(), comentario = document.getElementById("comentario").value.trim();
         if (!pedido) { showToast("Informe o número do pedido."); return; }
         fetch(API + "/api/avaliacoes", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ pedido: pedido, nota: notaAtual, comentario: comentario }) })
@@ -1160,10 +1525,13 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     }
 
     if (id === "faq") {
-      doc.innerHTML = '<div class="faq-acc"><div class="faq-item open"><button class="faq-q" type="button"><span>Como entro no ranking?</span><span class="faq-sign">−</span></button><div class="faq-a"><p>Faça login antes de fechar o pedido. Quando o pagamento é confirmado, o valor soma no mês.</p></div></div></div>';
-      return;
+      doc.innerHTML =
+        '<div class="faq-acc">' +
+          '<div class="faq-item open"><button class="faq-q" type="button"><span>Como entro no ranking?</span><span class="faq-sign">−</span></button><div class="faq-a"><p>Faça login antes de fechar o pedido. Quando o pagamento é confirmado, o valor soma no mês.</p></div></div>' +
+          '<div class="faq-item"><button class="faq-q" type="button"><span>Como funciona a entrega?</span><span class="faq-sign">+</span></button><div class="faq-a"><p>Calcule o CEP no SHOP. Compras a partir de R$ 80,00 têm frete local grátis em Cabo Frio.</p></div></div>' +
+          '<div class="faq-item"><button class="faq-q" type="button"><span>Posso usar cupom?</span><span class="faq-sign">+</span></button><div class="faq-a"><p>Sim, digite o código no campo de cupom do SHOP e clique em Aplicar antes de finalizar.</p></div></div>' +
+        '</div>';
     }
-    doc.innerHTML = '<p>Consulte os detalhes pelo chat ou WhatsApp.</p>';
   }
 
   /* ================= loja + frete + cupom ================= */
@@ -1174,6 +1542,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   var shopEl = document.getElementById("shop"), btnFinalizar = document.getElementById("btnFinalizar"), shopCepEl = document.getElementById("shopCep"), shopCupomEl = document.getElementById("shopCupom"), shopFreteMsg = document.getElementById("shopFreteMsg");
 
   function calculaFreteLoja() {
+    breathSound();
     var cep = (shopCepEl.value || "").replace(/\D/g, "");
     if (cep.length !== 8) { freteEstado = { calculado: false, cep: "", bairro: "", taxaBase: 0, fora: false }; shopFreteMsg.className = "shop-frete-msg erro"; shopFreteMsg.textContent = "Digite os 8 números do CEP."; atualizarCarrinho(); return; }
     var p5 = parseInt(cep.slice(0, 5), 10), achou = FAIXAS_FRETE.filter(function (f) { return p5 >= f[0] && p5 <= f[1]; })[0];
@@ -1182,19 +1551,37 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }
   document.getElementById("btnCalcShopFrete").addEventListener("click", calculaFreteLoja);
   shopCepEl.addEventListener("input", function () { var v = shopCepEl.value.replace(/\D/g, "").slice(0, 8); shopCepEl.value = v.length > 5 ? v.slice(0, 5) + "-" + v.slice(5) : v; });
+  shopCupomEl.addEventListener("input", function () {
+    var upper = shopCupomEl.value.toUpperCase();
+    if (shopCupomEl.value !== upper) shopCupomEl.value = upper;
+    if (cupomAtivo.codigo && upper.trim() !== cupomAtivo.codigo) {
+      cupomAtivo = { codigo: "", valor: 0 };
+      atualizarCarrinho();
+    }
+  });
 
-  document.getElementById("btnAplicarCupom").addEventListener("click", function () {
-    var cod = (shopCupomEl.value || "").trim().toUpperCase();
-    if (!cod) { cupomAtivo = { codigo: "", valor: 0 }; atualizarCarrinho(); return; }
-    fetch(API + "/api/cupom/" + encodeURIComponent(cod), { credentials: "include" })
+  function validarCupomApi(cod, silencioso) {
+    return fetch(API + "/api/cupom/" + encodeURIComponent(cod), { credentials: "include" })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (!d || !d.valido) { cupomAtivo = { codigo: "", valor: 0 }; showToast((d && d.erro) || "Cupom inválido ou já usado."); atualizarCarrinho(); return; }
+        if (!d || !d.valido) {
+          cupomAtivo = { codigo: "", valor: 0 };
+          if (!silencioso) showToast((d && d.erro) || "Cupom inválido ou já usado.");
+          atualizarCarrinho();
+          return;
+        }
         cupomAtivo = { codigo: cod, valor: Number(d.valor) || 0 };
-        showToast("Cupom aplicado: -" + fmt(cupomAtivo.valor));
+        if (!silencioso) showToast("Cupom aplicado: -" + fmt(cupomAtivo.valor));
         atualizarCarrinho();
       })
-      .catch(function () { showToast("Erro ao validar cupom."); });
+      .catch(function () { if (!silencioso) showToast("Erro ao validar cupom."); });
+  }
+
+  document.getElementById("btnAplicarCupom").addEventListener("click", function () {
+    breathSound();
+    var cod = (shopCupomEl.value || "").trim().toUpperCase();
+    if (!cod) { cupomAtivo = { codigo: "", valor: 0 }; atualizarCarrinho(); return; }
+    validarCupomApi(cod, false);
   });
 
   function montarResumoPedido() {
@@ -1224,6 +1611,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       document.getElementById("line" + i).classList.toggle("zero", qty[i] === 0);
       document.querySelector('.step-btn[data-act="-1"][data-i="' + i + '"]').disabled = qty[i] === 0;
     });
+    if (items === 0 && cupomAtivo.codigo) cupomAtivo = { codigo: "", valor: 0 };
     var desconto = Math.min(subtotal, cupomAtivo.valor || 0);
     document.getElementById("lineDesconto").classList.toggle("zero", desconto <= 0);
     document.getElementById("subDesconto").textContent = "-" + fmt(desconto);
@@ -1248,6 +1636,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       var i = parseInt(btn.getAttribute("data-i"), 10), d = parseInt(btn.getAttribute("data-act"), 10), before = qty[i];
       qty[i] = Math.max(0, Math.min(99, qty[i] + d)); atualizarCarrinho();
       if (qty[i] !== before) plimSound(d > 0);
+      if (cupomAtivo.codigo && (qty[0] + qty[1] + qty[2]) > 0) validarCupomApi(cupomAtivo.codigo, true);
     });
   });
 
@@ -1286,10 +1675,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   });
 
   var cartWrap = document.getElementById("cartWrap"), cartToggle = document.getElementById("cartToggle");
-  cartToggle.addEventListener("click", function () { var open = cartWrap.classList.toggle("open"); cartToggle.setAttribute("aria-expanded", open ? "true" : "false"); });
+  cartToggle.addEventListener("click", function () { breathSound(); var open = cartWrap.classList.toggle("open"); cartToggle.setAttribute("aria-expanded", open ? "true" : "false"); });
   function showShop() { shopEl.hidden = false; requestAnimationFrame(function () { shopEl.classList.add("open"); document.getElementById("shopTitle").focus({ preventScroll: true }); }); }
   function hideShop() { shopEl.classList.remove("open"); cartWrap.classList.remove("open"); setTimeout(function () { if (!shopEl.classList.contains("open")) shopEl.hidden = true; }, 600); }
-  function enterShop() { if (inShop) return; if (introActive) finishIntro(); inShop = true; updateStreetGain(); breathSound(); sceneEl.style.transform = reduced ? "" : "scale(" + currentCfg().zoom + ")"; mainEl.classList.add("ui-hidden"); document.body.classList.add("in-shop"); setTimeout(function () { if (inShop) showShop(); }, reduced ? 60 : 980); }
+  function enterShop() { if (inShop) return; if (introActive) finishIntro(true); inShop = true; updateStreetGain(); breathSound(); sceneEl.style.transform = reduced ? "" : "scale(" + currentCfg().zoom + ")"; mainEl.classList.add("ui-hidden"); document.body.classList.add("in-shop"); setTimeout(function () { if (inShop) showShop(); }, reduced ? 60 : 980); }
   function exitShop() { if (!inShop) return; inShop = false; updateStreetGain(); breathSound(); hideShop(); document.body.classList.remove("in-shop"); sceneEl.style.transform = ""; setTimeout(function () { if (!inShop) mainEl.classList.remove("ui-hidden"); }, reduced ? 60 : 780); }
   document.getElementById("btnLoja").addEventListener("click", function () { plaqueTap(this, "shop", enterShop); });
   document.getElementById("btnVoltar").addEventListener("click", exitShop);
@@ -1308,11 +1697,11 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   function horaCurta(iso) { var d = iso ? new Date(iso) : new Date(); if (isNaN(d.getTime())) d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
   function poeBolha(texto, minha, hora, id) { if (id && chatVistos[id]) return; if (id) chatVistos[id] = true; var p = document.createElement("p"); p.className = "chat-msg" + (minha ? " mine" : " loja"); p.textContent = texto; var h = document.createElement("span"); h.className = "hora"; h.textContent = hora || horaCurta(); p.appendChild(h); chatLog.appendChild(p); chatLog.scrollTop = chatLog.scrollHeight; }
   function buscaChat() { fetch(API + "/api/chat?chave=" + encodeURIComponent(chatChave) + "&desde=" + chatUltimo, { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (!d || !d.mensagens) return; chatStatus.textContent = "online agora"; d.mensagens.forEach(function (m) { chatUltimo = Math.max(chatUltimo, m.id); var minha = m.de === "cliente"; poeBolha(m.texto, minha, horaCurta(m.criado_em), m.id); if (!minha && !chatAberto) chatBtn.classList.add("novo"); }); }).catch(function () { chatStatus.textContent = "sem conexão"; }); }
-  function abreChat() { if (chatAberto) return; if (introActive) finishIntro(true); chatAberto = true; chatBtn.classList.remove("novo"); chatPanel.hidden = false; if (!chatTimer) { buscaChat(); chatTimer = setInterval(function () { if (!document.hidden) buscaChat(); }, 2500); } requestAnimationFrame(function () { chatPanel.classList.add("open"); chatInput.focus({ preventScroll: true }); }); }
-  function fechaChat() { if (!chatAberto) return; chatAberto = false; chatPanel.classList.remove("open"); setTimeout(function () { if (!chatAberto) chatPanel.hidden = true; }, 320); }
+  function abreChat() { if (chatAberto) return; if (introActive) finishIntro(true); breathSound(); chatAberto = true; chatBtn.classList.remove("novo"); chatPanel.hidden = false; if (!chatTimer) { buscaChat(); chatTimer = setInterval(function () { if (!document.hidden) buscaChat(); }, 2500); } requestAnimationFrame(function () { chatPanel.classList.add("open"); chatInput.focus({ preventScroll: true }); }); }
+  function fechaChat() { if (!chatAberto) return; breathSound(); chatAberto = false; chatPanel.classList.remove("open"); setTimeout(function () { if (!chatAberto) chatPanel.hidden = true; }, 320); }
   chatBtn.addEventListener("click", function () { if (chatAberto) fechaChat(); else abreChat(); });
   document.getElementById("chatClose").addEventListener("click", fechaChat);
-  chatForm.addEventListener("submit", function (e) { e.preventDefault(); var limpo = (chatInput.value || "").trim().slice(0, 400); if (!limpo) return; chatInput.value = ""; var s = sessaoLer(); fetch(API + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ chave: chatChave, nome: s && s.nome ? s.nome : "", texto: limpo }) }).then(function () { buscaChat(); }); });
+  chatForm.addEventListener("submit", function (e) { e.preventDefault(); var limpo = (chatInput.value || "").trim().slice(0, 400); if (!limpo) return; breathSound(); chatInput.value = ""; var s = sessaoLer(); fetch(API + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ chave: chatChave, nome: s && s.nome ? s.nome : "", texto: limpo }) }).then(function () { buscaChat(); }); });
   buscaChat();
 
   atualizarPlaqueLogin();
