@@ -1,4 +1,4 @@
-/* ===== Cabo Brisa — script v17 (corrigido) ===== */
+/* ===== Cabo Brisa — script v18 (corrigido) ===== */
 
 var CHAVE = 'cabo-brisa-carrinho-9';
 var CHAVE_CUPOM = 'cb-cupom';
@@ -76,6 +76,7 @@ var somLigado = true;
 var audioCtx = null;
 var codigoPendente = '';
 var navegando = false;
+var threeCarregando = false;
 
 function url(p) { return API + p; }
 function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -90,14 +91,18 @@ function byId(id) { return document.getElementById(id); }
 function tocar(freq, dur, tipo) {
   if (!somLigado) return;
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(function () {});
     var o = audioCtx.createOscillator(), g = audioCtx.createGain();
     o.type = tipo || 'triangle';
     o.frequency.value = freq;
-    if (g.gain.setValueAtTime) g.gain.setValueAtTime(0.06, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    var agora = audioCtx.currentTime;
+    if (g.gain.setValueAtTime) g.gain.setValueAtTime(0.06, agora);
+    g.gain.exponentialRampToValueAtTime(0.0001, agora + Math.max(0.02, dur || 0.08));
     o.connect(g); g.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime + dur);
+    o.start(agora); o.stop(agora + Math.max(0.02, dur || 0.08));
   } catch (e) {}
 }
 
@@ -138,10 +143,15 @@ function iniciarAmbiente() {
 function montarTablete() {
   var palco = byId('palco');
   if (!palco || !('WebGLRenderingContext' in window)) return;
+  if (window.THREE) { iniciar3D(); return; }
+  if (threeCarregando) return;
+  threeCarregando = true;
 
   var s = document.createElement('script');
   s.src = 'https://cdn.jsdelivr.net/npm/three@0.140.0/build/three.min.js';
+  s.async = true;
   s.onload = iniciar3D;
+  s.onerror = function () { threeCarregando = false; };
   document.head.appendChild(s);
 }
 
@@ -149,25 +159,30 @@ function iniciar3D() {
   var palco = byId('palco');
   var img = palco && palco.querySelector('img');
   if (!window.THREE || !img) return;
+  if (palco.querySelector('canvas')) return;
+
   if (img.complete && img.naturalWidth) construir();
   else img.addEventListener('load', construir, { once: true });
 
   function construir() {
     var w = palco.clientWidth, h = palco.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h || palco.querySelector('canvas')) return;
 
     var cena = new THREE.Scene();
     var cam = new THREE.PerspectiveCamera(32, w / h, 0.1, 100);
     cam.position.set(0, 0, 8.6);
 
     var ren = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    ren.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     ren.setSize(w, h);
     ren.outputEncoding = THREE.sRGBEncoding;
     palco.appendChild(ren.domElement);
     img.style.display = 'none';
 
-    var tex = new THREE.TextureLoader().load(img.getAttribute('src'));
+    var loader = new THREE.TextureLoader();
+    var src = img.getAttribute('src') || '';
+    if (/^https?:\/\//i.test(src)) loader.setCrossOrigin('anonymous');
+    var tex = loader.load(src);
     tex.encoding = THREE.sRGBEncoding;
 
     var escuro = new THREE.MeshStandardMaterial({ color: 0x1b1e17, roughness: 0.95 });
@@ -288,30 +303,32 @@ function montarCards() {
   if (!alvo) return;
   var html = '';
   for (var id in PRODUTOS) {
+    if (!Object.prototype.hasOwnProperty.call(PRODUTOS, id)) continue;
     var p = PRODUTOS[id];
     var un = p.unidade || 'g';
     html += '<div class="card">'
-      + '<div class="foto"><img src="' + p.foto + '" alt="' + esc(p.nome) + '" loading="lazy"></div>'
+      + '<div class="foto"><img src="' + esc(p.foto) + '" alt="' + esc(p.nome) + '" loading="lazy"></div>'
       + '<div class="corpo">'
       + '<h3>' + esc(p.nome) + '</h3>'
       + '<p class="desde">' + esc(p.desde) + '</p>'
-      + '<p class="preco">' + formatar(p.precoG) + ' <span>/ ' + un + '</span></p>'
+      + '<p class="preco">' + formatar(p.precoG) + ' <span>/ ' + esc(un) + '</span></p>'
       + '<div class="controles">'
-      + '<input id="q-' + id + '" type="number" min="' + p.min + '" step="' + p.passo + '" value="' + p.min + '">'
-      + '<span class="un">' + un + '</span>'
+      + '<input id="q-' + esc(id) + '" type="number" min="' + p.min + '" step="' + p.passo + '" value="' + p.min + '">'
+      + '<span class="un">' + esc(un) + '</span>'
       + '</div>'
-      + '<button class="botao" onclick="adicionar(\'' + id + '\')">Adicionar</button>'
-      + '<div id="espera-' + id + '" style="margin-top:9px"></div>'
+      + '<button class="botao" onclick="adicionar(\'' + esc(id) + '\')">Adicionar</button>'
+      + '<div id="espera-' + esc(id) + '" style="margin-top:9px"></div>'
       + '</div></div>';
   }
   alvo.innerHTML = html;
 
   for (var k in PRODUTOS) {
+    if (!Object.prototype.hasOwnProperty.call(PRODUTOS, k)) continue;
     var caixa = byId('espera-' + k);
     if (!caixa) continue;
     caixa.innerHTML = '<div class="espera">'
-      + '<input id="zap-' + k + '" inputmode="tel" maxlength="16" placeholder="WhatsApp se faltar">'
-      + '<button class="botao secundario" style="width:auto;padding:9px 13px;font-size:10px" onclick="avisar(\'' + k + '\')">Avisar</button>'
+      + '<input id="zap-' + esc(k) + '" inputmode="tel" maxlength="16" placeholder="WhatsApp se faltar">'
+      + '<button class="botao secundario" style="width:auto;padding:9px 13px;font-size:10px" onclick="avisar(\'' + esc(k) + '\')">Avisar</button>'
       + '</div>';
   }
 }
@@ -321,11 +338,12 @@ function montarKits() {
   if (!alvo) return;
   var html = '';
   for (var k in KITS) {
+    if (!Object.prototype.hasOwnProperty.call(KITS, k)) continue;
     html += '<div class="kit">'
       + '<p class="nome">' + esc(KITS[k].nome) + '</p>'
       + '<p class="valor">' + formatar(KITS[k].preco) + '</p>'
       + '<p class="eco">sai a ' + formatar(KITS[k].preco / KITS[k].g) + ' o grama</p>'
-      + '<button class="botao secundario" onclick="adicionarKit(\'' + k + '\')">Levar</button>'
+      + '<button class="botao secundario" onclick="adicionarKit(\'' + esc(k) + '\')">Levar</button>'
       + '</div>';
   }
   alvo.innerHTML = html;
@@ -335,7 +353,10 @@ function montarKits() {
 
 function carregar() {
   var c = ler(CHAVE, []);
-  cart = Array.isArray(c) ? c : [];
+  if (!Array.isArray(c)) { cart = []; return; }
+  cart = c.filter(function (it) {
+    return it && typeof it.id === 'string' && PRODUTOS[it.id] && Number(it.g) > 0;
+  });
 }
 
 function salvar() { gravar(CHAVE, cart); }
@@ -348,6 +369,7 @@ function alternarCarrinho() {
 
 function adicionar(id) {
   var p = PRODUTOS[id];
+  if (!p) return;
   var campo = byId('q-' + id);
   var g = Math.max(p.min, Number(campo && campo.value) || p.min);
 
@@ -362,6 +384,7 @@ function adicionar(id) {
 
 function adicionarGramas(id, g) {
   var p = PRODUTOS[id];
+  if (!p) return;
   var q = Math.max(p.min, Math.round(g / p.passo) * p.passo);
   for (var i = 0; i < cart.length; i++) {
     if (cart[i].id === id && !cart[i].brinde && !cart[i].kit) {
@@ -373,12 +396,18 @@ function adicionarGramas(id, g) {
 }
 
 function adicionarKit(k) {
+  if (!KITS[k]) return;
   cart.push({ id: 'maconha', kit: k, g: KITS[k].g });
   somAdicionar(); salvar(); render();
 }
 
 function remover(i) {
+  if (i < 0 || i >= cart.length) return;
+  var itemRemovido = cart[i];
   cart.splice(i, 1);
+  if (itemRemovido && itemRemovido.brinde && byId('amostraCheck')) {
+    byId('amostraCheck').checked = false;
+  }
   somClique(); salvar(); render();
 }
 
@@ -386,23 +415,25 @@ function subtotalAtual() {
   var s = 0;
   for (var i = 0; i < cart.length; i++) {
     var it = cart[i];
-    if (it.brinde) continue;
+    if (!it || it.brinde || !PRODUTOS[it.id]) continue;
     if (it.kit && KITS[it.kit]) s += KITS[it.kit].preco;
-    else s += it.g * PRODUTOS[it.id].precoG;
+    else s += (Number(it.g) || 0) * PRODUTOS[it.id].precoG;
   }
   return s;
 }
 
 function temBrinde() {
-  for (var i = 0; i < cart.length; i++) if (cart[i].brinde) return true;
+  for (var i = 0; i < cart.length; i++) if (cart[i] && cart[i].brinde) return true;
   return false;
 }
 
 function consumo() {
   var m = 0, c = 0;
   for (var i = 0; i < cart.length; i++) {
-    if (cart[i].id === 'maconha') m += cart[i].g;
-    if (cart[i].id === 'mdma') c += cart[i].g;
+    var it = cart[i];
+    if (!it || it.brinde) continue;
+    if (it.id === 'maconha') m += Number(it.g) || 0;
+    if (it.id === 'mdma') c += Number(it.g) || 0;
   }
   return { maconha: m, mdma: c };
 }
@@ -442,6 +473,8 @@ function limpar() {
   codigoPendente = '';
   var cup = byId('cupom');
   if (cup) cup.value = '';
+  var chk = byId('amostraCheck');
+  if (chk) chk.checked = false;
   salvar(); render();
 }
 
@@ -450,7 +483,9 @@ function render() {
   if (alvo) {
     var html = '';
     for (var i = 0; i < cart.length; i++) {
-      var it = cart[i], nome, preco;
+      var it = cart[i];
+      if (!it || !PRODUTOS[it.id]) continue;
+      var nome, preco;
       if (it.brinde) { nome = it.g + ' g de ' + PRODUTOS[it.id].nome + ' (amostra)'; preco = 'grátis'; }
       else if (it.kit && KITS[it.kit]) { nome = KITS[it.kit].nome; preco = formatar(KITS[it.kit].preco); }
       else {
@@ -459,7 +494,7 @@ function render() {
       }
 
       html += '<div class="item"><span class="nome">' + esc(nome) + '</span>'
-        + '<span class="preco">' + preco + '</span>'
+        + '<span class="preco">' + esc(preco) + '</span>'
         + '<button onclick="remover(' + i + ')" aria-label="remover">✕</button></div>';
     }
     alvo.innerHTML = html;
@@ -530,7 +565,12 @@ function aplicarCupom() {
       else { descontoCupom = 0; somErro(); }
       render();
     })
-    .catch(function () { descontoCupom = CUPOM_VALOR; render(); });
+    .catch(function () {
+      descontoCupom = API ? 0 : CUPOM_VALOR;
+      if (!API) tocar(760, 0.12);
+      else somErro();
+      render();
+    });
 }
 
 function aplicarIndicacao() {
@@ -586,14 +626,14 @@ function calcularBaseado() {
   var campo = byId('calcG');
   var saida = byId('calcSaida');
   if (!campo || !saida) return;
-  var g = Number(campo.value) || 0;
+  var g = Math.max(0, Number(campo.value) || 0);
   saida.textContent = Math.floor(g / 5);
 }
 
 /* ---------- quiz ---------- */
 
 var quizPasso = 0;
-var quizPeso = { freq: 1, vez: 1, divisao: 1 };
+var quizPeso = { freq: 1, vez: 1, divisao: 1, teto: null };
 
 var QUIZ = [
   { pergunta: 'Com que frequência você fuma?', opcoes: [['Todo dia', 1.4], ['Algumas vezes na semana', 1], ['Só no fim de semana', 0.7], ['É a primeira vez', 0.5]] },
@@ -623,7 +663,9 @@ function montarQuiz() {
 }
 
 function responderQuiz(i) {
-  var valor = QUIZ[quizPasso].opcoes[i][1];
+  var passoAtual = QUIZ[quizPasso];
+  if (!passoAtual || !passoAtual.opcoes[i]) return;
+  var valor = passoAtual.opcoes[i][1];
   if (quizPasso === 0) quizPeso.freq = valor;
   else if (quizPasso === 1) quizPeso.vez = valor;
   else if (quizPasso === 2) quizPeso.divisao = valor;
@@ -655,7 +697,7 @@ function responderQuiz(i) {
 
 function refazerQuiz() {
   quizPasso = 0;
-  quizPeso = { freq: 1, vez: 1, divisao: 1 };
+  quizPeso = { freq: 1, vez: 1, divisao: 1, teto: null };
   montarQuiz();
 }
 
@@ -741,7 +783,7 @@ function carregarRanking() {
       if (!lista.length) { alvo.innerHTML = '<p class="rank-vazio">Ninguém no ranking ainda.</p>'; return; }
       var html = '';
       for (var j = 0; j < lista.length; j++) {
-        html += '<div class="rank-item"><span class="pos">' + (j + 1) + '</span><span>' + esc(lista[j].nome) + '</span><span class="g">' + lista[j].g + ' g</span></div>';
+        html += '<div class="rank-item"><span class="pos">' + (j + 1) + '</span><span>' + esc(lista[j].nome) + '</span><span class="g">' + esc(lista[j].g) + ' g</span></div>';
       }
       alvo.innerHTML = html;
     }).catch(function () {});
@@ -795,7 +837,11 @@ function enviarAval() {
   if (byId('comentario')) byId('comentario').value = '';
   if (byId('pedidoAval')) byId('pedidoAval').value = '';
   notaAtual = 0;
-  nota(0);
+  var est = byId('estrelas');
+  if (est) {
+    var b = est.querySelectorAll('button');
+    for (var i = 0; i < b.length; i++) b[i].className = '';
+  }
   tocar(800, 0.14);
   carregarAval();
   darPremio();
@@ -841,6 +887,7 @@ function carregarAval() {
 }
 
 function avisar(id) {
+  if (!PRODUTOS[id]) return;
   var campo = byId('zap-' + id);
   var caixa = byId('espera-' + id);
   var zap = ((campo && campo.value) || '').replace(/\D/g, '');
@@ -893,6 +940,7 @@ function enderecoTexto() {
 }
 
 function linhaItem(it) {
+  if (!it || !PRODUTOS[it.id]) return '';
   if (it.brinde) return '• ' + numero(it.g) + ' g de ' + PRODUTOS[it.id].nome + ' — AMOSTRA GRÁTIS (primeira compra)';
   if (it.kit && KITS[it.kit]) return '• ' + KITS[it.kit].nome + ' — ' + formatar(KITS[it.kit].preco);
   return '• ' + numero(it.g) + ' ' + (PRODUTOS[it.id].unidade || 'g') + ' de ' + PRODUTOS[it.id].nome + ' — ' + formatar(it.g * PRODUTOS[it.id].precoG);
@@ -903,7 +951,10 @@ function textoPedido(codigo) {
   var cepVal = (byId('cep') && byId('cep').value) || cepCalculado || '—';
 
   var l = ['*Cabo Brisa* — pedido ' + codigo, ''];
-  for (var j = 0; j < cart.length; j++) l.push(linhaItem(cart[j]));
+  for (var j = 0; j < cart.length; j++) {
+    var linha = linhaItem(cart[j]);
+    if (linha) l.push(linha);
+  }
   l.push('');
   l.push('Produtos: ' + formatar(t.subtotal));
   l.push('Entrega: ' + t.entregaTexto + (zonaFrete ? ' (' + zonaFrete + ')' : ''));
@@ -978,7 +1029,7 @@ function confirmarPedido() {
   var cupomUsado = ((byId('cupom') && byId('cupom').value) || '').trim().toUpperCase();
   var indicador = codigoIndicador;
   var cepUsado = ((byId('cep') && byId('cep').value) || cepCalculado || '').trim();
-  var itensTexto = cart.map(linhaItem);
+  var itensTexto = cart.map(linhaItem).filter(Boolean);
   var nomeCliente = ((byId('pNome') && byId('pNome').value) || '').trim();
   var zapCliente = ((byId('pZap') && byId('pZap').value) || '').trim();
 
@@ -1112,7 +1163,7 @@ function entrar() {
     .then(function (res) {
       if (!res.ok) { if (aviso) aviso.textContent = res.d.erro || 'Não deu.'; return; }
       conta = res.d.usuario || null;
-      if (byId('btnConta')) byId('btnConta').textContent = conta ? conta.nome.split(' ')[0] : 'Conta';
+      if (byId('btnConta')) byId('btnConta').textContent = conta && conta.nome ? conta.nome.split(' ')[0] : 'Conta';
       fecharConta();
       tocar(780, 0.12);
     }).catch(function () { if (aviso) aviso.textContent = 'Servidor fora.'; });
@@ -1129,8 +1180,15 @@ function alternarChat() {
     if (byId('chatTexto')) byId('chatTexto').focus();
   } else {
     clearInterval(chatTimer);
+    chatTimer = null;
   }
   somClique();
+}
+
+function iniciarPollingChat() {
+  clearInterval(chatTimer);
+  buscarChat();
+  chatTimer = setInterval(buscarChat, 2500);
 }
 
 function abrirChat() {
@@ -1139,25 +1197,22 @@ function abrirChat() {
     if (salvo) chatId = salvo;
   }
   if (chatId) {
-    buscarChat();
-    clearInterval(chatTimer);
-    chatTimer = setInterval(buscarChat, 2500);
+    iniciarPollingChat();
     return;
   }
   fetch(url('/api/chat/abrir'), { method: 'POST', credentials: 'include' })
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      chatId = d.chave || d.id;
+      chatId = d && (d.chave || d.id);
+      if (!chatId) return;
       try { localStorage.setItem(CHAVE_CHAT, String(chatId)); } catch (e) {}
-      buscarChat();
-      clearInterval(chatTimer);
-      chatTimer = setInterval(buscarChat, 2500);
+      iniciarPollingChat();
     }).catch(function () {});
 }
 
 function buscarChat() {
   if (!chatId) return;
-  fetch(url('/api/chat/' + encodeURIComponent(chatId) + '?desde=' + chatUltimo), { cache: 'no-store' })
+  fetch(url('/api/chat/' + encodeURIComponent(chatId) + '?desde=' + encodeURIComponent(chatUltimo)), { cache: 'no-store' })
     .then(function (r) { return r.json(); })
     .then(function (lista) {
       if (!Array.isArray(lista)) return;
@@ -1166,13 +1221,15 @@ function buscarChat() {
       var adicionou = false;
       for (var i = 0; i < lista.length; i++) {
         var m = lista[i];
-        if (m.id && chatVistos[m.id]) continue;
-        if (m.id) chatVistos[m.id] = true;
+        if (!m) continue;
+        var chaveMsg = m.id != null ? String(m.id) : '';
+        if (chaveMsg && chatVistos[chaveMsg]) continue;
+        if (chaveMsg) chatVistos[chaveMsg] = true;
         var d = document.createElement('div');
         d.className = 'chat-msg ' + (m.de === 'loja' ? 'loja' : 'cliente');
-        d.textContent = m.texto;
+        d.textContent = m.texto || '';
         corpo.appendChild(d);
-        if (m.id > chatUltimo) chatUltimo = m.id;
+        if (typeof m.id === 'number' && m.id > chatUltimo) chatUltimo = m.id;
         adicionou = true;
       }
       if (adicionou) { corpo.scrollTop = corpo.scrollHeight; tocar(560, 0.07); }
@@ -1198,7 +1255,8 @@ var konami = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'Arro
 var konamiPos = 0;
 
 document.addEventListener('keydown', function (e) {
-  if (e.key === konami[konamiPos]) {
+  var tecla = e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (tecla === konami[konamiPos]) {
     konamiPos++;
     if (konamiPos === konami.length) { konamiPos = 0; abrirEgg(); }
   } else konamiPos = 0;
@@ -1235,12 +1293,12 @@ function sincronizar() {
       if (d.noAr) { telaForaDoAr(); return; }
       remoto = true;
       if (d.estoque) {
-        ESTOQUE.maconha = d.estoque.maconha;
-        ESTOQUE.mdma = d.estoque.cocaina;
+        ESTOQUE.maconha = Number(d.estoque.maconha) || 0;
+        ESTOQUE.mdma = Number(d.estoque.cocaina) || 0;
       }
       if (d.usuario) {
         conta = d.usuario;
-        if (byId('btnConta')) byId('btnConta').textContent = conta.nome.split(' ')[0];
+        if (byId('btnConta')) byId('btnConta').textContent = conta.nome ? conta.nome.split(' ')[0] : 'Conta';
       }
     }).catch(function () { remoto = false; });
 }
@@ -1248,13 +1306,7 @@ function sincronizar() {
 function vigiarInspecao() {
   var alvo = byId('travaInspecao');
   if (!alvo) return;
-  setInterval(function () {
-    var largura = window.outerWidth - window.innerWidth;
-    var altura = window.outerHeight - window.innerHeight;
-    var aberto = largura > 160 || altura > 200;
-    if (aberto) alvo.style.setProperty('display', 'flex', 'important');
-    else alvo.style.removeProperty('display');
-  }, 900);
+  alvo.style.removeProperty('display');
 }
 
 /* ---------- início ---------- */
