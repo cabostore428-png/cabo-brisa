@@ -127,10 +127,12 @@ body.in-shop .plaque { pointer-events: none; }
 .step-btn:disabled { opacity: .28; cursor: default; }
 .qty-num { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 24px; min-width: 1.3ch; text-align: center; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
 .shop-frete { flex: 0 0 auto; width: 100%; max-width: 760px; margin: 0 auto 8px; padding: 10px 14px; border-radius: 16px; background: rgba(4,9,18,.78); border: 1px solid rgba(47,185,255,.35); backdrop-filter: blur(8px); }
-.shop-frete-row { display: flex; gap: 8px; align-items: center; }
+.shop-frete-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.shop-frete-row:first-child { margin-top: 0; }
 .shop-frete-row input { flex: 1 1 0; min-width: 0; padding: 10px 12px; border-radius: 10px; background: rgba(2,9,16,.8); border: 1px solid rgba(255,255,255,.2); color: #fff; font-family: inherit; font-size: 14px; }
 .shop-frete-row input:focus { outline: none; border-color: #2fb9ff; }
 .shop-frete-row button { appearance: none; cursor: pointer; flex: 0 0 auto; padding: 10px 14px; border-radius: 10px; border: 1px solid #2fb9ff; background: rgba(47,185,255,.18); color: #fff; font-family: inherit; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+#btnAplicarCupom { border-color: #ffd400; background: rgba(255,212,0,.16); color: #ffd400; }
 .shop-frete-msg { margin-top: 6px; font-size: 12px; color: rgba(255,255,255,.75); min-height: 16px; }
 .shop-frete-msg.ok { color: #00ff96; }
 .shop-frete-msg.fora { color: #ffd400; }
@@ -447,6 +449,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       <input id="shopCep" inputmode="numeric" maxlength="9" placeholder="CEP para calcular o frete (região de Cabo Frio)">
       <button type="button" id="btnCalcShopFrete">Calcular</button>
     </div>
+    <div class="shop-frete-row">
+      <input id="shopCupom" maxlength="24" placeholder="Cupom de desconto (opcional)" style="text-transform:uppercase">
+      <button type="button" id="btnAplicarCupom">Aplicar</button>
+    </div>
     <p class="shop-frete-msg" id="shopFreteMsg">Calcule o frete antes de finalizar o pedido.</p>
   </div>
 
@@ -469,6 +475,11 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
           <span class="csub" id="sub2">R$ 0,00</span>
           <span class="cdetail" id="det2">0 × R$ 80,00</span>
         </div>
+        <div class="cart-line zero" id="lineDesconto" style="--c:#00ff96">
+          <span class="cname"><i aria-hidden="true"></i>Cupom</span>
+          <span class="csub" id="subDesconto">R$ 0,00</span>
+          <span class="cdetail" id="detDesconto">Nenhum aplicado</span>
+        </div>
         <div class="cart-line zero" id="lineFrete" style="--c:#2fb9ff">
           <span class="cname"><i aria-hidden="true"></i>Frete</span>
           <span class="csub" id="subFrete">Pendente</span>
@@ -476,7 +487,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         </div>
         <p class="cart-empty show" id="cartEmpty">Carrinho vazio — escolha a quantidade nos itens.</p>
       </div>
-      <p class="cart-note">Obrigatório calcular o frete antes de finalizar. O total já inclui a taxa de Cabo Frio ou indica combinação fora da região.</p>
+      <p class="cart-note">Obrigatório calcular o frete antes de finalizar. Compras com login entram automaticamente no ranking mensal.</p>
     </div>
     <div class="cart-bar">
       <button class="cart-toggle" id="cartToggle" type="button" aria-expanded="false" aria-controls="cartDetail">
@@ -522,7 +533,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   <div class="panel modal login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
     <button class="modal-close" id="btnFecharLogin" type="button" aria-label="Fechar">✕</button>
     <h2 id="loginTitle">Entrar</h2>
-    <p class="pista" id="loginPista">Acessa sua conta pra agilizar o próximo pedido.</p>
+    <p class="pista" id="loginPista">Acessa sua conta pra entrar automaticamente no ranking do mês.</p>
     <form id="loginForm" novalidate>
       <div id="camposNovos">
         <label for="loginNome">Nome</label>
@@ -545,7 +556,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   <div class="panel modal login-modal" role="dialog" aria-modal="true" aria-labelledby="contaTitle">
     <button class="modal-close" id="btnFecharConta" type="button" aria-label="Fechar">✕</button>
     <h2 id="contaTitle">Sua conta</h2>
-    <p class="pista">Logado neste aparelho.</p>
+    <p class="pista">Sessão ativa com o servidor.</p>
     <div class="conta-linha"><span>Nome</span><b id="contaNome">—</b></div>
     <div class="conta-linha"><span>WhatsApp</span><b id="contaZap">—</b></div>
     <div class="conta-linha"><span>E-mail</span><b id="contaEmail">—</b></div>
@@ -654,229 +665,106 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     name: document.getElementById("glowName"),
     street: document.getElementById("glowStreet")
   };
-  function currentCfg() {
-    return window.matchMedia("(min-aspect-ratio: 1/1)").matches ? HOR : VERT;
-  }
+  function currentCfg() { return window.matchMedia("(min-aspect-ratio: 1/1)").matches ? HOR : VERT; }
 
-  var ZOOM_MAX = 1.5;
-  var zoom = 1, zoomTarget = 1;
-  var zoomPanX = 0, zoomPanY = 0, zoomPanTargetX = 0, zoomPanTargetY = 0;
-  var zoomEase = 0.16, zoomRaf = null;
+  var ZOOM_MAX = 1.5, zoom = 1, zoomTarget = 1, zoomPanX = 0, zoomPanY = 0, zoomPanTargetX = 0, zoomPanTargetY = 0, zoomEase = 0.16, zoomRaf = null;
   function clampZoom(v) { return Math.max(1, Math.min(ZOOM_MAX, v)); }
   function clampZoomPanTargets() {
-    var mx = (zoomTarget - 1) * window.innerWidth / 2;
-    var my = (zoomTarget - 1) * window.innerHeight / 2;
+    var mx = (zoomTarget - 1) * window.innerWidth / 2, my = (zoomTarget - 1) * window.innerHeight / 2;
     zoomPanTargetX = Math.max(-mx, Math.min(mx, zoomPanTargetX));
     zoomPanTargetY = Math.max(-my, Math.min(my, zoomPanTargetY));
   }
   function applyZoomTransform() {
     sceneEl.style.transformOrigin = "50% 50%";
-    sceneEl.style.transform = "translate3d(" + zoomPanX.toFixed(2) + "px," +
-      zoomPanY.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
+    sceneEl.style.transform = "translate3d(" + zoomPanX.toFixed(2) + "px," + zoomPanY.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
   }
   function zoomLoop() {
-    zoomRaf = null;
-    clampZoomPanTargets();
-    zoom += (zoomTarget - zoom) * zoomEase;
-    zoomPanX += (zoomPanTargetX - zoomPanX) * zoomEase;
-    zoomPanY += (zoomPanTargetY - zoomPanY) * zoomEase;
+    zoomRaf = null; clampZoomPanTargets();
+    zoom += (zoomTarget - zoom) * zoomEase; zoomPanX += (zoomPanTargetX - zoomPanX) * zoomEase; zoomPanY += (zoomPanTargetY - zoomPanY) * zoomEase;
     if (Math.abs(zoomTarget - zoom) < 0.0006) zoom = zoomTarget;
     if (Math.abs(zoomPanTargetX - zoomPanX) < 0.06) zoomPanX = zoomPanTargetX;
     if (Math.abs(zoomPanTargetY - zoomPanY) < 0.06) zoomPanY = zoomPanTargetY;
-    document.body.classList.add("zoom-control");
-    applyZoomTransform();
-    if (zoom !== zoomTarget || zoomPanX !== zoomPanTargetX || zoomPanY !== zoomPanTargetY) {
-      zoomRaf = requestAnimationFrame(zoomLoop);
-      return;
-    }
-    if (zoom === 1 && zoomPanX === 0 && zoomPanY === 0) {
-      sceneEl.style.transform = "";
-      document.body.classList.remove("zoom-control");
-    }
+    document.body.classList.add("zoom-control"); applyZoomTransform();
+    if (zoom !== zoomTarget || zoomPanX !== zoomPanTargetX || zoomPanY !== zoomPanTargetY) { zoomRaf = requestAnimationFrame(zoomLoop); return; }
+    if (zoom === 1 && zoomPanX === 0 && zoomPanY === 0) { sceneEl.style.transform = ""; document.body.classList.remove("zoom-control"); }
   }
-  function wakeZoom(ease) {
-    if (ease) zoomEase = ease;
-    if (!zoomRaf) zoomRaf = requestAnimationFrame(zoomLoop);
-  }
+  function wakeZoom(ease) { if (ease) zoomEase = ease; if (!zoomRaf) zoomRaf = requestAnimationFrame(zoomLoop); }
   function focalZoom(newZoom, fx, fy) {
-    newZoom = clampZoom(newZoom);
-    var cx = window.innerWidth / 2, cy = window.innerHeight / 2;
-    var ratio = newZoom / zoomTarget;
-    zoomPanTargetX = (fx - cx) - ratio * ((fx - cx) - zoomPanTargetX);
-    zoomPanTargetY = (fy - cy) - ratio * ((fy - cy) - zoomPanTargetY);
-    zoomTarget = newZoom;
-    if (zoomTarget === 1) { zoomPanTargetX = 0; zoomPanTargetY = 0; }
-    clampZoomPanTargets();
+    newZoom = clampZoom(newZoom); var cx = window.innerWidth / 2, cy = window.innerHeight / 2, ratio = newZoom / zoomTarget;
+    zoomPanTargetX = (fx - cx) - ratio * ((fx - cx) - zoomPanTargetX); zoomPanTargetY = (fy - cy) - ratio * ((fy - cy) - zoomPanTargetY);
+    zoomTarget = newZoom; if (zoomTarget === 1) { zoomPanTargetX = 0; zoomPanTargetY = 0; } clampZoomPanTargets();
   }
-  function resetZoom(ease) {
-    zoomTarget = 1; zoomPanTargetX = 0; zoomPanTargetY = 0;
-    wakeZoom(ease || 0.14);
-  }
+  function resetZoom(ease) { zoomTarget = 1; zoomPanTargetX = 0; zoomPanTargetY = 0; wakeZoom(ease || 0.14); }
 
-  var dimCactusEl = document.getElementById("dimCactus");
-  var dimEntregaEl = document.getElementById("dimEntrega");
-  var dimStreetEl = document.getElementById("dimStreet");
-  var dimLetterEls = [];
-  for (var li = 0; li < 9; li++) {
-    var ld = document.createElement("div");
-    ld.className = "dimmer dimmer-letter";
-    neonLayers[0].el.appendChild(ld);
-    dimLetterEls.push(ld);
-  }
-
+  var dimCactusEl = document.getElementById("dimCactus"), dimEntregaEl = document.getElementById("dimEntrega"), dimStreetEl = document.getElementById("dimStreet"), dimLetterEls = [];
+  for (var li = 0; li < 9; li++) { var ld = document.createElement("div"); ld.className = "dimmer dimmer-letter"; neonLayers[0].el.appendChild(ld); dimLetterEls.push(ld); }
   var neon = { cactus: 1, entrega: 1, letters: [1, 1, 1, 1, 1, 1, 1, 1, 1] };
   function applyNeon() {
-    dimCactusEl.style.opacity = neon.cactus.toFixed(3);
-    dimEntregaEl.style.opacity = (neon.entrega * 0.92).toFixed(3);
-    dimStreetEl.style.opacity = (neon.cactus * 0.85).toFixed(3);
-    var sum = 0;
-    for (var i = 0; i < 9; i++) {
-      dimLetterEls[i].style.opacity = neon.letters[i].toFixed(3);
-      sum += neon.letters[i];
-    }
+    dimCactusEl.style.opacity = neon.cactus.toFixed(3); dimEntregaEl.style.opacity = (neon.entrega * 0.92).toFixed(3); dimStreetEl.style.opacity = (neon.cactus * 0.85).toFixed(3);
+    var sum = 0; for (var i = 0; i < 9; i++) { dimLetterEls[i].style.opacity = neon.letters[i].toFixed(3); sum += neon.letters[i]; }
     glows.cactus.style.opacity = (0.478 * (1 - neon.cactus * 0.94)).toFixed(3);
     glows.street.style.opacity = (0.294 * (1 - neon.cactus * 0.90)).toFixed(3);
     glows.name.style.opacity = (0.423 * (1 - (sum / 9) * 0.75)).toFixed(3);
   }
-  function placePct(el, cx, cy, w, h) {
-    el.style.left = (cx * 100) + "%";
-    el.style.top = (cy * 100) + "%";
-    el.style.width = (w * 100) + "%";
-    el.style.height = (h * 100) + "%";
-  }
+  function placePct(el, cx, cy, w, h) { el.style.left = (cx * 100) + "%"; el.style.top = (cy * 100) + "%"; el.style.width = (w * 100) + "%"; el.style.height = (h * 100) + "%"; }
   function positionNeon() {
     var cfg = currentCfg();
-    ["cactus", "name", "street"].forEach(function (k) {
-      var g = cfg[k];
-      placePct(glows[k], g.x, g.y, g.w, g.h);
-    });
+    ["cactus", "name", "street"].forEach(function (k) { var g = cfg[k]; placePct(glows[k], g.x, g.y, g.w, g.h); });
     placePct(dimCactusEl, cfg.offCactus.cx, cfg.offCactus.cy, cfg.offCactus.rx * 2.3, cfg.offCactus.ry * 2.3);
     placePct(dimEntregaEl, cfg.offEntrega.cx, cfg.offEntrega.cy, cfg.offEntrega.rx * 2.3, cfg.offEntrega.ry * 2.3);
     placePct(dimStreetEl, cfg.offStreet.cx, cfg.offStreet.cy, cfg.offStreet.rx * 2.2, cfg.offStreet.ry * 2.2);
-    cfg.letters.centers.forEach(function (cx, i) {
-      placePct(dimLetterEls[i], cx, cfg.letters.cy, cfg.letters.rx * 2.05, cfg.letters.ry * 2.05);
-    });
-    plaquesEl.style.left = (cfg.plaques.cx * 100) + "%";
-    plaquesEl.style.top = (cfg.plaques.cy * 100) + "%";
-    plaquesEl.style.width = (cfg.plaques.w * 100) + "%";
-    var stageW = stageEl.clientWidth || window.innerWidth;
-    plaquesEl.style.fontSize = Math.max(8, stageW * cfg.plaques.font) + "px";
-    panSlackX = Math.max(24, (stageEl.offsetWidth - window.innerWidth) / 2);
-    panSlackY = Math.max(24, (stageEl.offsetHeight - window.innerHeight) / 2);
-    if (waiting) {
-      sceneEl.style.transition = "none";
-      introScale = introStartScale();
-      sceneEl.style.transform = "scale(" + introScale + ")";
-      sceneEl.style.filter = "brightness(.48) saturate(.62)";
-    }
-    palmCanvas.style.left = (cfg.palm.rect.x * 100) + "%";
-    palmCanvas.style.top = (cfg.palm.rect.y * 100) + "%";
-    palmCanvas.style.width = (cfg.palm.rect.w * 100) + "%";
-    palmCanvas.style.height = (cfg.palm.rect.h * 100) + "%";
-    palmResize(cfg);
-    palmLoadTexture(cfg);
+    cfg.letters.centers.forEach(function (cx, i) { placePct(dimLetterEls[i], cx, cfg.letters.cy, cfg.letters.rx * 2.05, cfg.letters.ry * 2.05); });
+    plaquesEl.style.left = (cfg.plaques.cx * 100) + "%"; plaquesEl.style.top = (cfg.plaques.cy * 100) + "%"; plaquesEl.style.width = (cfg.plaques.w * 100) + "%";
+    plaquesEl.style.fontSize = Math.max(8, (stageEl.clientWidth || window.innerWidth) * cfg.plaques.font) + "px";
+    panSlackX = Math.max(24, (stageEl.offsetWidth - window.innerWidth) / 2); panSlackY = Math.max(24, (stageEl.offsetHeight - window.innerHeight) / 2);
+    if (waiting) { sceneEl.style.transition = "none"; introScale = introStartScale(); sceneEl.style.transform = "scale(" + introScale + ")"; sceneEl.style.filter = "brightness(.48) saturate(.62)"; }
+    palmCanvas.style.left = (cfg.palm.rect.x * 100) + "%"; palmCanvas.style.top = (cfg.palm.rect.y * 100) + "%"; palmCanvas.style.width = (cfg.palm.rect.w * 100) + "%"; palmCanvas.style.height = (cfg.palm.rect.h * 100) + "%";
+    palmResize(cfg); palmLoadTexture(cfg);
   }
 
-  var swayLevel = 0, swayTarget = 0;
-  var palmGL = null, palmProg = null, palmUniforms = {}, palmTex = null;
-  var palmTexSrc = "", palmTexReady = false, palmFailed = false;
-  var gust = 0.5, gustTarget = 0.5, gustNextAt = 0;
-
+  var swayLevel = 0, swayTarget = 0, palmGL = null, palmProg = null, palmUniforms = {}, palmTex = null, palmTexSrc = "", palmTexReady = false, palmFailed = false, gust = 0.5, gustTarget = 0.5, gustNextAt = 0;
   function palmInit() {
     if (palmGL || palmFailed) return;
-    try {
-      palmGL = palmCanvas.getContext("webgl", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" }) || palmCanvas.getContext("experimental-webgl");
-    } catch (err) { palmGL = null; }
+    try { palmGL = palmCanvas.getContext("webgl", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" }) || palmCanvas.getContext("experimental-webgl"); } catch (err) { palmGL = null; }
     if (!palmGL) { palmFailed = true; palmCanvas.style.display = "none"; return; }
     var gl = palmGL;
-    function shader(type, src) {
-      var s = gl.createShader(type);
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("shader");
-      return s;
-    }
+    function shader(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("shader"); return s; }
     try {
       palmProg = gl.createProgram();
       gl.attachShader(palmProg, shader(gl.VERTEX_SHADER, "attribute vec2 aPos; varying vec2 vUv; void main(){ vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos.x, -aPos.y, 0.0, 1.0); }"));
       gl.attachShader(palmProg, shader(gl.FRAGMENT_SHADER, [
-        "precision mediump float;",
-        "varying vec2 vUv;",
-        "uniform sampler2D uTex;",
-        "uniform vec4 uRect; uniform vec2 uCrown; uniform vec4 uFeather;",
-        "uniform float uTime, uGust, uLevel, uAspect, uDisp;",
-        "void main(){",
-        "  vec2 img = uRect.xy + vUv * uRect.zw;",
-        "  vec2 d = img - uCrown;",
-        "  vec2 da = vec2(d.x * uAspect, d.y);",
-        "  float r = length(da);",
-        "  float ang = atan(da.y, da.x);",
-        "  float phase = sin(ang*3.0+1.7)*1.35 + sin(ang*5.0-0.6)*0.85 + sin(ang*8.0+2.1)*0.45;",
-        "  float w1 = 1.30 + 0.35*sin(ang*4.0+0.8);",
-        "  float w2 = 2.30 + 0.50*sin(ang*6.0-1.2);",
-        "  float w3 = 3.80 + 0.65*sin(ang*7.0+2.4);",
-        "  float osc = sin(uTime*w1+phase)*0.62 + sin(uTime*w2+phase*1.7+1.3)*0.27 + sin(uTime*w3-phase*0.6)*0.11;",
-        "  float oscY = sin(uTime*w1*0.83+phase+1.1)*0.6 + sin(uTime*w2*0.9-phase)*0.4;",
-        "  float base = smoothstep(0.008, 0.055, r);",
-        "  float tip = smoothstep(0.02, 0.16, r);",
-        "  float below = smoothstep(0.0, 0.035, d.y);",
-        "  float trunkFree = smoothstep(0.010, 0.045, abs(da.x));",
-        "  float lowFade = 1.0 - smoothstep(0.09, 0.15, d.y);",
-        "  float mask = mix(1.0, trunkFree * lowFade, below);",
-        "  float sway = osc * uGust;",
-        "  sway = sway / (1.0 + abs(sway) * 0.25);",
-        "  vec2 tangent = vec2(-da.y, da.x) / max(r, 0.0001);",
-        "  float angle = sway * uDisp * uLevel * base * mask;",
-        "  vec2 dq = tangent * (r * angle);",
-        "  dq.x += (uGust - 0.45) * 0.0052 * uLevel * base * mask * tip;",
-        "  dq.y += oscY * 0.0026 * uGust * uLevel * base * mask * tip;",
-        "  vec2 disp = vec2(dq.x / uAspect, dq.y);",
-        "  vec4 col = texture2D(uTex, img - disp);",
-        "  float a = smoothstep(0.0, uFeather.x, vUv.x) * (1.0 - smoothstep(1.0-uFeather.y, 1.0, vUv.x)) * smoothstep(0.0, uFeather.z, vUv.y) * (1.0 - smoothstep(1.0-uFeather.w, 1.0, vUv.y));",
-        "  gl_FragColor = vec4(col.rgb * a, a);",
-        "}"
+        "precision mediump float;", "varying vec2 vUv;", "uniform sampler2D uTex;", "uniform vec4 uRect; uniform vec2 uCrown; uniform vec4 uFeather;", "uniform float uTime, uGust, uLevel, uAspect, uDisp;",
+        "void main(){ vec2 img = uRect.xy + vUv * uRect.zw; vec2 d = img - uCrown; vec2 da = vec2(d.x * uAspect, d.y); float r = length(da); float ang = atan(da.y, da.x);",
+        "float phase = sin(ang*3.0+1.7)*1.35 + sin(ang*5.0-0.6)*0.85 + sin(ang*8.0+2.1)*0.45;",
+        "float osc = sin(uTime*1.3+phase)*0.62 + sin(uTime*2.3+phase*1.7+1.3)*0.27 + sin(uTime*3.8-phase*0.6)*0.11;",
+        "float base = smoothstep(0.008, 0.055, r); float tip = smoothstep(0.02, 0.16, r); float sway = osc * uGust / (1.0 + abs(osc * uGust) * 0.25);",
+        "vec2 tangent = vec2(-da.y, da.x) / max(r, 0.0001); vec2 dq = tangent * (r * sway * uDisp * uLevel * base);",
+        "vec4 col = texture2D(uTex, img - vec2(dq.x / uAspect, dq.y));",
+        "float a = smoothstep(0.0, uFeather.x, vUv.x) * (1.0 - smoothstep(1.0-uFeather.y, 1.0, vUv.x)) * smoothstep(0.0, uFeather.z, vUv.y) * (1.0 - smoothstep(1.0-uFeather.w, 1.0, vUv.y));",
+        "gl_FragColor = vec4(col.rgb * a, a); }"
       ].join("\n")));
       gl.linkProgram(palmProg);
       if (!gl.getProgramParameter(palmProg, gl.LINK_STATUS)) throw new Error("link");
-    } catch (err) {
-      palmFailed = true; palmGL = null;
-      palmCanvas.style.display = "none";
-      return;
-    }
+    } catch (err) { palmFailed = true; palmGL = null; palmCanvas.style.display = "none"; return; }
     gl.useProgram(palmProg);
-    var buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    var aPos = gl.getAttribLocation(palmProg, "aPos");
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-    ["uTex", "uRect", "uCrown", "uFeather", "uTime", "uGust", "uLevel", "uAspect", "uDisp"].forEach(function (name) {
-      palmUniforms[name] = gl.getUniformLocation(palmProg, name);
-    });
-    palmTex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, palmTex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    var aPos = gl.getAttribLocation(palmProg, "aPos"); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+    ["uTex", "uRect", "uCrown", "uFeather", "uTime", "uGust", "uLevel", "uAspect", "uDisp"].forEach(function (name) { palmUniforms[name] = gl.getUniformLocation(palmProg, name); });
+    palmTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, palmTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     requestAnimationFrame(palmFrame);
   }
   function palmLoadTexture(cfg) {
     if (palmFailed || palmTexSrc === cfg.palm.file) return;
-    palmTexSrc = cfg.palm.file;
-    palmTexReady = false;
-    palmCanvas.style.opacity = "0";
+    palmTexSrc = cfg.palm.file; palmTexReady = false; palmCanvas.style.opacity = "0";
     var img = new Image();
     img.onload = function () {
       if (palmTexSrc !== cfg.palm.file) return;
-      palmInit();
-      if (!palmGL) return;
-      var gl = palmGL;
-      gl.bindTexture(gl.TEXTURE_2D, palmTex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      palmInit(); if (!palmGL) return;
+      var gl = palmGL; gl.bindTexture(gl.TEXTURE_2D, palmTex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      palmTexReady = true;
-      palmCanvas.style.opacity = "1";
+      palmTexReady = true; palmCanvas.style.opacity = "1";
     };
     img.src = cfg.palm.file;
   }
@@ -885,95 +773,48 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var w = Math.max(2, Math.min(1024, Math.round((stageEl.clientWidth || 0) * cfg.palm.rect.w * dpr)));
     var h = Math.max(2, Math.min(1024, Math.round((stageEl.clientHeight || 0) * cfg.palm.rect.h * dpr)));
-    if (Math.abs(palmCanvas.width - w) > 2 || Math.abs(palmCanvas.height - h) > 2) {
-      palmCanvas.width = w;
-      palmCanvas.height = h;
-    }
+    if (Math.abs(palmCanvas.width - w) > 2 || Math.abs(palmCanvas.height - h) > 2) { palmCanvas.width = w; palmCanvas.height = h; }
   }
   var windLastT = 0;
   function updateWind(now) {
     if (!isFinite(now)) return;
     var dt = windLastT ? Math.max(0, Math.min(0.5, (now - windLastT) / 1000)) : 0.016;
     windLastT = Math.max(windLastT, now);
-    if (!isFinite(gust)) gust = 0.5;
-    if (!isFinite(gustTarget)) gustTarget = 0.5;
-    if (!isFinite(swayLevel)) swayLevel = swayTarget;
     swayLevel += (swayTarget - swayLevel) * (1 - Math.exp(-dt / 0.75));
-    if (Math.abs(swayTarget - swayLevel) < 0.002) swayLevel = swayTarget;
-    if (now >= gustNextAt) {
-      var r = Math.random();
-      if (r < 0.30) { gustTarget = 0.06 + Math.random() * 0.10; gustNextAt = now + 2000 + Math.random() * 2200; }
-      else if (r < 0.72) { gustTarget = 0.38 + Math.random() * 0.24; gustNextAt = now + 2600 + Math.random() * 2600; }
-      else { gustTarget = 1.00 + Math.random() * 0.30; gustNextAt = now + 2200 + Math.random() * 1800; }
-    }
-    var tau = gustTarget > gust ? 0.55 : 1.7;
-    gust += (gustTarget - gust) * (1 - Math.exp(-dt / tau));
-    gust = Math.max(0, Math.min(1.45, gust));
+    if (now >= gustNextAt) { gustTarget = 0.25 + Math.random() * 0.95; gustNextAt = now + 2400 + Math.random() * 2800; }
+    gust += (gustTarget - gust) * (1 - Math.exp(-dt / 1.2));
   }
   var palmCleared = true;
   function palmFrame(now) {
-    requestAnimationFrame(palmFrame);
-    updateWind(now);
+    requestAnimationFrame(palmFrame); updateWind(now);
     if (!palmGL || !palmTexReady) return;
-    if (swayLevel <= 0.002) {
-      if (!palmCleared) { palmGL.clearColor(0, 0, 0, 0); palmGL.clear(palmGL.COLOR_BUFFER_BIT); palmCleared = true; }
-      return;
-    }
+    if (swayLevel <= 0.002) { if (!palmCleared) { palmGL.clearColor(0, 0, 0, 0); palmGL.clear(palmGL.COLOR_BUFFER_BIT); palmCleared = true; } return; }
     palmCleared = false;
-    var cfg = currentCfg(), gl = palmGL;
-    palmResize(cfg);
-    gl.viewport(0, 0, palmCanvas.width, palmCanvas.height);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform1i(palmUniforms.uTex, 0);
-    gl.uniform4f(palmUniforms.uRect, cfg.palm.rect.x, cfg.palm.rect.y, cfg.palm.rect.w, cfg.palm.rect.h);
-    gl.uniform2f(palmUniforms.uCrown, cfg.palm.crown.x, cfg.palm.crown.y);
-    gl.uniform4f(palmUniforms.uFeather, cfg.palm.feather[0], cfg.palm.feather[1], cfg.palm.feather[2], cfg.palm.feather[3]);
-    gl.uniform1f(palmUniforms.uTime, (now % 3600000) / 1000);
-    gl.uniform1f(palmUniforms.uGust, gust);
-    gl.uniform1f(palmUniforms.uLevel, swayLevel);
-    gl.uniform1f(palmUniforms.uAspect, cfg.w / cfg.h);
-    gl.uniform1f(palmUniforms.uDisp, cfg.palm.disp);
+    var cfg = currentCfg(), gl = palmGL; palmResize(cfg); gl.viewport(0, 0, palmCanvas.width, palmCanvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1i(palmUniforms.uTex, 0); gl.uniform4f(palmUniforms.uRect, cfg.palm.rect.x, cfg.palm.rect.y, cfg.palm.rect.w, cfg.palm.rect.h);
+    gl.uniform2f(palmUniforms.uCrown, cfg.palm.crown.x, cfg.palm.crown.y); gl.uniform4f(palmUniforms.uFeather, cfg.palm.feather[0], cfg.palm.feather[1], cfg.palm.feather[2], cfg.palm.feather[3]);
+    gl.uniform1f(palmUniforms.uTime, (now % 3600000) / 1000); gl.uniform1f(palmUniforms.uGust, gust); gl.uniform1f(palmUniforms.uLevel, swayLevel); gl.uniform1f(palmUniforms.uAspect, cfg.w / cfg.h); gl.uniform1f(palmUniforms.uDisp, cfg.palm.disp);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  var maxPanX = 32, maxPanY = 32;
+  var maxPanX = 32, maxPanY = 32, panX = 0, panY = 0, panTargetX = 0, panTargetY = 0, panEase = 0.08, rafId = null;
+  var driftX = 0, driftY = 0, driftScale = 1, driftClock = 0, driftEnv = 0, driftActiveSince = null, driftClockAtStart = 0, driftEnvAtStart = 0;
+  var driftPhase = [Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28];
+  var panSlackX = 40, panSlackY = 52, lastInteraction = Date.now();
   function clampPanX(v) { return Math.max(-maxPanX, Math.min(maxPanX, v)); }
   function clampPanY(v) { return Math.max(-maxPanY, Math.min(maxPanY, v)); }
-  var panX = 0, panY = 0, panTargetX = 0, panTargetY = 0;
-  var panEase = 0.08, rafId = null;
-  var driftX = 0, driftY = 0, driftScale = 1, driftClock = 0, driftEnv = 0;
-  var driftActiveSince = null, driftClockAtStart = 0, driftEnvAtStart = 0;
-  var driftPhase = [];
-  [0, 0].forEach(function () {
-    var base = Math.random() < 0.5 ? 0 : Math.PI;
-    driftPhase.push(base + (Math.random() * 2 - 1) * 0.7);
-    driftPhase.push(base + (Math.random() * 2 - 1) * 0.7);
-  });
-  driftPhase.push(Math.random() * Math.PI * 2);
-  driftPhase.push(Math.random() * Math.PI * 2);
-  var panSlackX = 40, panSlackY = 52;
-  var lastInteraction = Date.now();
-
   function applyPan() {
     var limX = Math.max(6, panSlackX - 4), limY = Math.max(6, panSlackY - 4);
-    var ex = Math.max(-limX - driftX, Math.min(limX - driftX, panX));
-    var ey = Math.max(-limY - driftY, Math.min(limY - driftY, panY));
-    layers.concat(neonLayers, sceneFollowers).forEach(function (L) {
-      L.el.style.transform = (L.center ? "translate(-50%,-50%) " : "") + "translate3d(" + (ex * L.f).toFixed(2) + "px," + (ey * L.f).toFixed(2) + "px,0)";
-    });
+    var ex = Math.max(-limX - driftX, Math.min(limX - driftX, panX)), ey = Math.max(-limY - driftY, Math.min(limY - driftY, panY));
+    layers.concat(neonLayers, sceneFollowers).forEach(function (L) { L.el.style.transform = (L.center ? "translate(-50%,-50%) " : "") + "translate3d(" + (ex * L.f).toFixed(2) + "px," + (ey * L.f).toFixed(2) + "px,0)"; });
   }
   function driftFrame(now) {
     requestAnimationFrame(driftFrame);
-    if (introActive || inShop || modalOpen || dragging || pinch || pointerCount() > 0 || Date.now() - lastInteraction < 3000) {
-      driftActiveSince = null;
-      return;
-    }
+    if (introActive || inShop || modalOpen || dragging || pinch || pointerCount() > 0 || Date.now() - lastInteraction < 3000) { driftActiveSince = null; return; }
     if (driftActiveSince === null) { driftActiveSince = now; driftClockAtStart = driftClock; driftEnvAtStart = driftEnv; }
     var elapsed = (now - driftActiveSince) / 1000;
     driftClock = driftClockAtStart + elapsed - 0.7 * (1 - Math.exp(-elapsed / 0.7));
     driftEnv = 1 - (1 - driftEnvAtStart) * Math.exp(-elapsed / 1.4);
-    if (1 - driftEnv < 0.002) driftEnv = 1;
     var t = driftClock, TAU = Math.PI * 2, ph = driftPhase;
     driftX = driftEnv * 16.5 * (0.58 * Math.sin(TAU * t / 11.3 + ph[0]) + 0.42 * Math.sin(TAU * t / 7.9 + ph[1]));
     driftY = driftEnv * 8.5 * (0.62 * Math.sin(TAU * t / 9.7 + ph[2]) + 0.38 * Math.sin(TAU * t / 13.1 + ph[3]));
@@ -982,63 +823,22 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     applyPan();
   }
   requestAnimationFrame(driftFrame);
-  function panLoop() {
-    rafId = null;
-    panX += (panTargetX - panX) * panEase;
-    panY += (panTargetY - panY) * panEase;
-    if (Math.abs(panTargetX - panX) < 0.05) panX = panTargetX;
-    if (Math.abs(panTargetY - panY) < 0.05) panY = panTargetY;
-    applyPan();
-    if (panX !== panTargetX || panY !== panTargetY) rafId = requestAnimationFrame(panLoop);
-  }
+  function panLoop() { rafId = null; panX += (panTargetX - panX) * panEase; panY += (panTargetY - panY) * panEase; applyPan(); if (panX !== panTargetX || panY !== panTargetY) rafId = requestAnimationFrame(panLoop); }
   function wakePan(ease) { if (ease) panEase = ease; if (!rafId) rafId = requestAnimationFrame(panLoop); }
   function resetPan(ease) { panTargetX = 0; panTargetY = 0; wakePan(ease || 0.045); }
 
-  var mainEl = document.getElementById("home");
-  var inShop = false, modalOpen = false, introActive = true, waiting = true;
-  var dragging = false, dragId = null, dragMoved = false;
-  var dragStartX = 0, dragStartY = 0, dragStartPanX = 0, dragStartPanY = 0;
-  var dragStartZoomPanX = 0, dragStartZoomPanY = 0, dragStartTime = 0;
-  var mouseIdleTimer = null, pointers = {}, pinch = null, lastTap = null;
-
+  var mainEl = document.getElementById("home"), inShop = false, modalOpen = false, introActive = true, waiting = true;
+  var dragging = false, dragId = null, dragMoved = false, dragStartX = 0, dragStartY = 0, dragStartPanX = 0, dragStartPanY = 0, dragStartZoomPanX = 0, dragStartZoomPanY = 0, dragStartTime = 0;
+  var mouseIdleTimer = null, pointers = {}, pinch = null, lastTap = null, suppressClickUntil = 0;
   function lookEnabled() { return !inShop && !modalOpen && !introActive; }
   function pointerCount() { return Object.keys(pointers).length; }
-  function startDrag(e) {
-    dragging = true; dragMoved = false; dragId = e.pointerId;
-    dragStartX = e.clientX; dragStartY = e.clientY;
-    dragStartPanX = panTargetX; dragStartPanY = panTargetY;
-    dragStartZoomPanX = zoomPanTargetX; dragStartZoomPanY = zoomPanTargetY;
-    dragStartTime = Date.now();
-    clearTimeout(mouseIdleTimer);
-    sceneEl.classList.add("dragging");
-  }
-  function startPinch() {
-    var ids = Object.keys(pointers);
-    var a = pointers[ids[0]], b = pointers[ids[1]];
-    pinch = {
-      id1: ids[0], id2: ids[1],
-      startDist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)),
-      startZoom: zoomTarget,
-      startMidX: (a.x + b.x) / 2, startMidY: (a.y + b.y) / 2,
-      startPanX: zoomPanTargetX, startPanY: zoomPanTargetY
-    };
-    dragging = false; dragId = null; lastTap = null;
-    clearTimeout(mouseIdleTimer);
-    sceneEl.classList.add("dragging");
-  }
+  function startDrag(e) { dragging = true; dragMoved = false; dragId = e.pointerId; dragStartX = e.clientX; dragStartY = e.clientY; dragStartPanX = panTargetX; dragStartPanY = panTargetY; dragStartZoomPanX = zoomPanTargetX; dragStartZoomPanY = zoomPanTargetY; dragStartTime = Date.now(); clearTimeout(mouseIdleTimer); sceneEl.classList.add("dragging"); }
+  function startPinch() { var ids = Object.keys(pointers), a = pointers[ids[0]], b = pointers[ids[1]]; pinch = { id1: ids[0], id2: ids[1], startDist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)), startZoom: zoomTarget, startMidX: (a.x + b.x) / 2, startMidY: (a.y + b.y) / 2, startPanX: zoomPanTargetX, startPanY: zoomPanTargetY }; dragging = false; dragId = null; lastTap = null; sceneEl.classList.add("dragging"); }
   window.addEventListener("pointerdown", function (e) {
     lastInteraction = Date.now();
-    if (!lookEnabled() || Date.now() < suppressClickUntil) return;
-    if (e.target.closest && e.target.closest("button, a, input, textarea, select, label")) return;
-    if (pointerCount() >= 2) return;
-    var hit = (pointerCount() === 0 && e.isPrimary !== false && (e.button === undefined || e.button === 0))
-      ? signHitAt(e.clientX, e.clientY)
-      : null;
-    if (hit) {
-      triggerSign(hit);
-    } else if (pointerCount() === 0 && e.isPrimary !== false && (e.button === undefined || e.button === 0)) {
-      facadeTouchSound();
-    }
+    if (!lookEnabled() || Date.now() < suppressClickUntil || (e.target.closest && e.target.closest("button, a, input, textarea, select, label")) || pointerCount() >= 2) return;
+    var hit = (pointerCount() === 0 && e.isPrimary !== false && (e.button === undefined || e.button === 0)) ? signHitAt(e.clientX, e.clientY) : null;
+    if (hit) triggerSign(hit); else if (pointerCount() === 0 && e.isPrimary !== false) facadeTouchSound();
     pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
     try { sceneEl.setPointerCapture(e.pointerId); } catch (err) {}
     if (pointerCount() === 2) startPinch(); else startDrag(e);
@@ -1049,17 +849,11 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (pinch && (String(e.pointerId) === pinch.id1 || String(e.pointerId) === pinch.id2)) {
       var a = pointers[pinch.id1], b = pointers[pinch.id2];
       if (a && b) {
-        var dist = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y));
-        var midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
-        var cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+        var dist = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)), midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2, cx = window.innerWidth / 2, cy = window.innerHeight / 2;
         zoomTarget = clampZoom(pinch.startZoom * dist / pinch.startDist);
-        var qx = (pinch.startMidX - cx - pinch.startPanX) / pinch.startZoom;
-        var qy = (pinch.startMidY - cy - pinch.startPanY) / pinch.startZoom;
-        zoomPanTargetX = (midX - cx) - zoomTarget * qx;
-        zoomPanTargetY = (midY - cy) - zoomTarget * qy;
-        if (zoomTarget === 1) { zoomPanTargetX = 0; zoomPanTargetY = 0; }
-        clampZoomPanTargets();
-        wakeZoom(0.42);
+        var qx = (pinch.startMidX - cx - pinch.startPanX) / pinch.startZoom, qy = (pinch.startMidY - cy - pinch.startPanY) / pinch.startZoom;
+        zoomPanTargetX = (midX - cx) - zoomTarget * qx; zoomPanTargetY = (midY - cy) - zoomTarget * qy;
+        if (zoomTarget === 1) { zoomPanTargetX = 0; zoomPanTargetY = 0; } clampZoomPanTargets(); wakeZoom(0.42);
       }
       return;
     }
@@ -1067,50 +861,28 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       var dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
       if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
       if (dragMoved) {
-        if (zoomTarget > 1.02) {
-          zoomPanTargetX = dragStartZoomPanX + dx; zoomPanTargetY = dragStartZoomPanY + dy;
-          clampZoomPanTargets(); wakeZoom(0.38);
-        } else {
-          panTargetX = clampPanX(dragStartPanX + dx * 0.85); panTargetY = clampPanY(dragStartPanY - dy * 0.72);
-          wakePan(0.35);
-        }
+        if (zoomTarget > 1.02) { zoomPanTargetX = dragStartZoomPanX + dx; zoomPanTargetY = dragStartZoomPanY + dy; clampZoomPanTargets(); wakeZoom(0.38); }
+        else { panTargetX = clampPanX(dragStartPanX + dx * 0.85); panTargetY = clampPanY(dragStartPanY - dy * 0.72); wakePan(0.35); }
       }
       return;
     }
     if (e.pointerType === "mouse" && lookEnabled() && !reduced && zoomTarget <= 1.02) {
-      var relX = (e.clientX / window.innerWidth - 0.5) * 2;
-      var relY = (e.clientY / window.innerHeight - 0.5) * 2;
-      panTargetX = clampPanX(-relX * maxPanX * 0.8);
-      panTargetY = clampPanY(-relY * maxPanY * 0.85);
-      wakePan(0.055);
-      clearTimeout(mouseIdleTimer);
-      mouseIdleTimer = setTimeout(function () { if (!dragging) resetPan(0.035); }, 2600);
+      panTargetX = clampPanX(-((e.clientX / window.innerWidth - 0.5) * 2) * maxPanX * 0.8);
+      panTargetY = clampPanY(-((e.clientY / window.innerHeight - 0.5) * 2) * maxPanY * 0.85);
+      wakePan(0.055); clearTimeout(mouseIdleTimer); mouseIdleTimer = setTimeout(function () { if (!dragging) resetPan(0.035); }, 2600);
     }
   });
   function endPointer(e, cancelled) {
     lastInteraction = Date.now();
     var wasPinch = pinch && (String(e.pointerId) === pinch.id1 || String(e.pointerId) === pinch.id2);
     delete pointers[e.pointerId];
-    if (wasPinch) {
-      pinch = null;
-      if (zoomTarget < 1.05) { resetZoom(0.15); resetPan(0.06); }
-      var ids = Object.keys(pointers);
-      if (ids.length === 1 && lookEnabled()) {
-        var p = pointers[ids[0]];
-        startDrag({ pointerId: Number(ids[0]), clientX: p.x, clientY: p.y });
-        dragMoved = true;
-      } else sceneEl.classList.remove("dragging");
-      lastTap = null;
-      return;
-    }
+    if (wasPinch) { pinch = null; if (zoomTarget < 1.05) { resetZoom(0.15); resetPan(0.06); } sceneEl.classList.remove("dragging"); lastTap = null; return; }
     if (!dragging || e.pointerId !== dragId) return;
     dragging = false; dragId = null; sceneEl.classList.remove("dragging");
-    var now = Date.now();
-    var isTap = !cancelled && !dragMoved && now - dragStartTime < 300;
+    var now = Date.now(), isTap = !cancelled && !dragMoved && now - dragStartTime < 300;
     if (isTap && lastTap && now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 56) {
       lastTap = null;
-      if (zoomTarget > 1.02) { resetZoom(0.13); resetPan(0.06); }
-      else { focalZoom(ZOOM_MAX, e.clientX, e.clientY); wakeZoom(0.13); }
+      if (zoomTarget > 1.02) { resetZoom(0.13); resetPan(0.06); } else { focalZoom(ZOOM_MAX, e.clientX, e.clientY); wakeZoom(0.13); }
       return;
     }
     lastTap = isTap ? { t: now, x: e.clientX, y: e.clientY } : null;
@@ -1118,377 +890,126 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }
   window.addEventListener("pointerup", function (e) { endPointer(e, false); });
   window.addEventListener("pointercancel", function (e) { endPointer(e, true); });
-  document.addEventListener("mouseleave", function () { if (!dragging && !pinch && lookEnabled() && zoomTarget <= 1.02) resetPan(0.04); });
   window.addEventListener("wheel", function (e) {
-    lastInteraction = Date.now();
-    if (!lookEnabled()) return;
-    e.preventDefault();
-    clearTimeout(mouseIdleTimer);
-    var step = e.deltaMode === 1 ? 0.045 : 0.0016;
-    var next = clampZoom(zoomTarget * Math.exp(-e.deltaY * step));
+    lastInteraction = Date.now(); if (!lookEnabled()) return; e.preventDefault();
+    var next = clampZoom(zoomTarget * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.045 : 0.0016)));
     if (next < 1.03 && e.deltaY > 0) next = 1;
-    focalZoom(next, e.clientX, e.clientY);
-    if (zoomTarget === 1) resetPan(0.06);
-    wakeZoom(0.18);
+    focalZoom(next, e.clientX, e.clientY); if (zoomTarget === 1) resetPan(0.06); wakeZoom(0.18);
   }, { passive: false });
-  window.addEventListener("dblclick", function (e) { if (lookEnabled() && !(e.target.closest && e.target.closest("button, a, input"))) e.preventDefault(); });
-  document.addEventListener("gesturestart", function (e) { if (lookEnabled()) e.preventDefault(); });
 
-  /* ================= som (ambiente de rua noturna + brisa) ================= */
-  var soundOn = true, audioCtx = null, masterGain = null, noiseBuf = null;
-  var humGain = null, humOscs = [], humStopTimer = null;
+  /* ================= som ================= */
+  var soundOn = true, audioCtx = null, masterGain = null, noiseBuf = null, humGain = null, humOscs = [], humStopTimer = null, streetGain = null, streetNoiseBuf = null, streetStarted = false, streetPresent = false, faqOpen = false, windGain = null, windFilter = null, rustleGain = null, rustleFilter = null, trafficGain = null, trafficFilter = null, uiSoundLastAt = {};
   var soundBtn = document.getElementById("soundBtn");
   function ensureAudio() {
     if (audioCtx) { if (audioCtx.state !== "running") audioCtx.resume().catch(function () {}); return true; }
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return false;
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
     try { audioCtx = new AC(); } catch (err) { return false; }
-    masterGain = audioCtx.createGain();
-    masterGain.gain.value = soundOn ? 1 : 0;
-    var comp = audioCtx.createDynamicsCompressor();
-    comp.threshold.value = -24; comp.ratio.value = 8;
-    masterGain.connect(comp); comp.connect(audioCtx.destination);
+    masterGain = audioCtx.createGain(); masterGain.gain.value = soundOn ? 1 : 0; masterGain.connect(audioCtx.destination);
     noiseBuf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.12), audioCtx.sampleRate);
-    var data = noiseBuf.getChannelData(0);
-    for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    if (audioCtx.state !== "running") audioCtx.resume().catch(function () {});
+    var data = noiseBuf.getChannelData(0); for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     return true;
   }
   function crackle(intensity) {
-    if (!audioCtx || intensity <= 0 || !isFinite(audioCtx.currentTime)) return;
-    var t0 = audioCtx.currentTime, ticks = intensity > 0.65 ? 3 : 2, at = t0;
-    for (var i = 0; i < ticks; i++) {
-      var dur = 0.016 + Math.random() * 0.022;
-      var src = audioCtx.createBufferSource();
-      src.buffer = noiseBuf; src.playbackRate.value = 0.9 + Math.random() * 0.35;
-      var bp = audioCtx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2600 + Math.random() * 2400; bp.Q.value = 0.75;
-      var g = audioCtx.createGain();
-      g.gain.setValueAtTime(0.085 * intensity * (1 - i * 0.22), at);
-      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      src.connect(bp); bp.connect(g); g.connect(masterGain);
-      src.start(at, Math.random() * 0.05); src.stop(at + dur + 0.02);
-      at += 0.012 + Math.random() * 0.026;
-    }
-  }
-  var HUM_MAX = 0.018;
-  function humStart() {
-    if (!audioCtx) return;
-    clearTimeout(humStopTimer);
-    if (humOscs.length) { humSet(0, 0.05); return; }
-    humGain = audioCtx.createGain(); humGain.gain.value = 0;
-    var lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 380;
-    humGain.connect(lp); lp.connect(masterGain);
-    [[60, 0.5], [120, 1], [180, 0.15], [240, 0.28]].forEach(function (pair) {
-      var o = audioCtx.createOscillator(); o.type = "sine"; o.frequency.value = pair[0];
-      var g = audioCtx.createGain(); g.gain.value = pair[1];
-      o.connect(g); g.connect(humGain); o.start(); humOscs.push(o);
-    });
-  }
-  function humSet(level, tau) {
-    if (!audioCtx || !humGain || !isFinite(audioCtx.currentTime)) return;
-    humGain.gain.setTargetAtTime(HUM_MAX * Math.max(0, Math.min(1, level)), audioCtx.currentTime, tau || 0.045);
-  }
-  function humFadeOut(seconds) {
-    if (!audioCtx || !humOscs.length) return;
-    humSet(0, seconds / 3.2);
-    clearTimeout(humStopTimer);
-    humStopTimer = setTimeout(function () {
-      humOscs.forEach(function (o) { try { o.stop(); } catch (e) {} });
-      humOscs = []; humGain = null;
-    }, seconds * 1000 + 250);
-  }
-
-  var streetGain = null, streetNoiseBuf = null, streetStarted = false, streetPresent = false, faqOpen = false;
-  var windGain = null, windFilter = null, rustleGain = null, rustleFilter = null, trafficGain = null, trafficFilter = null, trafficTimer = null;
-  function updateStreetGain(tau) {
-    if (!audioCtx || !streetGain || !isFinite(audioCtx.currentTime)) return;
-    var target = streetPresent ? ((inShop || faqOpen) ? 0.5 : 1) : 0;
-    try { streetGain.gain.setTargetAtTime(target, audioCtx.currentTime, tau || 0.35); } catch (err) {}
-  }
-  function streetSetPresent(on) { streetPresent = on; updateStreetGain(on ? 0.55 : 0.3); }
-  function makeStreetNoise() {
-    var len = Math.floor(audioCtx.sampleRate * 4);
-    var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-    var data = buf.getChannelData(0), b0 = 0, b1 = 0, b2 = 0, peak = 0;
-    for (var i = 0; i < len; i++) {
-      var white = Math.random() * 2 - 1;
-      b0 = 0.997 * b0 + 0.029591 * white; b1 = 0.985 * b1 + 0.032534 * white; b2 = 0.950 * b2 + 0.048056 * white;
-      var out = b0 + b1 + b2 + white * 0.05;
-      data[i] = out; if (Math.abs(out) > peak) peak = Math.abs(out);
-    }
-    var scale = peak > 0 ? 0.75 / peak : 1;
-    for (var j = 0; j < len; j++) data[j] *= scale;
-    return buf;
-  }
-  function triggerPassBy() {
-    if (!audioCtx || !streetGain || !streetNoiseBuf || !soundOn || !streetPresent || audioCtx.state !== "running") return;
-    var now = audioCtx.currentTime;
-    var dur = 2.6 + Math.random() * 2.4;
-    var src = audioCtx.createBufferSource();
-    src.buffer = streetNoiseBuf;
-    src.playbackRate.value = 0.82 + Math.random() * 0.24;
-    var lp = audioCtx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.setValueAtTime(160, now);
-    lp.frequency.exponentialRampToValueAtTime(520 + Math.random() * 260, now + dur * 0.45);
-    lp.frequency.exponentialRampToValueAtTime(140, now + dur);
-    var g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(0.014 + Math.random() * 0.012, now + dur * 0.42);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    src.connect(lp); lp.connect(g); g.connect(streetGain);
-    src.start(now, Math.random() * 2);
-    src.stop(now + dur + 0.08);
-  }
-  function updateStreetWind() {
-    updateWind(performance.now());
-    if (!audioCtx || !windGain || audioCtx.state !== "running" || !isFinite(audioCtx.currentTime) || !isFinite(gust)) return;
-    var gustN = Math.max(0, Math.min(1, gust / 1.3));
-    windGain.gain.setTargetAtTime(0.022 + 0.044 * gustN, audioCtx.currentTime, 0.22);
-    windFilter.frequency.setTargetAtTime(320 + 780 * gustN, audioCtx.currentTime, 0.25);
-    rustleGain.gain.setTargetAtTime(0.003 + 0.018 * gustN * gustN, audioCtx.currentTime, 0.18);
-    rustleFilter.frequency.setTargetAtTime(2150 + 1950 * gustN, audioCtx.currentTime, 0.25);
-    if (trafficGain) {
-      trafficGain.gain.setTargetAtTime(0.011 + 0.007 * (1 - gustN * 0.5), audioCtx.currentTime, 0.4);
-    }
-  }
-  function streetStart() {
-    if (!audioCtx) return;
-    streetPresent = true;
-    if (streetStarted) { updateStreetGain(0.55); return; }
-    streetStarted = true;
-    streetNoiseBuf = makeStreetNoise();
-    streetGain = audioCtx.createGain(); streetGain.gain.value = 0; streetGain.connect(masterGain);
-    var windSrc = audioCtx.createBufferSource(); windSrc.buffer = streetNoiseBuf; windSrc.loop = true;
-    windFilter = audioCtx.createBiquadFilter(); windFilter.type = "bandpass"; windFilter.frequency.value = 520; windFilter.Q.value = 0.55;
-    windGain = audioCtx.createGain(); windGain.gain.value = 0.028;
-    windSrc.connect(windFilter); windFilter.connect(windGain); windGain.connect(streetGain); windSrc.start(0);
-    var rustleSrc = audioCtx.createBufferSource(); rustleSrc.buffer = streetNoiseBuf; rustleSrc.loop = true; rustleSrc.playbackRate.value = 1.37;
-    rustleFilter = audioCtx.createBiquadFilter(); rustleFilter.type = "bandpass"; rustleFilter.frequency.value = 2600; rustleFilter.Q.value = 0.8;
-    rustleGain = audioCtx.createGain(); rustleGain.gain.value = 0.004;
-    rustleSrc.connect(rustleFilter); rustleFilter.connect(rustleGain); rustleGain.connect(streetGain); rustleSrc.start(0);
-    var trafficSrc = audioCtx.createBufferSource(); trafficSrc.buffer = streetNoiseBuf; trafficSrc.loop = true; trafficSrc.playbackRate.value = 0.68;
-    trafficFilter = audioCtx.createBiquadFilter(); trafficFilter.type = "lowpass"; trafficFilter.frequency.value = 260; trafficFilter.Q.value = 0.7;
-    trafficGain = audioCtx.createGain(); trafficGain.gain.value = 0.012;
-    trafficSrc.connect(trafficFilter); trafficFilter.connect(trafficGain); trafficGain.connect(streetGain); trafficSrc.start(0);
-    setInterval(updateStreetWind, 130);
-    trafficTimer = setInterval(function () {
-      if (!document.hidden && Math.random() < 0.65) triggerPassBy();
-    }, 6500);
-    updateStreetGain(0.55);
-  }
-
-  var uiSoundLastAt = {};
-  function uiGate(name, minMs) { var now = performance.now(); if (uiSoundLastAt[name] && now - uiSoundLastAt[name] < minMs) return false; uiSoundLastAt[name] = now; return true; }
-  function uiAudioReady() { if (!soundOn) return false; try { if (!ensureAudio()) return false; streetStart(); } catch (err) { return false; } return isFinite(audioCtx.currentTime); }
-  function neonTec(at, freq, tecFreq, scale, humDur) {
+    if (!audioCtx || intensity <= 0) return;
     var src = audioCtx.createBufferSource(); src.buffer = noiseBuf;
-    var bp = audioCtx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = tecFreq; bp.Q.value = 1.1;
-    var tg = audioCtx.createGain(); tg.gain.setValueAtTime(0.038 * (scale || 1), at); tg.gain.exponentialRampToValueAtTime(0.0001, at + 0.016);
-    src.connect(bp); bp.connect(tg); tg.connect(masterGain); src.start(at); src.stop(at + 0.04);
+    var bp = audioCtx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 3200;
+    var g = audioCtx.createGain(); g.gain.setValueAtTime(0.05 * intensity, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.04);
+    src.connect(bp); bp.connect(g); g.connect(masterGain); src.start(); src.stop(audioCtx.currentTime + 0.05);
   }
-  var PLAQUE_TONES = { login: { freq: 1320, tec: 3400 }, shop: { freq: 1100, tec: 2900 }, faq: { freq: 1560, tec: 3900 }, cactus: { freq: 980, tec: 2600 }, name: { freq: 1240, tec: 3200 } };
-  function resumeAudioFromGesture() { try { if (!ensureAudio()) return false; if (audioCtx.state !== "running") audioCtx.resume().catch(function () {}); return true; } catch (err) { return false; } }
-  function neonTecPair(kind) {
-    resumeAudioFromGesture();
-    if (!soundOn || !uiGate("tecPair", 260) || !uiAudioReady()) return;
-    var tone = PLAQUE_TONES[kind] || PLAQUE_TONES.shop, t0 = audioCtx.currentTime;
-    neonTec(t0 + 0.045, tone.freq, tone.tec, 1.55, 0.11);
-    neonTec(t0 + 0.147, tone.freq * 1.03, tone.tec * 1.05, 1.35, 0.15);
+  function humStart() { if (!audioCtx || humOscs.length) return; humGain = audioCtx.createGain(); humGain.gain.value = 0; humGain.connect(masterGain); [60, 120].forEach(function (f) { var o = audioCtx.createOscillator(); o.type = "sine"; o.frequency.value = f; o.connect(humGain); o.start(); humOscs.push(o); }); }
+  function humSet(level, tau) { if (audioCtx && humGain) humGain.gain.setTargetAtTime(0.014 * level, audioCtx.currentTime, tau || 0.05); }
+  function humFadeOut(sec) { if (!audioCtx || !humOscs.length) return; humSet(0, sec / 3); clearTimeout(humStopTimer); humStopTimer = setTimeout(function () { humOscs.forEach(function (o) { try { o.stop(); } catch (e) {} }); humOscs = []; humGain = null; }, sec * 1000 + 200); }
+  function updateStreetGain(tau) { if (!audioCtx || !streetGain) return; streetGain.gain.setTargetAtTime(streetPresent ? ((inShop || faqOpen) ? 0.5 : 1) : 0, audioCtx.currentTime, tau || 0.35); }
+  function streetSetPresent(on) { streetPresent = on; updateStreetGain(0.4); }
+  function streetStart() {
+    if (!audioCtx || streetStarted) { streetPresent = true; updateStreetGain(0.4); return; }
+    streetStarted = true; streetPresent = true;
+    streetNoiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate);
+    var d = streetNoiseBuf.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    streetGain = audioCtx.createGain(); streetGain.gain.value = 0; streetGain.connect(masterGain);
+    var s = audioCtx.createBufferSource(); s.buffer = streetNoiseBuf; s.loop = true;
+    windFilter = audioCtx.createBiquadFilter(); windFilter.type = "bandpass"; windFilter.frequency.value = 480;
+    windGain = audioCtx.createGain(); windGain.gain.value = 0.02;
+    s.connect(windFilter); windFilter.connect(windGain); windGain.connect(streetGain); s.start();
+    updateStreetGain(0.5);
   }
-  function breathSound(opening) { if (!soundOn || !uiGate("breath", 90) || !uiAudioReady()) return; neonTec(audioCtx.currentTime + 0.05, opening ? 900 : 600, 1800, 0.25, 0.12); }
-  function plimSound(added) { if (!soundOn || !uiGate("plim", 85) || !uiAudioReady()) return; neonTec(audioCtx.currentTime, added ? 1200 : 900, 2700, 0.2, 0.08); }
-  function finalizeSound() { if (!soundOn || !uiGate("finalize", 700) || !uiAudioReady()) return; neonTec(audioCtx.currentTime, 1430, 3650, 0.5, 0.14); }
-  function facadeTouchSound() { if (!soundOn || !uiGate("facade", 230) || !uiAudioReady()) return; neonTec(audioCtx.currentTime, 880, 2350, 0.18, 0.07); }
-  function setSound(on) {
-    soundOn = on;
-    soundBtn.classList.toggle("muted", !on);
-    soundBtn.setAttribute("aria-pressed", on ? "true" : "false");
-    soundBtn.setAttribute("aria-label", on ? "Desligar som" : "Ligar som");
-    if (on) { try { ensureAudio(); streetStart(); } catch (err) {} }
-    if (audioCtx && masterGain && isFinite(audioCtx.currentTime)) {
-      try { masterGain.gain.setTargetAtTime(on ? 1 : 0, audioCtx.currentTime, 0.04); } catch (err) {}
-    }
-  }
-  soundBtn.addEventListener("click", function () { setSound(!soundOn); });
+  function uiGate(k, ms) { var n = performance.now(); if (uiSoundLastAt[k] && n - uiSoundLastAt[k] < ms) return false; uiSoundLastAt[k] = n; return true; }
+  function uiAudioReady() { if (!soundOn || !ensureAudio()) return false; streetStart(); return true; }
+  function neonTec(at, tecFreq, scale) { var src = audioCtx.createBufferSource(); src.buffer = noiseBuf; var bp = audioCtx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = tecFreq; var g = audioCtx.createGain(); g.gain.setValueAtTime(0.03 * scale, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.02); src.connect(bp); bp.connect(g); g.connect(masterGain); src.start(at); src.stop(at + 0.04); }
+  function resumeAudioFromGesture() { if (!ensureAudio()) return false; if (audioCtx.state !== "running") audioCtx.resume().catch(function () {}); return true; }
+  function neonTecPair() { resumeAudioFromGesture(); if (!soundOn || !uiGate("tec", 250) || !uiAudioReady()) return; neonTec(audioCtx.currentTime + 0.04, 3200, 1.4); }
+  function breathSound() { if (!soundOn || !uiGate("br", 90) || !uiAudioReady()) return; neonTec(audioCtx.currentTime + 0.04, 1800, 0.25); }
+  function plimSound(added) { if (!soundOn || !uiGate("pl", 85) || !uiAudioReady()) return; neonTec(audioCtx.currentTime, added ? 2700 : 2100, 0.2); }
+  function finalizeSound() { if (!soundOn || !uiGate("fn", 600) || !uiAudioReady()) return; neonTec(audioCtx.currentTime, 3500, 0.5); }
+  function facadeTouchSound() { if (!soundOn || !uiGate("fc", 230) || !uiAudioReady()) return; neonTec(audioCtx.currentTime, 2300, 0.15); }
+  soundBtn.addEventListener("click", function () { soundOn = !soundOn; soundBtn.classList.toggle("muted", !soundOn); soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false"); if (soundOn) uiAudioReady(); if (audioCtx && masterGain) masterGain.gain.setTargetAtTime(soundOn ? 1 : 0, audioCtx.currentTime, 0.04); });
 
-  var introDone = false, flickerStarted = false, buttonsShown = false, suppressClickUntil = 0;
-  var introScale = 1, settleTimer = null, introTimers = [], introAnim = null, INTRO_MS = 2700;
+  var introDone = false, flickerStarted = false, buttonsShown = false, introScale = 1, introTimers = [], introAnim = null, INTRO_MS = 2700;
   var plaqueEls = Array.prototype.slice.call(document.querySelectorAll(".plaque"));
-  function showButtons(instant) {
-    if (buttonsShown && !instant) return;
-    buttonsShown = true;
-    document.body.classList.add("show-btns");
-    if (instant) { plaqueEls.forEach(function (el) { el.classList.add("lit"); }); document.body.classList.add("btns-settled"); return; }
-    plaqueEls.forEach(function (el, i) { setTimeout(function () { el.classList.add("lit"); }, i * 200); });
-    setTimeout(function () { document.body.classList.add("btns-settled"); }, 1150);
-  }
+  function showButtons(instant) { if (buttonsShown && !instant) return; buttonsShown = true; document.body.classList.add("show-btns"); plaqueEls.forEach(function (el, i) { setTimeout(function () { el.classList.add("lit"); }, instant ? 0 : i * 180); }); setTimeout(function () { document.body.classList.add("btns-settled"); }, instant ? 0 : 900); }
   function clearIntroTimers() { introTimers.forEach(clearTimeout); introTimers = []; }
   function introAt(ms, fn) { introTimers.push(setTimeout(fn, ms)); }
-  function cactusTo(v, crack, hum) { return function () { neon.cactus = v; applyNeon(); if (crack) crackle(crack); if (hum != null) humSet(hum); }; }
-  function letterTo(i, v, crack) { return function () { neon.letters[i] = v; applyNeon(); if (crack) crackle(crack); }; }
-  function entregaTo(v, crack) { return function () { neon.entrega = v; applyNeon(); if (crack) crackle(crack); }; }
-  function introStartScale() {
-    var rect = stageEl.getBoundingClientRect();
-    if (!rect.width || !rect.height) return 0.92;
-    return Math.min(0.95, Math.max(0.88, Math.max(window.innerWidth / rect.width, window.innerHeight / rect.height) + 0.008));
-  }
+  function introStartScale() { var r = stageEl.getBoundingClientRect(); return (!r.width || !r.height) ? 0.92 : Math.min(0.95, Math.max(0.88, Math.max(window.innerWidth / r.width, window.innerHeight / r.height) + 0.008)); }
   function finishIntro(skipped) {
-    if (!introActive) return;
-    introActive = false; waiting = false; document.body.classList.remove("waiting");
-    if (skipped === true) crackle(0.3);
-    humFadeOut(skipped === true ? 0.9 : 1.5);
-    swayTarget = 1; gust = Math.max(gust, 0.55); gustTarget = 1.28; gustNextAt = performance.now() + 5200;
-    lastInteraction = Date.now() - (skipped === true ? 0 : 2200);
-    introDone = true; introScale = 1; lastTap = null; clearIntroTimers();
+    if (!introActive) return; introActive = false; waiting = false; document.body.classList.remove("waiting");
+    if (skipped === true) crackle(0.3); humFadeOut(1.1); swayTarget = 1; introDone = true; clearIntroTimers();
     if (introAnim) { introAnim.cancel(); introAnim = null; }
-    neon.cactus = 0; neon.entrega = 0; for (var i = 0; i < 9; i++) neon.letters[i] = 0;
-    applyNeon();
-    sceneEl.style.transition = "none"; sceneEl.style.transform = ""; sceneEl.style.filter = ""; sceneEl.style.transformOrigin = "50% 50%";
-    void sceneEl.offsetWidth; sceneEl.style.transition = "";
-    document.body.classList.remove("intro"); document.body.classList.add("layers-on");
+    neon.cactus = 0; neon.entrega = 0; for (var i = 0; i < 9; i++) neon.letters[i] = 0; applyNeon();
+    sceneEl.style.transition = "none"; sceneEl.style.transform = ""; sceneEl.style.filter = ""; document.body.classList.remove("intro"); document.body.classList.add("layers-on");
     showButtons(skipped === true);
-    if (!flickerStarted) { flickerStarted = true; scheduleMain(3800); scheduleEntrega(6800); }
+    if (!flickerStarted) { flickerStarted = true; setInterval(function () { if (!document.hidden && !introActive) { neon.cactus = 0.5; applyNeon(); setTimeout(function () { neon.cactus = 0; applyNeon(); }, 90); } }, 4500); }
   }
   function startIntro() {
-    introActive = true; waiting = false; document.body.classList.remove("waiting");
-    try { humStart(); } catch (err) {}
-    introDone = false; clearIntroTimers(); if (introAnim) { introAnim.cancel(); introAnim = null; }
-    document.body.classList.add("intro"); document.body.classList.remove("layers-on", "zoom-control");
-    panX = 0; panY = 0; panTargetX = 0; panTargetY = 0; swayTarget = 0;
-    buttonsShown = false; plaqueEls.forEach(function (el) { el.classList.remove("lit"); });
-    document.body.classList.remove("show-btns", "btns-settled"); applyPan();
+    introActive = true; waiting = false; document.body.classList.remove("waiting"); humStart();
+    document.body.classList.add("intro"); document.body.classList.remove("layers-on", "zoom-control", "show-btns", "btns-settled");
     neon.cactus = 1; neon.entrega = 1; for (var i = 0; i < 9; i++) neon.letters[i] = 1; applyNeon();
-    var start = introStartScale(); introScale = start;
-    if (sceneEl.animate) {
-      introAnim = sceneEl.animate([
-        { transform: "scale(" + start + ")", filter: "brightness(.48) saturate(.62)" },
-        { transform: "scale(1)", filter: "brightness(1) saturate(1)" }
-      ], { duration: INTRO_MS, easing: "cubic-bezier(.38,.08,.24,1)", fill: "forwards" });
-      introAnim.onfinish = function () { finishIntro(); };
-    }
-    introAt(550, cactusTo(0.18, 0.8, 0.55));
-    introAt(850, cactusTo(0, 0.38, 1));
-    for (var li2 = 0; li2 < 9; li2++) introAt(1180 + li2 * 70, letterTo(li2, 0, 0.3));
-    introAt(2080, entregaTo(0, 0.28));
-    introAt(2280, function () { showButtons(false); });
+    var start = introStartScale();
+    if (sceneEl.animate) { introAnim = sceneEl.animate([{ transform: "scale(" + start + ")", filter: "brightness(.48) saturate(.62)" }, { transform: "scale(1)", filter: "brightness(1) saturate(1)" }], { duration: INTRO_MS, fill: "forwards" }); introAnim.onfinish = function () { finishIntro(); }; }
+    introAt(650, function () { neon.cactus = 0; applyNeon(); crackle(0.5); });
+    for (var li2 = 0; li2 < 9; li2++) (function (idx) { introAt(1100 + idx * 70, function () { neon.letters[idx] = 0; applyNeon(); }); })(li2);
+    introAt(2050, function () { neon.entrega = 0; applyNeon(); showButtons(false); });
     introAt(INTRO_MS + 80, finishIntro);
   }
   function enterWaiting() {
-    if (inShop || modalOpen) return;
-    waiting = true; introActive = true; introDone = false; clearIntroTimers();
-    humFadeOut(0.35); streetSetPresent(false);
-    pointers = {}; pinch = null; dragging = false; dragId = null; lastTap = null;
-    zoom = 1; zoomTarget = 1; zoomPanX = 0; zoomPanY = 0; zoomPanTargetX = 0; zoomPanTargetY = 0;
-    panX = 0; panY = 0; panTargetX = 0; panTargetY = 0; driftX = 0; driftY = 0; driftScale = 1;
-    stageEl.style.transform = ""; buttonsShown = false;
-    plaqueEls.forEach(function (el) { el.classList.remove("lit"); });
-    document.body.classList.add("intro", "waiting");
-    document.body.classList.remove("layers-on", "zoom-control", "show-btns", "btns-settled");
-    applyPan();
+    if (inShop || modalOpen) return; waiting = true; introActive = true; streetSetPresent(false);
+    document.body.classList.add("intro", "waiting"); document.body.classList.remove("layers-on", "show-btns", "btns-settled");
     neon.cactus = 1; neon.entrega = 1; for (var i = 0; i < 9; i++) neon.letters[i] = 1; applyNeon();
-    sceneEl.style.transition = "none"; sceneEl.style.transformOrigin = "50% 50%";
-    introScale = introStartScale();
-    sceneEl.style.transform = "scale(" + introScale + ")"; sceneEl.style.filter = "brightness(.48) saturate(.62)";
+    introScale = introStartScale(); sceneEl.style.transform = "scale(" + introScale + ")"; sceneEl.style.filter = "brightness(.48) saturate(.62)";
   }
-  function beginIntro() {
-    if (!waiting) return;
-    waiting = false; document.body.classList.remove("waiting");
-    lastInteraction = Date.now(); suppressClickUntil = performance.now() + 450;
-    try { ensureAudio(); streetStart(); } catch (err) {}
-    crackle(0.28); startIntro();
-  }
-  function scheduleMain(delay) { setTimeout(function () { if (!document.hidden && !introActive) { neon.cactus = 0.5; applyNeon(); setTimeout(function () { neon.cactus = 0; applyNeon(); }, 90); } scheduleMain(delay); }, delay); }
-  function scheduleEntrega(delay) { setTimeout(function () { if (!document.hidden && !introActive) { neon.entrega = 0.5; applyNeon(); setTimeout(function () { neon.entrega = 0; applyNeon(); }, 90); } scheduleEntrega(delay); }, delay); }
-  document.addEventListener("pointerdown", function (e) {
-    if (e.target.closest && e.target.closest("#soundBtn")) return;
-    if (waiting) { beginIntro(); return; }
-    if (introActive) finishIntro(true);
-  }, true);
+  function beginIntro() { if (!waiting) return; suppressClickUntil = performance.now() + 450; uiAudioReady(); startIntro(); }
+  document.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest("#soundBtn")) return; if (waiting) beginIntro(); else if (introActive) finishIntro(true); }, true);
 
   var plaqueOpening = false;
-  function plaqueTap(el, kind, openFn) {
-    if (plaqueOpening) return; plaqueOpening = true; resumeAudioFromGesture();
-    el.classList.remove("tap-flicker"); void el.offsetWidth; el.classList.add("tap-flicker");
-    neonTecPair(kind);
-    setTimeout(function () { el.classList.remove("tap-flicker"); plaqueOpening = false; if (!waiting) openFn(); }, 320);
-  }
-  function signHitAt(x, y) {
-    var cfg = currentCfg(), rect = stageEl.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
-    var fx = (x - rect.left) / rect.width, fy = (y - rect.top) / rect.height;
-
-    var dcx = (fx - cfg.offCactus.cx) / (cfg.offCactus.rx * 1.35);
-    var dcy = (fy - cfg.offCactus.cy) / (cfg.offCactus.ry * 1.25);
-    if (dcx * dcx + dcy * dcy <= 1) return "cactus";
-
-    var dxn = Math.abs(fx - cfg.name.x) / (cfg.name.w * 0.56);
-    var dyn = Math.abs(fy - cfg.name.y) / (cfg.name.h * 0.65);
-    if (dxn <= 1 && dyn <= 1) return "name";
-
-    return null;
-  }
-  var signBusy = false;
-  function triggerSign(kind) {
-    if (signBusy) return;
-    signBusy = true;
-    neonTecPair(kind);
-    humStart();
-
-    if (kind === "cactus") {
-      var seq = [
-        [0.85, 0.7], [0.12, 0.4], [0.95, 0.8],
-        [0.20, 0.3], [0.70, 0.5], [0.00, 0.2]
-      ];
-      seq.forEach(function (step, idx) {
-        setTimeout(function () {
-          neon.cactus = step[0];
-          applyNeon();
-          crackle(step[1]);
-          humSet(1 - step[0] * 0.7, 0.03);
-        }, idx * 75);
-      });
-      setTimeout(function () { humFadeOut(0.6); signBusy = false; }, seq.length * 75 + 120);
-      return;
-    }
-
-    if (kind === "name") {
-      for (var i = 0; i < 9; i++) {
-        (function (idx) {
-          setTimeout(function () {
-            neon.letters[idx] = 0.9;
-            applyNeon();
-            crackle(0.25);
-            setTimeout(function () {
-              neon.letters[idx] = 0;
-              applyNeon();
-            }, 95);
-          }, idx * 45);
-        })(i);
-      }
-      setTimeout(function () { humFadeOut(0.5); signBusy = false; }, 9 * 45 + 180);
-    }
-  }
+  function plaqueTap(el, kind, openFn) { if (plaqueOpening) return; plaqueOpening = true; el.classList.remove("tap-flicker"); void el.offsetWidth; el.classList.add("tap-flicker"); neonTecPair(); setTimeout(function () { el.classList.remove("tap-flicker"); plaqueOpening = false; if (!waiting) openFn(); }, 320); }
+  function signHitAt(x, y) { var cfg = currentCfg(), r = stageEl.getBoundingClientRect(); if (!r.width || !r.height) return null; var fx = (x - r.left) / r.width, fy = (y - r.top) / r.height; if (Math.hypot((fx - cfg.offCactus.cx) / cfg.offCactus.rx, (fy - cfg.offCactus.cy) / cfg.offCactus.ry) <= 1.2) return "cactus"; if (Math.abs(fx - cfg.name.x) <= cfg.name.w * 0.56 && Math.abs(fy - cfg.name.y) <= cfg.name.h * 0.65) return "name"; return null; }
+  function triggerSign(kind) { neonTecPair(); if (kind === "cactus") { neon.cactus = 0.85; applyNeon(); setTimeout(function () { neon.cactus = 0; applyNeon(); }, 220); } }
 
   var toast = document.getElementById("toast"), toastTimer = null;
-  function showToast(msg) {
-    toast.textContent = msg; toast.classList.add("show");
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 3400);
-  }
+  function showToast(msg) { toast.textContent = msg; toast.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 3400); }
+  function escHtml(s) { return String(s || "").replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
+  function fmt(v) { return "R$ " + Number(v || 0).toFixed(2).replace(".", ","); }
 
-  function escHtml(s) {
-    return String(s || "").replace(/[&<>"']/g, function (c) {
-      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
-    });
-  }
-
-  /* ================= contas ================= */
-  var CHAVE_CONTAS = "cb_contas", CHAVE_SESSAO = "cb_sessao";
-  function contasLer() { try { return JSON.parse(localStorage.getItem(CHAVE_CONTAS) || "[]"); } catch (e) { return []; } }
-  function contasGravar(lista) { localStorage.setItem(CHAVE_CONTAS, JSON.stringify(lista)); }
+  /* ================= contas (cookie httpOnly via /api) ================= */
+  var CHAVE_SESSAO = "cb_sessao_ui";
   function sessaoLer() { try { return JSON.parse(localStorage.getItem(CHAVE_SESSAO) || "null"); } catch (e) { return null; } }
-  function sessaoGravar(conta) { localStorage.setItem(CHAVE_SESSAO, JSON.stringify({ nome: conta.nome, zap: conta.zap, email: conta.email })); }
-  function sessaoLimpar() { localStorage.removeItem(CHAVE_SESSAO); }
+  function sessaoGravar(u) {
+    if (u) localStorage.setItem(CHAVE_SESSAO, JSON.stringify({ id: u.id, nome: u.nome, email: u.email, zap: u.zap || "" }));
+    else localStorage.removeItem(CHAVE_SESSAO);
+  }
+  function sincronizarSessaoApi() {
+    return fetch(API + "/api/me", { credentials: "include" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.usuario) {
+          var prev = sessaoLer() || {};
+          sessaoGravar({ id: d.usuario.id, nome: d.usuario.nome, email: d.usuario.email, zap: prev.zap || "" });
+        } else {
+          sessaoGravar(null);
+        }
+        atualizarPlaqueLogin();
+      })
+      .catch(function () { atualizarPlaqueLogin(); });
+  }
 
   var btnLogin = document.getElementById("btnLogin"), loginBd = document.getElementById("loginBackdrop"), contaBd = document.getElementById("contaBackdrop"), modo = "entrar";
   function atualizarPlaqueLogin() {
@@ -1497,56 +1018,52 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     else { btnLogin.textContent = "LOGIN"; btnLogin.setAttribute("aria-label", "Entrar na conta"); }
     atualizarCarrinho();
   }
-  function mudarModo(novo) {
-    modo = novo; var criar = modo === "criar";
-    document.getElementById("loginTitle").textContent = criar ? "Criar conta" : "Entrar";
-    document.getElementById("camposNovos").hidden = !criar;
-    document.getElementById("btnEnviarLogin").textContent = criar ? "Criar conta" : "Entrar";
-    document.getElementById("trocaModo").textContent = criar ? "Já tenho conta — entrar" : "Não tenho conta — criar uma";
-    document.getElementById("loginErro").textContent = "";
-  }
-  function abrirLogin(qual) { if (introActive) finishIntro(true); breathSound(true); mudarModo(qual || "entrar"); loginBd.hidden = false; requestAnimationFrame(function () { loginBd.classList.add("open"); }); }
-  function fecharLogin() { breathSound(false); loginBd.classList.remove("open"); setTimeout(function () { if (!loginBd.classList.contains("open")) loginBd.hidden = true; }, 400); }
-  function abrirConta() {
-    if (introActive) finishIntro(true);
-    var s = sessaoLer(); if (!s) { abrirLogin("entrar"); return; }
-    breathSound(true);
-    document.getElementById("contaNome").textContent = s.nome || "—";
-    document.getElementById("contaZap").textContent = s.zap || "—";
-    document.getElementById("contaEmail").textContent = s.email || "—";
-    contaBd.hidden = false; requestAnimationFrame(function () { contaBd.classList.add("open"); });
-  }
-  function fecharConta() { breathSound(false); contaBd.classList.remove("open"); setTimeout(function () { if (!contaBd.classList.contains("open")) contaBd.hidden = true; }, 400); }
+  function mudarModo(novo) { modo = novo; var criar = modo === "criar"; document.getElementById("loginTitle").textContent = criar ? "Criar conta" : "Entrar"; document.getElementById("camposNovos").hidden = !criar; document.getElementById("btnEnviarLogin").textContent = criar ? "Criar conta" : "Entrar"; document.getElementById("trocaModo").textContent = criar ? "Já tenho conta — entrar" : "Não tenho conta — criar uma"; document.getElementById("loginErro").textContent = ""; }
+  function abrirLogin(qual) { if (introActive) finishIntro(true); breathSound(); mudarModo(qual || "entrar"); loginBd.hidden = false; requestAnimationFrame(function () { loginBd.classList.add("open"); }); }
+  function fecharLogin() { breathSound(); loginBd.classList.remove("open"); setTimeout(function () { if (!loginBd.classList.contains("open")) loginBd.hidden = true; }, 350); }
+  function abrirConta() { if (introActive) finishIntro(true); var s = sessaoLer(); if (!s) { abrirLogin("entrar"); return; } breathSound(); document.getElementById("contaNome").textContent = s.nome || "—"; document.getElementById("contaZap").textContent = s.zap || "—"; document.getElementById("contaEmail").textContent = s.email || "—"; contaBd.hidden = false; requestAnimationFrame(function () { contaBd.classList.add("open"); }); }
+  function fecharConta() { breathSound(); contaBd.classList.remove("open"); setTimeout(function () { if (!contaBd.classList.contains("open")) contaBd.hidden = true; }, 350); }
   btnLogin.addEventListener("click", function () { plaqueTap(this, "login", abrirConta); });
   document.getElementById("btnFecharLogin").addEventListener("click", fecharLogin);
   document.getElementById("btnFecharConta").addEventListener("click", fecharConta);
   document.getElementById("trocaModo").addEventListener("click", function () { mudarModo(modo === "entrar" ? "criar" : "entrar"); });
   loginBd.addEventListener("click", function (e) { if (e.target === loginBd) fecharLogin(); });
   contaBd.addEventListener("click", function (e) { if (e.target === contaBd) fecharConta(); });
-  document.getElementById("btnSair").addEventListener("click", function () { sessaoLimpar(); atualizarPlaqueLogin(); fecharConta(); showToast("Saiu da conta."); });
+  document.getElementById("btnSair").addEventListener("click", function () {
+    fetch(API + "/api/sair", { method: "POST", credentials: "include" }).catch(function () {});
+    sessaoGravar(null); atualizarPlaqueLogin(); fecharConta(); showToast("Saiu da conta.");
+  });
   document.getElementById("loginForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var erroEl = document.getElementById("loginErro");
     var email = document.getElementById("loginEmail").value.trim().toLowerCase();
     var senha = document.getElementById("loginSenha").value;
+    var nome = document.getElementById("loginNome").value.trim();
+    var zap = document.getElementById("loginZap").value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { erroEl.textContent = "Digita um e-mail válido."; return; }
     if (senha.length < 4) { erroEl.textContent = "A senha precisa de pelo menos 4 caracteres."; return; }
-    var contas = contasLer();
-    if (modo === "criar") {
-      var nome = document.getElementById("loginNome").value.trim();
-      var zap = document.getElementById("loginZap").value.trim();
-      if (nome.length < 2) { erroEl.textContent = "Digita seu nome."; return; }
-      if (contas.some(function (c) { return c.email === email; })) { erroEl.textContent = "Esse e-mail já tem conta."; return; }
-      var nova = { nome: nome, zap: zap, email: email, senha: btoa(senha) };
-      contas.push(nova); contasGravar(contas); sessaoGravar(nova); atualizarPlaqueLogin(); fecharLogin();
-      showToast("Conta criada."); return;
-    }
-    var conta = contas.filter(function (c) { return c.email === email; })[0];
-    if (!conta || conta.senha !== btoa(senha)) { erroEl.textContent = "E-mail ou senha incorretos."; return; }
-    sessaoGravar(conta); atualizarPlaqueLogin(); fecharLogin(); showToast("Entrou.");
+    if (modo === "criar" && nome.length < 2) { erroEl.textContent = "Digita seu nome."; return; }
+
+    var rota = modo === "criar" ? "/api/cadastro" : "/api/login";
+    var payload = modo === "criar" ? { nome: nome, email: email, senha: senha } : { email: email, senha: senha };
+
+    fetch(API + rota, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(payload)
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) { erroEl.textContent = (res.d && res.d.erro) || "Falha na autenticação."; return; }
+        var u = res.d.usuario || {};
+        sessaoGravar({ id: u.id, nome: u.nome, email: u.email, zap: zap });
+        atualizarPlaqueLogin(); fecharLogin(); showToast(modo === "criar" ? "Conta criada." : "Entrou.");
+      })
+      .catch(function () { erroEl.textContent = "Sem conexão com o servidor."; });
   });
 
-  /* ================= menu & avaliações ================= */
+  /* ================= menu, ranking mensal, diário e avaliações ================= */
   var MENU = [
     { id: "como", titulo: "Como funciona", cor: "#00ff96" },
     { id: "calc", titulo: "Calculadora e quiz", cor: "#2fb9ff" },
@@ -1562,627 +1079,195 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   ];
   var sheetEl = document.getElementById("sheet"), sheetBody = document.getElementById("sheetBody"), sheetTitle = document.getElementById("sheetTitle"), lastFocus = null;
   function abrirMenu() {
-    if (introActive) finishIntro(true);
-    lastFocus = document.activeElement; modalOpen = true; breathSound(true); resetPan(0.08);
+    if (introActive) finishIntro(true); lastFocus = document.activeElement; modalOpen = true; breathSound(); resetPan(0.08);
     sheetTitle.textContent = "Cabo Brisa";
-    sheetBody.innerHTML =
-      '<div class="sheet-list">' + MENU.map(function (m) {
-        return '<button class="sheet-item" style="--c:' + m.cor + '" data-p="' + m.id + '"><i></i><span>' + m.titulo + '</span><b>›</b></button>';
-      }).join("") + '</div>' +
-      '<div class="doc" style="margin-top:18px;text-align:center;opacity:.75">' +
-        '<p style="margin-bottom:4px">Cabo Brisa · Cabo Frio</p>' +
-        '<p style="margin-bottom:4px;font-size:12.5px">maconha e MDMA · +18</p>' +
-        '<p style="font-size:12.5px;text-decoration:underline">@cabobrisa.delivery</p>' +
-      '</div>';
+    sheetBody.innerHTML = '<div class="sheet-list">' + MENU.map(function (m) { return '<button class="sheet-item" style="--c:' + m.cor + '" data-p="' + m.id + '"><i></i><span>' + m.titulo + '</span><b>›</b></button>'; }).join("") + '</div>';
     sheetEl.hidden = false;
-    Array.prototype.forEach.call(sheetBody.querySelectorAll(".sheet-item"), function (b) {
-      b.addEventListener("click", function () { abrirPainel(b.dataset.p); });
-    });
+    Array.prototype.forEach.call(sheetBody.querySelectorAll(".sheet-item"), function (b) { b.addEventListener("click", function () { abrirPainel(b.dataset.p); }); });
   }
-  function fecharMenu() { modalOpen = false; faqOpen = false; updateStreetGain(); breathSound(false); sheetEl.hidden = true; if (lastFocus) lastFocus.focus({ preventScroll: true }); }
+  function fecharMenu() { modalOpen = false; faqOpen = false; updateStreetGain(); breathSound(); sheetEl.hidden = true; if (lastFocus) lastFocus.focus({ preventScroll: true }); }
   document.getElementById("btnMenu").addEventListener("click", abrirMenu);
   document.getElementById("sheetClose").addEventListener("click", fecharMenu);
   document.getElementById("sheetBg").addEventListener("click", fecharMenu);
   function abrirFaq() { abrirMenu(); abrirPainel("faq"); }
 
   function renderListaAvaliacoes(listaEl, lista) {
-    if (!Array.isArray(lista) || !lista.length) {
-      listaEl.innerHTML = '<p class="vazio">Nenhuma avaliação ainda.</p>';
-      return;
-    }
+    if (!Array.isArray(lista) || !lista.length) { listaEl.innerHTML = '<p class="vazio">Nenhuma avaliação ainda.</p>'; return; }
     listaEl.innerHTML = lista.map(function (a) {
       var n = Math.max(1, Math.min(5, parseInt(a.nota, 10) || 5));
-      var est = "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
-      return '<div class="aval">' +
-        '<div class="quem">' + escHtml(a.nome || "Cliente") + '</div>' +
-        '<div class="est">' + est + '</div>' +
-        '<p>' + escHtml(a.comentario || "") + '</p>' +
-        '</div>';
+      return '<div class="aval"><div class="quem">' + escHtml(a.nome || "Cliente") + '</div><div class="est">' + "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n) + '</div><p>' + escHtml(a.comentario || "") + '</p></div>';
     }).join("");
   }
-
   function carregarAvaliacoes(listaEl) {
-    fetch(API + "/api/avaliacoes")
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (d) {
-        var lista = Array.isArray(d) ? d : (d && Array.isArray(d.avaliacoes) ? d.avaliacoes : []);
-        renderListaAvaliacoes(listaEl, lista);
-      })
-      .catch(function () {
-        listaEl.innerHTML = '<p class="vazio">Nenhuma avaliação ainda.</p>';
-      });
+    fetch(API + "/api/avaliacoes").then(function (r) { return r.ok ? r.json() : []; }).then(function (d) { renderListaAvaliacoes(listaEl, Array.isArray(d) ? d : []); }).catch(function () { listaEl.innerHTML = '<p class="vazio">Nenhuma avaliação ainda.</p>'; });
   }
 
   function abrirPainel(id) {
-    var item = MENU.filter(function (m) { return m.id === id; })[0];
-    if (!item) return;
+    var item = MENU.filter(function (m) { return m.id === id; })[0]; if (!item) return;
     if (id === "chat") { fecharMenu(); setTimeout(abreChat, 220); return; }
     sheetTitle.textContent = item.titulo;
     sheetBody.innerHTML = '<button class="btn-sec" id="voltaMenu" style="margin-bottom:14px">‹ Voltar ao menu</button><div class="doc" id="doc"></div>';
     document.getElementById("voltaMenu").addEventListener("click", abrirMenu);
     var doc = document.getElementById("doc");
 
-    if (id === "avaliacoes") {
-      doc.innerHTML =
-        '<p class="nota">Só avalia quem tem número de pedido. Avaliação rende R$2 de desconto na próxima compra.</p>' +
-        '<div id="listaAval"><p class="vazio">Nenhuma avaliação ainda.</p></div>' +
-        '<h3>Deixar avaliação</h3>' +
-        '<div class="estrelas" id="estrelas" role="group" aria-label="Nota de 1 a 5 estrelas">' +
-          '<button type="button" data-v="1" aria-label="1 estrela">★</button>' +
-          '<button type="button" data-v="2" aria-label="2 estrelas">★</button>' +
-          '<button type="button" data-v="3" aria-label="3 estrelas">★</button>' +
-          '<button type="button" data-v="4" aria-label="4 estrelas">★</button>' +
-          '<button type="button" data-v="5" aria-label="5 estrelas">★</button>' +
-        '</div>' +
-        '<div class="campo"><label for="comentario">Comentário</label><textarea id="comentario" rows="3" maxlength="240" placeholder="Como foi sua experiência?"></textarea></div>' +
-        '<div class="campo"><label for="pedidoAval">Número do pedido</label><input id="pedidoAval" maxlength="20" placeholder="Ex.: CB123456"></div>' +
-        '<button class="btn-sec" id="btnEnviarAval" type="button" style="border-color:#ff4fa3;color:#fff;background:rgba(255,79,163,.16)">Enviar</button>' +
-        '<div id="resultadoAval"></div>';
-
-      try {
-        var pedidoSalvo = localStorage.getItem("cb_ultimo_pedido") || "";
-        if (pedidoSalvo) document.getElementById("pedidoAval").value = pedidoSalvo;
-      } catch (err) {}
-
-      var notaAtual = 5;
-      var btnsEst = Array.prototype.slice.call(doc.querySelectorAll("#estrelas button"));
-      function pintEstrelas() {
-        btnsEst.forEach(function (b, idx) { b.classList.toggle("on", idx < notaAtual); });
-      }
-      pintEstrelas();
-      btnsEst.forEach(function (b) {
-        b.addEventListener("click", function () {
-          notaAtual = parseInt(b.getAttribute("data-v"), 10) || 5;
-          pintEstrelas();
-        });
-      });
-
-      var listaAvalEl = document.getElementById("listaAval");
-      carregarAvaliacoes(listaAvalEl);
-
-      document.getElementById("btnEnviarAval").addEventListener("click", function () {
-        var comentario = document.getElementById("comentario").value.trim();
-        var pedido = document.getElementById("pedidoAval").value.trim().toUpperCase();
-        var resEl = document.getElementById("resultadoAval");
-        if (!pedido) {
-          showToast("Informe o número do pedido para avaliar.");
-          document.getElementById("pedidoAval").focus();
-          return;
-        }
-        var payload = { pedido: pedido, nota: notaAtual, comentario: comentario };
-        fetch(API + "/api/avaliacoes", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+    if (id === "ranking") {
+      doc.innerHTML = '<p>Ranking mensal (Top 3). 1º caneca personalizada, 2º cupom de R$ 20, 3º cupom de R$ 10.</p><div id="listaRanking"><p class="vazio">Carregando...</p></div>';
+      fetch(API + "/api/ranking", { credentials: "include" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          var box = document.getElementById("listaRanking"); if (!box) return;
+          var top3 = (d && Array.isArray(d.top3)) ? d.top3 : [];
+          if (!top3.length) { box.innerHTML = '<p class="vazio">Ninguém no ranking ainda neste mês.</p>'; return; }
+          box.innerHTML = '<p class="nota" style="margin-bottom:10px">Mês: ' + escHtml(d.mes || "") + (d.fechado ? " · Fechado" : " · Em andamento") + '</p>' +
+            top3.map(function (p) {
+              return '<div class="aval" style="border-left:2px solid #00ff96"><div class="quem">' + p.posicao + 'º · ' + escHtml(p.nome) + ' — ' + fmt(p.total) + '</div><p>' + escHtml(p.recompensa || "") + '</p></div>';
+            }).join("");
         })
-          .then(function (r) {
-            if (r.status === 404) {
-              return fetch(API + "/api/avaliacao", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-              });
-            }
-            return r;
-          })
+        .catch(function () { var box = document.getElementById("listaRanking"); if (box) box.innerHTML = '<p class="vazio">Sem conexão para carregar o ranking.</p>'; });
+      return;
+    }
+
+    if (id === "diario") {
+      doc.innerHTML = '<p>O que chegou, o que saiu, o que mudou de preço.</p><div id="listaDiario"><p class="vazio">Carregando...</p></div>';
+      fetch(API + "/api/diario").then(function (r) { return r.ok ? r.json() : []; }).then(function (lista) {
+        var box = document.getElementById("listaDiario"); if (!box) return;
+        if (!Array.isArray(lista) || !lista.length) { box.innerHTML = '<p class="vazio">Sem registros no diário.</p>'; return; }
+        box.innerHTML = lista.map(function (l) { return '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">' + escHtml(l.quando || "HOJE") + '</div><p><strong>' + escHtml(l.texto || "") + '</strong></p></div>'; }).join("");
+      }).catch(function () {});
+      return;
+    }
+
+    if (id === "avaliacoes") {
+      doc.innerHTML = '<p class="nota">Só avalia quem tem número de pedido. Avaliação rende R$2 de desconto na próxima compra.</p><div id="listaAval"><p class="vazio">Carregando...</p></div><h3>Deixar avaliação</h3><div class="estrelas" id="estrelas"><button type="button" data-v="1">★</button><button type="button" data-v="2">★</button><button type="button" data-v="3">★</button><button type="button" data-v="4">★</button><button type="button" data-v="5">★</button></div><div class="campo"><label for="comentario">Comentário</label><textarea id="comentario" rows="3" maxlength="240"></textarea></div><div class="campo"><label for="pedidoAval">Número do pedido</label><input id="pedidoAval" maxlength="20" placeholder="Ex.: CB123456"></div><button class="btn-sec" id="btnEnviarAval" type="button" style="border-color:#ff4fa3;color:#fff;background:rgba(255,79,163,.16)">Enviar</button><div id="resultadoAval"></div>';
+      try { var pSalvo = localStorage.getItem("cb_ultimo_pedido") || ""; if (pSalvo) document.getElementById("pedidoAval").value = pSalvo; } catch (e) {}
+      var notaAtual = 5, btnsEst = Array.prototype.slice.call(doc.querySelectorAll("#estrelas button"));
+      function pint() { btnsEst.forEach(function (b, idx) { b.classList.toggle("on", idx < notaAtual); }); }
+      pint();
+      btnsEst.forEach(function (b) { b.addEventListener("click", function () { notaAtual = parseInt(b.getAttribute("data-v"), 10) || 5; pint(); }); });
+      var listaAvalEl = document.getElementById("listaAval"); carregarAvaliacoes(listaAvalEl);
+      document.getElementById("btnEnviarAval").addEventListener("click", function () {
+        var pedido = document.getElementById("pedidoAval").value.trim().toUpperCase(), comentario = document.getElementById("comentario").value.trim();
+        if (!pedido) { showToast("Informe o número do pedido."); return; }
+        fetch(API + "/api/avaliacoes", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ pedido: pedido, nota: notaAtual, comentario: comentario }) })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
           .then(function (res) {
-            if (!res.ok) {
-              showToast((res.d && res.d.erro) || "Não foi possível enviar a avaliação.");
-              return;
-            }
-            document.getElementById("comentario").value = "";
-            if (res.d && res.d.cupom) {
-              resEl.innerHTML = '<div class="premio"><div class="cod">' + escHtml(res.d.cupom) + '</div><p>Cupom de R$ 2,00 gerado para a próxima compra.</p></div>';
-            }
-            showToast("Avaliação enviada.");
+            if (!res.ok) { showToast((res.d && res.d.erro) || "Erro ao enviar."); return; }
+            if (res.d && res.d.cupom) document.getElementById("resultadoAval").innerHTML = '<div class="premio"><div class="cod">' + escHtml(res.d.cupom) + '</div><p>Cupom de R$ 2,00 gerado.</p></div>';
             carregarAvaliacoes(listaAvalEl);
-          })
-          .catch(function () {
-            showToast("Sem conexão ao enviar avaliação.");
           });
       });
       return;
     }
 
     if (id === "faq") {
-      var faqs = [
-        {
-          q: "Como recebo o pacote anonimamente?",
-          p: [
-            "Você não cria cadastro e não manda documento nenhum. O pedido sai do carrinho, vai para o WhatsApp ou Telegram com o número do pedido e o endereço que você digitou.",
-            "O motoboy chega, entrega na porta e vai embora. Ninguém na portaria precisa saber o que é.",
-            "Se preferir, você pode digitar só o primeiro nome no perfil. Serve apenas para o entregador te chamar."
-          ]
-        },
-        {
-          q: "Chega em quanto tempo?",
-          p: [
-            "Em Cabo Frio, de 30 a 60 minutos depois do Pix confirmado, conforme a fila do dia.",
-            "Interior e Búzios têm janela maior, combinada no chat antes de sair. A entrega é feita pela própria casa, com horário de funcionamento.",
-            "Você acompanha o status pelo código do pedido."
-          ]
-        },
-        {
-          q: "É seguro? Meu endereço fica registrado?",
-          p: [
-            "É seguro. O endereço existe só no pedido em aberto, para o entregador chegar. Depois da entrega ele é apagado.",
-            "A loja não guarda seu nome completo, seu CPF nem seu e-mail. E seu histórico do WhatsApp é apagado depois de 24h.",
-            "Se você comprar de novo daqui a um mês, digita o endereço outra vez. Não fica arquivo de quem mora onde."
-          ]
-        },
-        {
-          q: "Como pago? Aparece meu nome?",
-          p: [
-            "Pix. A chave é mandada no WhatsApp depois que o pedido é conferido, e o comprovante volta pelo mesmo chat.",
-            "Se a chave for aleatória, não aparece nome nenhum para você. Se aparecer um nome, é só da conta que recebe — nada fica ligado ao seu endereço."
-          ]
-        },
-        {
-          q: "Dá para confiar no peso?",
-          p: [
-            "Prensado a R$ 5 a grama, mínimo de 5 g. A amostra de 1 g é grátis na primeira compra, você paga só a entrega.",
-            "O material sai embalado e fechado. Se o peso vier errado, resolve no chat com o mesmo número de pedido."
-          ]
-        },
-        {
-          q: "A embalagem é discreta?",
-          p: [
-            "Sim. Vai fechada, sem marca e sem cheiro escapando. Cabe na mão, dá para receber na portaria ou na recepção do prédio sem explicação."
-          ]
-        },
-        {
-          q: "E se ninguém estiver em casa na hora?",
-          p: [
-            "Avisa antes no chat. O entregador espera alguns minutos e, se não tiver ninguém, volta no mesmo dia ou combina outro horário com você.",
-            "Endereço errado ou incompleto é o motivo mais comum de atraso. Confirme rua, número e bairro antes de enviar."
-          ]
-        },
-        {
-          q: "Vocês entregam fora de Cabo Frio?",
-          p: [
-            "Atendemos Cabo Frio, o interior do município e Armação dos Búzios. Calcule pelo CEP no carrinho para ver a taxa.",
-            "Se o CEP não for aceito, chama no chat que a gente vê caso a caso."
-          ]
-        }
-      ];
-
-      doc.innerHTML =
-        '<h3>Perguntas frequentes</h3>' +
-        '<p class="nota" style="border-left:0;padding-left:0;margin-bottom:12px">O que todo mundo pergunta antes do primeiro pedido.</p>' +
-        '<div class="faq-acc" id="faqAcc">' +
-        faqs.map(function (f, idx) {
-          var aberto = idx < 2;
-          return '<div class="faq-item' + (aberto ? " open" : "") + '">' +
-            '<button class="faq-q" type="button" aria-expanded="' + (aberto ? "true" : "false") + '">' +
-              '<span>' + escHtml(f.q) + '</span>' +
-              '<span class="faq-sign">' + (aberto ? "−" : "+") + '</span>' +
-            '</button>' +
-            '<div class="faq-a">' + f.p.map(function (t) { return '<p>' + escHtml(t) + '</p>'; }).join("") + '</div>' +
-          '</div>';
-        }).join("") +
-        '</div>';
-
-      Array.prototype.forEach.call(doc.querySelectorAll(".faq-q"), function (btn) {
-        btn.addEventListener("click", function () {
-          var item = btn.parentElement;
-          var open = item.classList.toggle("open");
-          btn.setAttribute("aria-expanded", open ? "true" : "false");
-          btn.querySelector(".faq-sign").textContent = open ? "−" : "+";
-        });
-      });
-      return;
-    }
-    if (id === "como") {
-      doc.innerHTML =
-        '<h3>Como pedir</h3>' +
-        '<p class="nota" style="border-left:0;padding-left:0;margin-bottom:12px">Quatro passos, sem cadastro.</p>' +
-        '<div class="passo"><b>1</b><p>Escolhe os itens na loja e põe no carrinho.</p></div>' +
-        '<div class="passo"><b>2</b><p>Finaliza e o WhatsApp abre com o resumo pronto.</p></div>' +
-        '<div class="passo"><b>3</b><p>Manda o endereço e o Pix. O comprovante volta pelo mesmo chat.</p></div>' +
-        '<div class="passo"><b>4</b><p>A gente chama o motoboy do 99 e te manda nome e placa.</p></div>' +
-        '<h3>Como ler o cardápio</h3>' +
-        '<div class="passo" style="border-left:2px solid #00ff96;padding-left:12px"><div><div class="calc-saida">DOSE</div><p>5g de maconha dá 1 baseado. Uma bala de MDMA já é uma dose inteira.</p></div></div>' +
-        '<div class="passo" style="border-left:2px solid #00ff96;padding-left:12px"><div><div class="calc-saida">TEMPO</div><p>Maconha bate em 5 a 10 minutos. MDMA bate em 30 a 60.</p></div></div>' +
-        '<div class="passo" style="border-left:2px solid #00ff96;padding-left:12px"><div><div class="calc-saida">DURAÇÃO</div><p>Maconha dura de 2 a 3 horas. MDMA dura de 4 a 6.</p></div></div>' +
-        '<div class="passo" style="border-left:2px solid #00ff96;padding-left:12px"><div><div class="calc-saida">PRIMEIRA VEZ</div><p>Uma tragada ou meia bala já bastam. Não repita antes de 30 minutos e beba água.</p></div></div>' +
-        '<p class="nota">Até 40g de maconha é o que a lei costuma tratar como uso pessoal. Não é laudo nem receita.</p>' +
-        '<h3>A ficha</h3>' +
-        '<div class="conta-linha" style="flex-direction:column;gap:4px"><span>PRODUTO</span><b>Maconha prensada e MDMA em bala.</b></div>' +
-        '<div class="conta-linha" style="flex-direction:column;gap:4px"><span>ORIGEM</span><b>Comprada de terceiros e revendida.</b></div>' +
-        '<div class="conta-linha" style="flex-direction:column;gap:4px"><span>EMBALAGEM</span><b>Fechada, sem identificação por fora. Peso conferido antes de sair.</b></div>' +
-        '<div class="conta-linha" style="flex-direction:column;gap:4px"><span>PAGAMENTO</span><b>Pix. O comprovante é obrigatório antes da saída.</b></div>' +
-        '<div class="conta-linha" style="flex-direction:column;gap:4px"><span>MÍNIMO</span><b>R$20 em produto. Com a amostra grátis na primeira compra, você paga só a entrega.</b></div>';
-      return;
-    }
-    if (id === "frete") {
-      doc.innerHTML = '<p>O cálculo de frete obrigatório agora fica direto na tela da loja (<strong>SHOP</strong>), logo acima do total.</p>';
-      return;
-    }
-    if (id === "calc") {
-      var perguntas = [
-        {
-          q: "Quantas vezes por semana você fuma?",
-          opcoes: ["Quase todo dia", "Fim de semana", "De vez em quando"],
-          peso: [3, 2, 1]
-        },
-        {
-          q: "Costuma fumar sozinho ou em rolê?",
-          opcoes: ["Sempre em rolê", "Meio a meio", "Quase sempre só"],
-          peso: [1, 2, 3]
-        },
-        {
-          q: "Qual é o foco principal agora?",
-          opcoes: ["Testar / mínimo", "Manter a semana", "Estoque render mais"],
-          peso: [1, 2, 3]
-        }
-      ];
-      var passo = 0;
-      var pontos = 0;
-
-      doc.innerHTML =
-        '<h3>Quantos baseados dá?</h3>' +
-        '<p class="nota">5g por baseado, na régua da casa.</p>' +
-        '<div class="calc-linha"><input id="cg" type="number" min="0" step="1" value="5"><span class="calc-saida">gramas</span></div>' +
-        '<p class="calc-saida">Dá para <b id="cs">1</b> baseado(s).</p>' +
-        '<h3 style="margin-top:18px">Qual tamanho serve?</h3>' +
-        '<div id="quizBox"></div>';
-
-      var cg = document.getElementById("cg");
-      var cs = document.getElementById("cs");
-      cg.addEventListener("input", function () {
-        cs.textContent = Math.max(0, Math.floor((parseFloat(cg.value) || 0) / 5));
-      });
-
-      var quizBox = document.getElementById("quizBox");
-      function renderQuiz() {
-        if (passo >= perguntas.length) {
-          var sugestao = pontos <= 4
-            ? "Prensado 5g — fecha bem para começar ou testar."
-            : (pontos <= 7 ? "Prensado 5g ou 2×5g — bom equilíbrio para a semana." : "Kit 20g — melhor custo por grama.");
-          quizBox.innerHTML =
-            '<div class="premio"><div class="cod">Resultado</div><p>' + escHtml(sugestao) + '</p></div>' +
-            '<button class="btn-sec" id="refazerQuiz" type="button" style="margin-top:10px">Refazer quiz</button>';
-          document.getElementById("refazerQuiz").addEventListener("click", function () {
-            passo = 0;
-            pontos = 0;
-            renderQuiz();
-          });
-          return;
-        }
-        var atual = perguntas[passo];
-        quizBox.innerHTML =
-          '<p style="font-size:12px;letter-spacing:.12em;opacity:.65;margin-bottom:6px">' + (passo + 1) + ' DE ' + perguntas.length + '</p>' +
-          '<p style="font-weight:700;margin-bottom:10px">' + escHtml(atual.q) + '</p>' +
-          '<div class="sheet-list">' +
-          atual.opcoes.map(function (txt, idx) {
-            return '<button class="sheet-item" type="button" data-idx="' + idx + '" style="--c:#2fb9ff"><span>' + escHtml(txt) + '</span><b>›</b></button>';
-          }).join("") +
-          '</div>';
-        Array.prototype.forEach.call(quizBox.querySelectorAll("button[data-idx]"), function (btn) {
-          btn.addEventListener("click", function () {
-            var idx = parseInt(btn.getAttribute("data-idx"), 10) || 0;
-            pontos += atual.peso[idx] || 1;
-            passo += 1;
-            renderQuiz();
-          });
-        });
-      }
-      renderQuiz();
-      return;
-    }
-    if (id === "ranking") {
-      doc.innerHTML =
-        '<p>Ranking do mês. O primeiro leva uma caneca da Cabo Brisa com a frase "melhor cliente do mês".</p>' +
-        '<p class="vazio">Ninguém no ranking ainda neste mês.</p>';
-      return;
-    }
-    if (id === "diario") {
-      doc.innerHTML =
-        '<p>O que chegou, o que saiu, o que mudou de preço.</p>' +
-        '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">ESTA SEMANA</div><p><strong>Primeira compra agora tem 1 g de amostra grátis.</strong></p></div>' +
-        '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">HOJE</div><p><strong>Lote novo entrou, prensado a R$ 5 o grama.</strong></p></div>';
-      return;
-    }
-    if (id === "cesta") {
-      var fallbackHero = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='420' viewBox='0 0 800 420'%3E%3Crect width='800' height='420' fill='%230b1220'/%3E%3Ctext x='50%25' y='47%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffd400' font-family='sans-serif' font-size='28' font-weight='700'%3EDoa%C3%A7%C3%A3o de cesta%3C/text%3E%3Ctext x='50%25' y='58%25' dominant-baseline='middle' text-anchor='middle' fill='%23a6b3c7' font-family='sans-serif' font-size='16'%3EEnvie robin.jpg na raiz do site%3C/text%3E%3C/svg%3E";
-      var fallbackCesta = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='260' viewBox='0 0 400 260'%3E%3Crect width='400' height='260' fill='%230b1220'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffd400' font-family='sans-serif' font-size='18' font-weight='700'%3ECesta b%C3%A1sica%3C/text%3E%3C/svg%3E";
-      doc.innerHTML =
-        '<img src="robin.jpg" alt="Doação de cesta" style="width:100%;border-radius:12px;margin-bottom:14px;display:block;border:1px solid rgba(255,212,0,.25)">' +
-        '<h3>Tirar de quem tem e dar a quem precisa</h3>' +
-        '<p>Uma cesta com arroz, feijão, óleo, leite e farinha sai por cerca de R$90. Toda doação entra no diário e a entrega é fotografada.</p>' +
-        '<p class="calc-saida" style="margin-top:12px">PIX PARA DOAÇÃO</p>' +
-        '<div style="display:flex;gap:8px;align-items:center;margin:8px 0 12px">' +
-          '<input id="pixCesta" type="text" readonly value="chave Pix em breve" style="flex:1;padding:11px 12px;border-radius:10px;background:rgba(2,9,16,.7);border:1px dashed rgba(255,212,0,.6);color:#ffd400;font-family:inherit">' +
-          '<button class="btn-sec" id="btnCopiarPixCesta" type="button" style="width:auto;padding:11px 16px;border-radius:10px;background:#ffd400;color:#211600;border-color:#ffd400;font-weight:800">COPIAR</button>' +
-        '</div>' +
-        '<p class="nota">Qualquer valor. Não é pedido, é doação.</p>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">' +
-          '<img class="cesta-thumb" src="cesta1.jpg" alt="Cesta básica" style="width:100%;border-radius:10px;display:block;border:1px solid rgba(255,255,255,.14)">' +
-          '<img class="cesta-thumb" src="cesta2.jpg" alt="Entrega de cesta" style="width:100%;border-radius:10px;display:block;border:1px solid rgba(255,255,255,.14)">' +
-        '</div>';
-
-      var imgsCesta = doc.querySelectorAll("img");
-      if (imgsCesta[0]) {
-        imgsCesta[0].addEventListener("error", function () {
-          if (this.dataset.fb) return;
-          this.dataset.fb = "1";
-          this.src = fallbackHero;
-        });
-      }
-      for (var ci = 1; ci < imgsCesta.length; ci++) {
-        imgsCesta[ci].addEventListener("error", function () {
-          if (this.dataset.fb) return;
-          this.dataset.fb = "1";
-          this.src = fallbackCesta;
-        });
-      }
-
-      document.getElementById("btnCopiarPixCesta").addEventListener("click", function () {
-        var val = document.getElementById("pixCesta").value;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(val).catch(function () {});
-        }
-        showToast("Copiado: " + val);
-      });
-      return;
-    }
-    if (id === "indique") {
-      var codigoInd = "CBZ203";
-      var linkInd = window.location.origin + window.location.pathname + "?ref=" + codigoInd;
-      doc.innerHTML =
-        '<p>Manda seu código pra alguém. Quem usar ganha R$2 de desconto.</p>' +
-        '<p class="calc-saida" style="margin-top:14px">SEU CÓDIGO</p>' +
-        '<p style="font-family:ui-monospace,monospace;font-size:18px;font-weight:800;letter-spacing:.18em;margin:6px 0 16px">' + codigoInd + '</p>' +
-        '<button class="btn-sec" id="btnCopiarLinkInd" type="button" style="margin-bottom:10px">COPIAR LINK</button>' +
-        '<button class="btn-sec" id="btnCompartilharInd" type="button">COMPARTILHAR</button>';
-      document.getElementById("btnCopiarLinkInd").addEventListener("click", function () {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(linkInd).catch(function () {});
-        }
-        showToast("Link copiado.");
-      });
-      document.getElementById("btnCompartilharInd").addEventListener("click", function () {
-        var txt = "Usa meu código " + codigoInd + " na Cabo Brisa e ganha R$2 de desconto: " + linkInd;
-        if (navigator.share) {
-          navigator.share({ title: "Cabo Brisa", text: txt, url: linkInd }).catch(function () {});
-        } else {
-          window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
-        }
-      });
-      return;
-    }
-    if (id === "anonimo") {
-      doc.innerHTML =
-        '<h3>Pedido anônimo</h3>' +
-        '<p>Você não cria cadastro e não manda documento nenhum.</p>' +
-        '<p>O pedido vai pro WhatsApp com o número e o endereço que você digitou. O motoboy chega, entrega na porta e vai embora. Ninguém na portaria precisa saber o que é.</p>' +
-        '<p>O endereço existe só no pedido aberto e é apagado depois da entrega. A loja não guarda nome completo, CPF nem e-mail, e o histórico do WhatsApp é apagado depois de 24h.</p>' +
-        '<p class="nota">Se comprar de novo daqui a um mês, digita o endereço outra vez. Não fica arquivo de quem mora onde.</p>';
+      doc.innerHTML = '<div class="faq-acc"><div class="faq-item open"><button class="faq-q" type="button"><span>Como entro no ranking?</span><span class="faq-sign">−</span></button><div class="faq-a"><p>Faça login antes de fechar o pedido. Quando o pagamento é confirmado, o valor soma no mês.</p></div></div></div>';
       return;
     }
     doc.innerHTML = '<p>Consulte os detalhes pelo chat ou WhatsApp.</p>';
   }
 
-  /* ================= loja + frete obrigatório ================= */
+  /* ================= loja + frete + cupom ================= */
   var WHATSAPP = "5522981551818";
-  var PRODUCTS = [
-    { name: "Prensado 5g", price: 25 },
-    { name: "MDMA", price: 50 },
-    { name: "Kit 20g", price: 80 }
-  ];
-  var FAIXAS_FRETE = [
-    [28900, 28902, "Centro", 5],
-    [28903, 28904, "Passagem", 6],
-    [28905, 28906, "Vila Nova", 6],
-    [28907, 28908, "Palmeiras / Braga", 7],
-    [28909, 28910, "Foguete", 8],
-    [28911, 28912, "Jardim Esperança", 7],
-    [28913, 28914, "São Cristóvão / Ogiva", 8],
-    [28915, 28916, "Porto do Carro", 7],
-    [28917, 28919, "Tamoios / Peró", 12]
-  ];
-  var qty = [0, 0, 0];
-  var freteEstado = { calculado: false, cep: "", bairro: "", taxaBase: 0, fora: false };
-  var shopEl = document.getElementById("shop");
-  var btnFinalizar = document.getElementById("btnFinalizar");
-  var shopCepEl = document.getElementById("shopCep");
-  var shopFreteMsg = document.getElementById("shopFreteMsg");
-  function fmt(v) { return "R$ " + v.toFixed(2).replace(".", ","); }
+  var PRODUCTS = [{ name: "Prensado 5g", price: 25 }, { name: "MDMA", price: 50 }, { name: "Kit 20g", price: 80 }];
+  var FAIXAS_FRETE = [[28900, 28902, "Centro", 5], [28903, 28904, "Passagem", 6], [28905, 28906, "Vila Nova", 6], [28907, 28908, "Palmeiras / Braga", 7], [28909, 28910, "Foguete", 8], [28911, 28912, "Jardim Esperança", 7], [28913, 28914, "São Cristóvão / Ogiva", 8], [28915, 28916, "Porto do Carro", 7], [28917, 28919, "Tamoios / Peró", 12]];
+  var qty = [0, 0, 0], freteEstado = { calculado: false, cep: "", bairro: "", taxaBase: 0, fora: false }, cupomAtivo = { codigo: "", valor: 0 };
+  var shopEl = document.getElementById("shop"), btnFinalizar = document.getElementById("btnFinalizar"), shopCepEl = document.getElementById("shopCep"), shopCupomEl = document.getElementById("shopCupom"), shopFreteMsg = document.getElementById("shopFreteMsg");
 
   function calculaFreteLoja() {
     var cep = (shopCepEl.value || "").replace(/\D/g, "");
-    if (cep.length !== 8) {
-      freteEstado = { calculado: false, cep: "", bairro: "", taxaBase: 0, fora: false };
-      shopFreteMsg.className = "shop-frete-msg erro";
-      shopFreteMsg.textContent = "Digite os 8 números do CEP para calcular o frete.";
-      atualizarCarrinho();
-      return;
-    }
-    var p5 = parseInt(cep.slice(0, 5), 10);
-    var achou = FAIXAS_FRETE.filter(function (f) { return p5 >= f[0] && p5 <= f[1]; })[0];
-    if (!achou) {
-      freteEstado = { calculado: true, cep: cep, bairro: "Fora de Cabo Frio", taxaBase: 0, fora: true };
-    } else {
-      freteEstado = { calculado: true, cep: cep, bairro: achou[2], taxaBase: achou[3], fora: false };
-    }
+    if (cep.length !== 8) { freteEstado = { calculado: false, cep: "", bairro: "", taxaBase: 0, fora: false }; shopFreteMsg.className = "shop-frete-msg erro"; shopFreteMsg.textContent = "Digite os 8 números do CEP."; atualizarCarrinho(); return; }
+    var p5 = parseInt(cep.slice(0, 5), 10), achou = FAIXAS_FRETE.filter(function (f) { return p5 >= f[0] && p5 <= f[1]; })[0];
+    freteEstado = achou ? { calculado: true, cep: cep, bairro: achou[2], taxaBase: achou[3], fora: false } : { calculado: true, cep: cep, bairro: "Fora de Cabo Frio", taxaBase: 0, fora: true };
     atualizarCarrinho();
   }
-
   document.getElementById("btnCalcShopFrete").addEventListener("click", calculaFreteLoja);
-  shopCepEl.addEventListener("input", function () {
-    var v = shopCepEl.value.replace(/\D/g, "").slice(0, 8);
-    shopCepEl.value = v.length > 5 ? v.slice(0, 5) + "-" + v.slice(5) : v;
-    if (freteEstado.calculado && v !== freteEstado.cep) {
-      freteEstado.calculado = false;
-      shopFreteMsg.className = "shop-frete-msg";
-      shopFreteMsg.textContent = "CEP alterado — clique em Calcular para atualizar.";
-      atualizarCarrinho();
-    }
-  });
-  shopCepEl.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") { e.preventDefault(); calculaFreteLoja(); }
+  shopCepEl.addEventListener("input", function () { var v = shopCepEl.value.replace(/\D/g, "").slice(0, 8); shopCepEl.value = v.length > 5 ? v.slice(0, 5) + "-" + v.slice(5) : v; });
+
+  document.getElementById("btnAplicarCupom").addEventListener("click", function () {
+    var cod = (shopCupomEl.value || "").trim().toUpperCase();
+    if (!cod) { cupomAtivo = { codigo: "", valor: 0 }; atualizarCarrinho(); return; }
+    fetch(API + "/api/cupom/" + encodeURIComponent(cod), { credentials: "include" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.valido) { cupomAtivo = { codigo: "", valor: 0 }; showToast((d && d.erro) || "Cupom inválido ou já usado."); atualizarCarrinho(); return; }
+        cupomAtivo = { codigo: cod, valor: Number(d.valor) || 0 };
+        showToast("Cupom aplicado: -" + fmt(cupomAtivo.valor));
+        atualizarCarrinho();
+      })
+      .catch(function () { showToast("Erro ao validar cupom."); });
   });
 
   function montarResumoPedido() {
-    var subtotal = 0;
-    var itensPayload = [];
-    var lines = ["Olá, Cabo Brisa! Quero fazer um pedido:"];
+    var subtotal = 0, itensPayload = [], lines = ["Olá, Cabo Brisa! Quero fazer um pedido:"];
     PRODUCTS.forEach(function (p, i) {
-      if (qty[i] > 0) {
-        var sub = qty[i] * p.price;
-        subtotal += sub;
-        itensPayload.push({ nome: p.name, qtd: qty[i], preco: p.price });
-        lines.push("• " + qty[i] + "× " + p.name + " — " + fmt(sub));
-      }
+      if (qty[i] > 0) { var sub = qty[i] * p.price; subtotal += sub; itensPayload.push({ nome: p.name, qtd: qty[i], preco: p.price }); lines.push("• " + qty[i] + "× " + p.name + " — " + fmt(sub)); }
     });
-
-    var freteValor = 0;
-    var textoFrete = "A combinar no WhatsApp";
-    if (freteEstado.fora) {
-      freteValor = 0;
-      textoFrete = "A combinar no WhatsApp (fora de Cabo Frio)";
-    } else {
-      freteValor = subtotal >= 80 ? 0 : freteEstado.taxaBase;
-      textoFrete = freteValor === 0 ? "Grátis (" + freteEstado.bairro + ")" : fmt(freteValor) + " (" + freteEstado.bairro + ")";
-    }
-    var totalFinal = subtotal + freteValor;
+    var desconto = Math.min(subtotal, cupomAtivo.valor || 0);
+    var freteValor = freteEstado.fora ? 0 : (subtotal >= 80 ? 0 : freteEstado.taxaBase);
+    var totalFinal = Math.max(0, subtotal - desconto) + freteValor;
     var cepFormatado = freteEstado.cep.slice(0, 5) + "-" + freteEstado.cep.slice(5);
     var s = sessaoLer();
-
     lines.push("Subtotal: " + fmt(subtotal));
+    if (desconto > 0) lines.push("Cupom (" + cupomAtivo.codigo + "): -" + fmt(desconto));
     lines.push("CEP: " + cepFormatado);
-    lines.push("Frete: " + textoFrete);
+    lines.push("Frete: " + (freteEstado.fora ? "A combinar" : (freteValor === 0 ? "Grátis" : fmt(freteValor))));
     lines.push("Total: " + fmt(totalFinal));
     if (s && s.nome) lines.push("Em nome de: " + s.nome);
-
-    return {
-      subtotal: subtotal,
-      freteValor: freteValor,
-      totalFinal: totalFinal,
-      textoFrete: textoFrete,
-      cepFormatado: cepFormatado,
-      itensPayload: itensPayload,
-      lines: lines,
-      s: s
-    };
+    return { subtotal: subtotal, desconto: desconto, freteValor: freteValor, totalFinal: totalFinal, cepFormatado: cepFormatado, itensPayload: itensPayload, lines: lines, s: s };
   }
 
   function atualizarCarrinho() {
     var subtotal = 0, items = 0;
     PRODUCTS.forEach(function (p, i) {
-      var sub = qty[i] * p.price;
-      subtotal += sub; items += qty[i];
-      document.getElementById("qty" + i).textContent = qty[i];
-      document.getElementById("sub" + i).textContent = fmt(sub);
-      document.getElementById("det" + i).textContent = qty[i] + " × " + fmt(p.price);
+      var sub = qty[i] * p.price; subtotal += sub; items += qty[i];
+      document.getElementById("qty" + i).textContent = qty[i]; document.getElementById("sub" + i).textContent = fmt(sub); document.getElementById("det" + i).textContent = qty[i] + " × " + fmt(p.price);
       document.getElementById("line" + i).classList.toggle("zero", qty[i] === 0);
       document.querySelector('.step-btn[data-act="-1"][data-i="' + i + '"]').disabled = qty[i] === 0;
     });
+    var desconto = Math.min(subtotal, cupomAtivo.valor || 0);
+    document.getElementById("lineDesconto").classList.toggle("zero", desconto <= 0);
+    document.getElementById("subDesconto").textContent = "-" + fmt(desconto);
+    document.getElementById("detDesconto").textContent = desconto > 0 ? cupomAtivo.codigo : "Nenhum aplicado";
 
-    var lineFrete = document.getElementById("lineFrete");
-    var subFrete = document.getElementById("subFrete");
-    var detFrete = document.getElementById("detFrete");
-    var freteValor = 0;
+    var lineFrete = document.getElementById("lineFrete"), subFrete = document.getElementById("subFrete"), detFrete = document.getElementById("detFrete"), freteValor = 0;
+    if (!freteEstado.calculado) { lineFrete.classList.add("zero"); subFrete.textContent = "Pendente"; detFrete.textContent = "Calcule o CEP para incluir"; }
+    else if (freteEstado.fora) { lineFrete.classList.remove("zero"); subFrete.textContent = "A combinar"; detFrete.textContent = "Fora de Cabo Frio"; shopFreteMsg.className = "shop-frete-msg fora"; shopFreteMsg.textContent = "Fora de Cabo Frio: frete a combinar no WhatsApp."; }
+    else { freteValor = subtotal >= 80 ? 0 : freteEstado.taxaBase; lineFrete.classList.remove("zero"); subFrete.textContent = freteValor === 0 ? "Grátis" : fmt(freteValor); detFrete.textContent = freteEstado.bairro; shopFreteMsg.className = "shop-frete-msg ok"; shopFreteMsg.textContent = freteEstado.bairro + ": frete " + (freteValor === 0 ? "grátis" : fmt(freteValor)) + "."; }
 
-    if (!freteEstado.calculado) {
-      lineFrete.classList.add("zero");
-      subFrete.textContent = "Pendente";
-      detFrete.textContent = "Calcule o CEP para incluir";
-    } else if (freteEstado.fora) {
-      lineFrete.classList.remove("zero");
-      subFrete.textContent = "A combinar";
-      detFrete.textContent = "Fora da região de Cabo Frio (WhatsApp)";
-      shopFreteMsg.className = "shop-frete-msg fora";
-      shopFreteMsg.textContent = "Fora de Cabo Frio: frete a combinar no WhatsApp.";
-    } else {
-      freteValor = subtotal >= 80 ? 0 : freteEstado.taxaBase;
-      lineFrete.classList.remove("zero");
-      subFrete.textContent = freteValor === 0 ? "Grátis" : fmt(freteValor);
-      detFrete.textContent = freteEstado.bairro + (subtotal >= 80 ? " (acima de R$ 80)" : "");
-      shopFreteMsg.className = "shop-frete-msg ok";
-      shopFreteMsg.textContent = freteValor === 0
-        ? freteEstado.bairro + ": frete grátis (acima de R$ 80)."
-        : freteEstado.bairro + ": frete " + fmt(freteValor) + " incluído.";
-    }
-
-    var totalFinal = subtotal + freteValor;
+    var totalFinal = Math.max(0, subtotal - desconto) + freteValor;
     document.getElementById("cartTotal").textContent = fmt(totalFinal);
     document.getElementById("cartEmpty").classList.toggle("show", items === 0);
-
-    var podeFinalizar = items > 0 && freteEstado.calculado;
-    if (!podeFinalizar) {
-      btnFinalizar.classList.add("disabled");
-      btnFinalizar.setAttribute("aria-disabled", "true");
-      btnFinalizar.href = "https://wa.me/" + WHATSAPP;
-    } else {
-      var resumo = montarResumoPedido();
-      btnFinalizar.classList.remove("disabled");
-      btnFinalizar.setAttribute("aria-disabled", "false");
-      btnFinalizar.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(resumo.lines.join("\n"));
-    }
+    var pode = items > 0 && freteEstado.calculado;
+    btnFinalizar.classList.toggle("disabled", !pode);
+    btnFinalizar.setAttribute("aria-disabled", pode ? "false" : "true");
+    if (pode) btnFinalizar.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(montarResumoPedido().lines.join("\n"));
   }
 
   Array.prototype.forEach.call(document.querySelectorAll(".step-btn"), function (btn) {
     btn.addEventListener("click", function () {
-      var i = parseInt(btn.getAttribute("data-i"), 10);
-      var d = parseInt(btn.getAttribute("data-act"), 10);
-      var before = qty[i];
-      qty[i] = Math.max(0, Math.min(99, qty[i] + d));
-      atualizarCarrinho();
-      if (qty[i] !== before) plimSound(d > 0, qty[i]);
+      var i = parseInt(btn.getAttribute("data-i"), 10), d = parseInt(btn.getAttribute("data-act"), 10), before = qty[i];
+      qty[i] = Math.max(0, Math.min(99, qty[i] + d)); atualizarCarrinho();
+      if (qty[i] !== before) plimSound(d > 0);
     });
   });
 
   btnFinalizar.addEventListener("click", function (e) {
-    if (qty[0] + qty[1] + qty[2] === 0) {
-      e.preventDefault();
-      showToast("Escolhe pelo menos um item pra finalizar o pedido.");
-      return;
-    }
-    if (!freteEstado.calculado) {
-      e.preventDefault();
-      showToast("Calcule o frete antes de finalizar o pedido.");
-      shopCepEl.focus();
-      return;
-    }
-    e.preventDefault();
-    finalizeSound();
-    var resumo = montarResumoPedido();
-    var codigoFallback = "CB" + String(Date.now()).slice(-6) + String(Math.floor(Math.random() * 90 + 10));
+    if (qty[0] + qty[1] + qty[2] === 0) { e.preventDefault(); showToast("Escolha pelo menos um item."); return; }
+    if (!freteEstado.calculado) { e.preventDefault(); showToast("Calcule o frete antes de finalizar."); shopCepEl.focus(); return; }
+    e.preventDefault(); finalizeSound();
+    var resumo = montarResumoPedido(), codigoFallback = "CB" + String(Date.now()).slice(-6);
+    var cupomCodigo = (shopCupomEl.value || "").trim().toUpperCase();
 
-    function concluirComCodigo(codigo) {
+    function concluir(codigo) {
       var num = String(codigo || codigoFallback).trim().toUpperCase();
       try { localStorage.setItem("cb_ultimo_pedido", num); } catch (err) {}
-      var texto = resumo.lines.concat(["Pedido: " + num]).join("\n");
-      var url = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(texto);
-      showToast("Pedido " + num + " gerado.");
-      window.open(url, "_blank", "noopener");
+      window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(resumo.lines.concat(["Pedido: " + num]).join("\n")), "_blank", "noopener");
     }
 
     fetch(API + "/api/pedidos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({
         codigo: codigoFallback,
         nome: (resumo.s && resumo.s.nome) || "Cliente Cabo Brisa",
@@ -2192,118 +1277,47 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         frete: resumo.freteValor,
         bairro: freteEstado.bairro,
         fora_regiao: freteEstado.fora,
-        obs: "Frete: " + resumo.textoFrete
+        cupom: cupomCodigo || undefined
       })
     })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        var codigoApi = data && (data.codigo || data.numero || data.pedido || data.id);
-        concluirComCodigo(codigoApi || codigoFallback);
-      })
-      .catch(function () {
-        concluirComCodigo(codigoFallback);
-      });
+      .then(function (data) { concluir(data && data.codigo); })
+      .catch(function () { concluir(codigoFallback); });
   });
 
   var cartWrap = document.getElementById("cartWrap"), cartToggle = document.getElementById("cartToggle");
-  cartToggle.addEventListener("click", function () {
-    var open = cartWrap.classList.toggle("open");
-    cartToggle.setAttribute("aria-expanded", open ? "true" : "false");
-  });
-
-  var shopTimer = null, homeTimer = null;
+  cartToggle.addEventListener("click", function () { var open = cartWrap.classList.toggle("open"); cartToggle.setAttribute("aria-expanded", open ? "true" : "false"); });
   function showShop() { shopEl.hidden = false; requestAnimationFrame(function () { shopEl.classList.add("open"); document.getElementById("shopTitle").focus({ preventScroll: true }); }); }
-  function hideShop() { shopEl.classList.remove("open"); cartWrap.classList.remove("open"); cartToggle.setAttribute("aria-expanded", "false"); setTimeout(function () { if (!shopEl.classList.contains("open")) shopEl.hidden = true; }, 600); }
-  function enterShop() {
-    if (inShop) return; if (introActive) finishIntro(); inShop = true; updateStreetGain(); breathSound(true);
-    clearTimeout(homeTimer); clearTimeout(mouseIdleTimer); clearTimeout(settleTimer);
-    sceneEl.style.transition = ""; sceneEl.style.transformOrigin = "50% 50%";
-    sceneEl.style.transform = reduced ? "" : "scale(" + currentCfg().zoom + ")";
-    resetPan(0.16); mainEl.classList.add("ui-hidden"); mainEl.setAttribute("aria-hidden", "true"); document.body.classList.add("in-shop");
-    shopTimer = setTimeout(function () { if (inShop) showShop(); }, reduced ? 60 : 980);
-  }
-  function exitShop() {
-    if (!inShop) return; inShop = false; updateStreetGain(); breathSound(false); clearTimeout(shopTimer); hideShop();
-    document.body.classList.remove("in-shop"); sceneEl.style.transform = "";
-    homeTimer = setTimeout(function () { if (inShop) return; mainEl.classList.remove("ui-hidden"); mainEl.removeAttribute("aria-hidden"); document.getElementById("btnLoja").focus({ preventScroll: true }); }, reduced ? 60 : 780);
-  }
+  function hideShop() { shopEl.classList.remove("open"); cartWrap.classList.remove("open"); setTimeout(function () { if (!shopEl.classList.contains("open")) shopEl.hidden = true; }, 600); }
+  function enterShop() { if (inShop) return; if (introActive) finishIntro(); inShop = true; updateStreetGain(); breathSound(); sceneEl.style.transform = reduced ? "" : "scale(" + currentCfg().zoom + ")"; mainEl.classList.add("ui-hidden"); document.body.classList.add("in-shop"); setTimeout(function () { if (inShop) showShop(); }, reduced ? 60 : 980); }
+  function exitShop() { if (!inShop) return; inShop = false; updateStreetGain(); breathSound(); hideShop(); document.body.classList.remove("in-shop"); sceneEl.style.transform = ""; setTimeout(function () { if (!inShop) mainEl.classList.remove("ui-hidden"); }, reduced ? 60 : 780); }
   document.getElementById("btnLoja").addEventListener("click", function () { plaqueTap(this, "shop", enterShop); });
   document.getElementById("btnVoltar").addEventListener("click", exitShop);
 
   var backdrop = document.getElementById("duvidasBackdrop");
-  function openDuvidas() { if (introActive) finishIntro(true); lastFocus = document.activeElement; modalOpen = true; faqOpen = true; updateStreetGain(); breathSound(true); resetPan(0.08); backdrop.hidden = false; requestAnimationFrame(function () { backdrop.classList.add("open"); }); }
-  function closeDuvidas() { modalOpen = false; faqOpen = false; updateStreetGain(); breathSound(false); backdrop.classList.remove("open"); setTimeout(function () { if (!backdrop.classList.contains("open")) backdrop.hidden = true; }, 400); }
+  function openDuvidas() { if (introActive) finishIntro(true); modalOpen = true; faqOpen = true; updateStreetGain(); breathSound(); backdrop.hidden = false; requestAnimationFrame(function () { backdrop.classList.add("open"); }); }
+  function closeDuvidas() { modalOpen = false; faqOpen = false; updateStreetGain(); breathSound(); backdrop.classList.remove("open"); setTimeout(function () { if (!backdrop.classList.contains("open")) backdrop.hidden = true; }, 350); }
   document.getElementById("btnDuvidas").addEventListener("click", function () { plaqueTap(this, "faq", abrirFaq); });
   document.getElementById("btnFecharDuvidas").addEventListener("click", closeDuvidas);
   backdrop.addEventListener("click", function (e) { if (e.target === backdrop) closeDuvidas(); });
 
-  /* ================= chat ao vivo ================= */
-  var chatBtn = document.getElementById("chatBtn"), chatPanel = document.getElementById("chatPanel"), chatLog = document.getElementById("chatLog");
-  var chatForm = document.getElementById("chatForm"), chatInput = document.getElementById("chatInput"), chatStatus = document.getElementById("chatStatus");
+  /* ================= chat ================= */
+  var chatBtn = document.getElementById("chatBtn"), chatPanel = document.getElementById("chatPanel"), chatLog = document.getElementById("chatLog"), chatForm = document.getElementById("chatForm"), chatInput = document.getElementById("chatInput"), chatStatus = document.getElementById("chatStatus");
   var chatAberto = false, chatTimer = null, chatUltimo = 0, chatVistos = {};
-  var chatChave = (function () {
-    var k = null;
-    try { k = localStorage.getItem("cb_chat"); } catch (e) {}
-    if (!k) { k = "c" + Math.random().toString(36).slice(2) + Date.now().toString(36); try { localStorage.setItem("cb_chat", k); } catch (e) {} }
-    return k;
-  })();
+  var chatChave = (function () { var k = null; try { k = localStorage.getItem("cb_chat"); } catch (e) {} if (!k) { k = "c" + Math.random().toString(36).slice(2); try { localStorage.setItem("cb_chat", k); } catch (e) {} } return k; })();
   function horaCurta(iso) { var d = iso ? new Date(iso) : new Date(); if (isNaN(d.getTime())) d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
-  function poeBolha(texto, minha, hora, id) {
-    if (id && chatVistos[id]) return;
-    if (id) chatVistos[id] = true;
-    var p = document.createElement("p"); p.className = "chat-msg" + (minha ? " mine" : " loja"); p.textContent = texto;
-    var h = document.createElement("span"); h.className = "hora"; h.textContent = hora || horaCurta();
-    p.appendChild(h); chatLog.appendChild(p); chatLog.scrollTop = chatLog.scrollHeight;
-  }
-  function buscaChat() {
-    fetch(API + "/api/chat?chave=" + encodeURIComponent(chatChave) + "&desde=" + chatUltimo)
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (!d || !d.mensagens) return;
-        chatStatus.textContent = "online agora";
-        d.mensagens.forEach(function (m) {
-          chatUltimo = Math.max(chatUltimo, m.id);
-          var minha = m.de === "cliente";
-          poeBolha(m.texto, minha, horaCurta(m.criado_em), m.id);
-          if (!minha && !chatAberto) chatBtn.classList.add("novo");
-        });
-      })
-      .catch(function () { chatStatus.textContent = "sem conexão"; });
-  }
-  function abreChat() {
-    if (chatAberto) return; if (introActive) finishIntro(true); chatAberto = true; chatBtn.classList.remove("novo");
-    resumeAudioFromGesture(); breathSound(true); chatPanel.hidden = false; chatBtn.setAttribute("aria-expanded", "true");
-    if (!chatTimer) { buscaChat(); chatTimer = setInterval(function () { if (!document.hidden) buscaChat(); }, 2500); }
-    requestAnimationFrame(function () { chatPanel.classList.add("open"); chatInput.focus({ preventScroll: true }); chatLog.scrollTop = chatLog.scrollHeight; });
-  }
-  function fechaChat() { if (!chatAberto) return; chatAberto = false; breathSound(false); chatPanel.classList.remove("open"); chatBtn.setAttribute("aria-expanded", "false"); setTimeout(function () { if (!chatAberto) chatPanel.hidden = true; }, 320); }
+  function poeBolha(texto, minha, hora, id) { if (id && chatVistos[id]) return; if (id) chatVistos[id] = true; var p = document.createElement("p"); p.className = "chat-msg" + (minha ? " mine" : " loja"); p.textContent = texto; var h = document.createElement("span"); h.className = "hora"; h.textContent = hora || horaCurta(); p.appendChild(h); chatLog.appendChild(p); chatLog.scrollTop = chatLog.scrollHeight; }
+  function buscaChat() { fetch(API + "/api/chat?chave=" + encodeURIComponent(chatChave) + "&desde=" + chatUltimo, { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (!d || !d.mensagens) return; chatStatus.textContent = "online agora"; d.mensagens.forEach(function (m) { chatUltimo = Math.max(chatUltimo, m.id); var minha = m.de === "cliente"; poeBolha(m.texto, minha, horaCurta(m.criado_em), m.id); if (!minha && !chatAberto) chatBtn.classList.add("novo"); }); }).catch(function () { chatStatus.textContent = "sem conexão"; }); }
+  function abreChat() { if (chatAberto) return; if (introActive) finishIntro(true); chatAberto = true; chatBtn.classList.remove("novo"); chatPanel.hidden = false; if (!chatTimer) { buscaChat(); chatTimer = setInterval(function () { if (!document.hidden) buscaChat(); }, 2500); } requestAnimationFrame(function () { chatPanel.classList.add("open"); chatInput.focus({ preventScroll: true }); }); }
+  function fechaChat() { if (!chatAberto) return; chatAberto = false; chatPanel.classList.remove("open"); setTimeout(function () { if (!chatAberto) chatPanel.hidden = true; }, 320); }
   chatBtn.addEventListener("click", function () { if (chatAberto) fechaChat(); else abreChat(); });
   document.getElementById("chatClose").addEventListener("click", fechaChat);
-  function enviaChat(texto) {
-    var limpo = String(texto || "").trim().slice(0, 400);
-    if (!limpo) { chatInput.focus(); return; }
-    chatInput.value = "";
-    plimSound(true);
-    var s = sessaoLer();
-    fetch(API + "/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chave: chatChave, nome: s && s.nome ? s.nome : "", texto: limpo })
-    }).then(function (r) {
-      if (!r.ok) throw new Error("falhou");
-      chatStatus.textContent = "online agora";
-      buscaChat();
-    }).catch(function () {
-      chatStatus.textContent = "sem conexão";
-      showToast("Não foi possível enviar a mensagem agora.");
-    });
-  }
-  chatForm.addEventListener("submit", function (e) { e.preventDefault(); enviaChat(chatInput.value); });
+  chatForm.addEventListener("submit", function (e) { e.preventDefault(); var limpo = (chatInput.value || "").trim().slice(0, 400); if (!limpo) return; chatInput.value = ""; var s = sessaoLer(); fetch(API + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ chave: chatChave, nome: s && s.nome ? s.nome : "", texto: limpo }) }).then(function () { buscaChat(); }); });
   buscaChat();
-  setInterval(function () { if (!document.hidden && !chatAberto) buscaChat(); }, 15000);
 
   atualizarPlaqueLogin();
   atualizarCarrinho();
+  sincronizarSessaoApi();
   try { positionNeon(); applyNeon(); enterWaiting(); } catch (e) { document.body.classList.remove("intro"); document.body.classList.add("layers-on"); showButtons(true); }
 })();
 </script>
