@@ -38,7 +38,7 @@ body.in-shop .scene { transform: scale(var(--zoom, 2.2)); filter: brightness(.9)
 .glow-name { --o: .46; background: radial-gradient(rgba(255,246,230,.52) 0%, rgba(255,238,214,.22) 34%, rgba(255,232,200,.07) 58%, rgba(255,232,200,.02) 78%, rgba(255,232,200,0) 100%); }
 .glow-street { --o: .32; background: radial-gradient(rgba(0,255,165,.42) 0%, rgba(0,230,140,.16) 40%, rgba(0,230,140,.05) 66%, rgba(0,230,140,0) 100%); }
 .dimmer { position: absolute; pointer-events: none; transform: translate(-50%, -50%); opacity: 0; will-change: opacity; transition: opacity .05s linear; border-radius: 50%; background: radial-gradient(rgba(2,7,9,.94) 0%, rgba(2,7,9,.72) 38%, rgba(2,7,9,.34) 62%, rgba(2,7,9,0) 78%); }
-.dimmer-letter { border-radius: 40%; background: radial-gradient(rgba(9,11,13,.88) 0%, rgba(9,11,13,.56) 42%, rgba(9,11,13,.22) 66%, rgba(9,11,13,0) 80%); }
+.dimmer-letter { border-radius: 50%; background: radial-gradient(rgba(5,11,20,.72) 0%, rgba(5,11,20,.32) 55%, rgba(5,11,20,0) 80%); }
 .dimmer-entrega { border-radius: 35%; background: radial-gradient(rgba(4,9,11,.9) 0%, rgba(4,9,11,.62) 42%, rgba(4,9,11,.26) 66%, rgba(4,9,11,0) 80%); }
 .dimmer-street { background: radial-gradient(rgba(1,6,7,.64) 0%, rgba(1,6,7,.4) 42%, rgba(1,6,7,.16) 64%, rgba(1,6,7,0) 78%); }
 body.intro .scene { filter: brightness(.52) saturate(.66); }
@@ -57,8 +57,7 @@ body.in-shop .scene-shade { opacity: 1; }
 }
 main { position: fixed; inset: 0; z-index: 5; pointer-events: none; transition: opacity .5s, visibility linear; }
 main.ui-hidden { opacity: 0; visibility: hidden; transition: opacity .5s, visibility linear .5s; }
-.scene { touch-action: none; cursor: grab; user-select: none; }
-.scene.dragging { cursor: grabbing; }
+.scene { touch-action: manipulation; cursor: pointer; user-select: none; }
 .palm-canvas { position: absolute; pointer-events: none; will-change: transform; }
 nav.plaques { position: absolute; z-index: 6; display: flex; gap: .5em; flex-wrap: nowrap; transition: opacity .45s, visibility linear; }
 body.in-shop nav.plaques { opacity: 0; visibility: hidden; transition: opacity .45s, visibility linear .45s; }
@@ -182,15 +181,11 @@ body.in-shop .plaque { pointer-events: none; }
 .panel { background: rgba(5,9,22,.9); border: 1px solid rgba(255,255,255,.16); border-radius: 20px; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
 .modal-backdrop { position: fixed; inset: 0; z-index: 10; padding: 18px; display: flex; align-items: center; justify-content: center; background: rgba(1,2,8,.72); opacity: 0; visibility: hidden; transition: opacity .3s, visibility linear .3s; }
 .modal-backdrop.open { opacity: 1; visibility: visible; transition: opacity .3s; }
-.modal { position: relative; width: min(450px, 100%); padding: 28px 26px 24px; transform: translateY(14px) scale(.98); transition: transform .3s; max-height: 88vh; overflow-y: auto; }
+.modal { position: relative; width: min(520px, 100%); padding: 28px 26px 24px; transform: translateY(14px) scale(.98); transition: transform .3s; max-height: 88vh; overflow-y: auto; }
 .modal-backdrop.open .modal { transform: none; }
 .modal h2 { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 31px; color: #ffd400; -webkit-text-stroke: 1px #fff; text-shadow: 0 0 14px rgba(255,212,0,.6); margin-bottom: 6px; }
 .modal-close { position: absolute; top: 14px; right: 14px; appearance: none; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(4,8,20,.5); color: #fff; font-family: inherit; font-size: 19px; line-height: 1; }
 .modal-close:hover, .modal-close:focus-visible { border-color: #fff; outline: none; }
-.faq-row { display: flex; gap: 13px; padding: 15px 0; border-bottom: 1px solid rgba(255,255,255,.12); }
-.faq-row i { flex: 0 0 auto; width: 11px; height: 11px; border-radius: 50%; margin-top: 5px; background: var(--c); box-shadow: 0 0 9px var(--c); }
-.faq-row h3 { font-size: 15.5px; font-weight: 700; margin-bottom: 3px; }
-.faq-row p { font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.8); }
 .modal .btn-finalizar { display: block; margin-top: 20px; padding: 16px 20px; }
 .login-modal { border-color: rgba(53,182,255,.55); box-shadow: 0 18px 50px rgba(0,0,0,.5), 0 0 26px rgba(53,182,255,.28); }
 .login-modal h2 { color: #eaf6ff; -webkit-text-stroke: 0; text-shadow: 0 0 6px rgba(255,255,255,.85), 0 0 18px rgba(53,182,255,.85); letter-spacing: .06em; text-transform: uppercase; }
@@ -212,7 +207,7 @@ body.in-shop .menu-btn, body.waiting .menu-btn, body.intro .menu-btn { opacity: 
 .sheet { position: fixed; inset: 0; z-index: 20; }
 .sheet[hidden] { display: none; }
 .sheet-bg { position: absolute; inset: 0; background: rgba(1,2,8,.76); }
-.sheet-box { position: absolute; top: 0; right: 0; bottom: 0; width: min(390px, 92vw); background: rgba(5,9,20,.98); border-left: 1px solid rgba(255,255,255,.18); box-shadow: -24px 0 60px rgba(0,0,0,.6); padding: 20px 18px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; }
+.sheet-box { position: absolute; top: 0; right: 0; bottom: 0; width: min(410px, 94vw); background: rgba(5,9,20,.98); border-left: 1px solid rgba(255,255,255,.18); box-shadow: -24px 0 60px rgba(0,0,0,.6); padding: 20px 18px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .sheet-head h2 { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 25px; color: #ffd400; -webkit-text-stroke: .8px #fff; text-shadow: 0 0 14px rgba(255,212,0,.55); }
 .sheet-close { appearance: none; cursor: pointer; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(4,8,20,.5); color: #fff; font-family: inherit; font-size: 18px; line-height: 1; }
@@ -239,6 +234,9 @@ body.in-shop .menu-btn, body.waiting .menu-btn, body.intro .menu-btn { opacity: 
 .faq-a { display: none; padding: 0 14px 13px; border-top: 1px solid rgba(255,255,255,.08); }
 .faq-item.open .faq-a { display: block; }
 .faq-a p { margin: 10px 0 0; font-size: 13.5px; line-height: 1.55; color: rgba(255,255,255,.82); }
+.faq-footer-box { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.14); }
+.faq-footer-box h3 { font-family: "Baloo 2", system-ui, sans-serif; font-size: 16px; letter-spacing: .04em; text-transform: uppercase; color: #fff; margin-bottom: 4px; }
+.faq-footer-box p { font-size: 13px; color: rgba(255,255,255,.72); }
 .btn-sec { appearance: none; cursor: pointer; display: block; width: 100%; padding: 13px; border-radius: 999px; background: none; color: #fff; border: 1px solid rgba(255,255,255,.3); font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .btn-sec:hover { border-color: #00ff96; color: #00ff96; }
 .campo { margin-bottom: 10px; }
@@ -301,15 +299,6 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 .chat-form input { flex: 1 1 0; min-width: 0; padding: 11px 12px; border-radius: 11px; background: rgba(2,9,16,.7); border: 1px solid rgba(0,255,150,.4); color: #fff; font-family: inherit; font-size: 16px; }
 .chat-send { appearance: none; cursor: pointer; flex: 0 0 auto; width: 44px; border-radius: 11px; border: 1px solid #00ff96; background: rgba(0,255,150,.18); color: #fff; display: flex; align-items: center; justify-content: center; }
 .chat-send svg { width: 18px; height: 18px; }
-.plaque.lit.tap-flicker, body.btns-settled .plaque.lit.tap-flicker { animation: .32s linear 0s 1 normal both running plaqueTapFlicker; }
-@keyframes plaqueTapFlicker {
-  0% { opacity: 1; filter: brightness(1.65); }
-  14% { opacity: .12; filter: brightness(.55); }
-  30% { opacity: 1; filter: brightness(1.8); }
-  46% { opacity: .16; filter: brightness(.6); }
-  62% { opacity: 1; filter: brightness(1.55); }
-  100% { opacity: 1; filter: brightness(1.15); }
-}
 @media (prefers-reduced-motion: reduce) {
   .grain, .thumb img, .plaque.lit, .plaque.lit:hover, .plaque.lit:focus-visible, .plaque.lit:active, .tap-prompt { animation: none; }
   .scene-shade, main, .shop, .modal, .modal-backdrop, .cart-detail, .chat-panel { transition: none; }
@@ -491,28 +480,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 <div class="modal-backdrop" id="duvidasBackdrop" hidden>
   <div class="panel modal" role="dialog" aria-modal="true" aria-labelledby="duvidasTitle">
     <button class="modal-close" id="btnFecharDuvidas" type="button" aria-label="Fechar dúvidas">✕</button>
-    <h2 id="duvidasTitle">Dúvidas</h2>
-    <div class="faq-row" style="--c:#2fb9ff">
-      <i aria-hidden="true"></i>
-      <div>
-        <h3>Entrega</h3>
-        <p>Atendemos toda a região de Cabo Frio com taxa incluída no pedido. Para fora da região, combinamos pelo WhatsApp.</p>
-      </div>
-    </div>
-    <div class="faq-row" style="--c:#ff4fa3">
-      <i aria-hidden="true"></i>
-      <div>
-        <h3>Pagamento no Pix</h3>
-        <p>Pagamento via Pix: a chave vai no WhatsApp junto com a confirmação do pedido.</p>
-      </div>
-    </div>
-    <div class="faq-row" style="--c:#ffd400">
-      <i aria-hidden="true"></i>
-      <div>
-        <h3>Horário</h3>
-        <p>Não trabalhamos com dias ou horários fixos. A disponibilidade e a previsão de saída são alinhadas pelo WhatsApp.</p>
-      </div>
-    </div>
+    <h2 id="duvidasTitle">Perguntas frequentes</h2>
+    <div id="duvidasFaqBody"></div>
     <a class="btn-finalizar" href="https://wa.me/5522981551818?text=Ol%C3%A1%2C%20Cabo%20Brisa!%20Tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">Chamar no WhatsApp</a>
   </div>
 </div>
@@ -598,11 +567,12 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   var API = "https://api.cabostore.de";
   var IMG_BASE = "https://cabostore.de/";
 
-  /* ================= áudio WebAudio (base do seu exemplo, master em 0.55) ================= */
+  /* ================= áudio WebAudio ================= */
   var MASTER_VOL = 0.55;
   var somLigado = true;
   var audioCtx = null, masterGain = null;
   var soundBtn = document.getElementById("soundBtn");
+  var clickStep = 0;
 
   function garantirAudio() {
     if (!audioCtx) {
@@ -648,8 +618,11 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }
   function tec(freq) { tom(freq || 660, 0.06, "square", 0.035); }
   function plim(adicionar) {
-    if (adicionar === false) tom(620, 0.12, "triangle", 0.06, 460);
-    else tom(920, 0.12, "triangle", 0.06, 1180);
+    var vars = [1.0, 1.07, 0.94];
+    var m = vars[clickStep % vars.length];
+    clickStep++;
+    if (adicionar === false) tom(640 * m, 0.12, "triangle", 0.06, 460 * m);
+    else tom(920 * m, 0.12, "triangle", 0.06, 1220 * m);
   }
   function somNeon() {
     if (!somLigado) return;
@@ -683,8 +656,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     offCactus:  { cx: .467, cy: .402, rx: .078, ry: .088 },
     offEntrega: { cx: .660, cy: .561, rx: .078, ry: .034 },
     offStreet:  { cx: .485, cy: .865, rx: .270, ry: .165 },
-    letters: { cy: .486, ry: .030, rx: .023, centers: [.350, .382, .412, .448, .497, .529, .550, .574, .604] },
-    palm: { file: "fachada-vertical.webp", rect: { x: .600, y: .110, w: .400, h: .390 }, crown: { x: .922, y: .412 }, feather: [.10, .02, .10, .10], disp: .080 },
+    letters: { cy: .488, ry: .030, rx: .023, centers: [.350, .382, .412, .448, .497, .529, .550, .574, .604] },
     plaques: { cx: .477, cy: .521, w: .305, font: .0185 }
   };
   var HOR = {
@@ -695,8 +667,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     offCactus:  { cx: .494, cy: .298, rx: .064, ry: .152 },
     offEntrega: { cx: .636, cy: .552, rx: .052, ry: .042 },
     offStreet:  { cx: .500, cy: .920, rx: .205, ry: .115 },
-    letters: { cy: .438, ry: .048, rx: .017, centers: [.407, .431, .453, .479, .515, .538, .553, .571, .592] },
-    palm: { file: "fachada-horizontal.jpg", rect: { x: .575, y: 0, w: .425, h: .420 }, crown: { x: .837, y: .238 }, feather: [.09, .02, .012, .13], disp: .049 },
+    letters: { cy: .440, ry: .048, rx: .017, centers: [.407, .431, .453, .479, .515, .538, .553, .571, .592] },
     plaques: { cx: .500, cy: .486, w: .190, font: .0088 }
   };
   var sceneEl = document.getElementById("scene");
@@ -734,7 +705,16 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }
   window.addEventListener("resize", positionNeon);
 
-  /* ================= introdução (inicia com somNeon + acendimento) ================= */
+  function hitNeon(cfgBox, clientX, clientY) {
+    if (!stageEl || !cfgBox) return false;
+    var r = stageEl.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    var nx = (clientX - r.left) / r.width;
+    var ny = (clientY - r.top) / r.height;
+    return Math.abs(nx - cfgBox.x) <= cfgBox.w * 0.58 && Math.abs(ny - cfgBox.y) <= cfgBox.h * 0.58;
+  }
+
+  /* ================= introdução ================= */
   var introDone = false, introActive = true, waiting = true, buttonsShown = false, introTimers = [], INTRO_MS = 2700;
   var plaqueEls = Array.prototype.slice.call(document.querySelectorAll(".plaque"));
   function showButtons(instant) {
@@ -787,6 +767,26 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     else if (introActive) finishIntro(true);
   }, true);
 
+  sceneEl.addEventListener("click", function (e) {
+    if (inShop || waiting || introActive) return;
+    if (e.target.closest && (e.target.closest(".plaque") || e.target.closest("#soundBtn") || e.target.closest("#chatBtn") || e.target.closest("#btnMenu"))) return;
+    var cfg = currentCfg();
+    if (hitNeon(cfg.cactus, e.clientX, e.clientY)) {
+      neon.cactus = 0.85; applyNeon();
+      setTimeout(function () { neon.cactus = 0; applyNeon(); }, 110);
+      tec(920); plim(true);
+      showToast("Cacto aceso — Cabo Brisa.");
+      return;
+    }
+    if (hitNeon(cfg.name, e.clientX, e.clientY)) {
+      for (var i = 0; i < neon.letters.length; i++) neon.letters[i] = 0.7;
+      applyNeon();
+      setTimeout(function () { for (var j = 0; j < neon.letters.length; j++) neon.letters[j] = 0; applyNeon(); }, 130);
+      tec(660);
+      enterShop();
+    }
+  });
+
   /* ================= utilitários e sessão ================= */
   var API_BASE = API, IMG = IMG_BASE;
   var toast = document.getElementById("toast"), toastTimer = null;
@@ -838,7 +838,38 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       .catch(function () { erroEl.textContent = "Sem conexão com o servidor."; });
   });
 
-  /* ================= menu & painéis (preservados) ================= */
+  /* ================= FAQ acordeão fiel aos prints ================= */
+  function renderFaqHtml() {
+    return (
+      '<p class="nota">O que todo mundo pergunta antes do primeiro pedido.</p>' +
+      '<div class="faq-acc">' +
+        '<div class="faq-item open"><button class="faq-q" type="button"><span>Como recebo o pacote anonimamente?</span><span class="faq-sign">−</span></button><div class="faq-a"><p>Você não cria cadastro e não manda documento nenhum. O pedido sai do carrinho, vai para o WhatsApp ou Telegram com o número do pedido e o endereço que você digitou. O motoboy chega, entrega na porta e vai embora. Ninguém na portaria precisa saber o que é.</p><p>Se preferir, você pode digitar só o primeiro nome no perfil. Serve apenas para o entregador te chamar.</p></div></div>' +
+        '<div class="faq-item open"><button class="faq-q" type="button"><span>Chega em quanto tempo?</span><span class="faq-sign">−</span></button><div class="faq-a"><p>Em Cabo Frio, de 30 a 60 minutos depois do Pix confirmado, conforme a fila do dia.</p><p>Interior e Búzios têm janela maior, combinada no chat antes de sair. A entrega é feita pela própria casa, com horário de funcionamento.</p><p>Você acompanha o status pelo código do pedido.</p></div></div>' +
+        '<div class="faq-item"><button class="faq-q" type="button"><span>É seguro? Meu endereço fica registrado?</span><span class="faq-sign">+</span></button><div class="faq-a"><p>É seguro. O endereço existe só no pedido em aberto, para o entregador chegar. Depois da entrega ele é apagado.</p><p>A loja não guarda seu nome completo, seu CPF nem seu e-mail. E seu histórico do WhatsApp é apagado depois de 24h.</p><p>Se você comprar de novo daqui a um mês, digita o endereço outra vez. Não fica arquivo de quem mora onde.</p></div></div>' +
+        '<div class="faq-item"><button class="faq-q" type="button"><span>Como pago? Aparece meu nome?</span><span class="faq-sign">+</span></button><div class="faq-a"><p>Pix. A chave é mandada no WhatsApp depois que o pedido é conferido, e o comprovante volta pelo mesmo chat.</p><p>Se a chave for aleatória, não aparece nome nenhum para você. Se aparecer um nome, é só da conta que recebe — nada fica ligado ao seu endereço.</p></div></div>' +
+        '<div class="faq-item"><button class="faq-q" type="button"><span>Dá para confiar no peso?</span><span class="faq-sign">+</span></button><div class="faq-a"><p>Prensado a R$ 5 a grama, mínimo de 5 g. A amostra de 1 g é grátis na primeira compra, você paga só a entrega.</p><p>O material sai embalado e fechado. Se o peso vier errado, resolve no chat com o mesmo número de pedido.</p></div></div>' +
+        '<div class="faq-item"><button class="faq-q" type="button"><span>A embalagem é discreta?</span><span class="faq-sign">+</span></button><div class="faq-a"><p>Sim. Vai fechada, sem marca e sem cheiro escapando. Cabe na mão, dá para receber na portaria ou na recepção do prédio sem explicação.</p></div></div>' +
+        '<div class="faq-item"><button class="faq-q" type="button"><span>E se ninguém estiver em casa na hora?</span><span class="faq-sign">+</span></button><div class="faq-a"><p>Avisa antes no chat. O entregador espera alguns minutos e, se não tiver ninguém, volta no mesmo dia ou combina outro horário com você.</p><p>Endereço errado ou incompleto é o motivo mais comum de atraso. Confere rua, número e bairro antes de enviar.</p></div></div>' +
+        '<div class="faq-item"><button class="faq-q" type="button"><span>Vocês entregam fora de Cabo Frio?</span><span class="faq-sign">+</span></button><div class="faq-a"><p>Atendemos Cabo Frio, o interior do município e Armação dos Búzios. Calcule pelo CEP no carrinho para ver a taxa.</p><p>Se o CEP não for aceito, chama no chat que a gente vê caso a caso.</p></div></div>' +
+      '</div>' +
+      '<div class="faq-footer-box"><h3>INDIQUE E GANHE</h3><p>R$ 2 de desconto para quem usa seu código.</p></div>'
+    );
+  }
+  document.getElementById("duvidasFaqBody").innerHTML = renderFaqHtml();
+
+  function wireFaqAccordion(container) {
+    container.addEventListener("click", function (e) {
+      var faqBtn = e.target.closest && e.target.closest(".faq-q");
+      if (!faqBtn) return;
+      tec(680);
+      var item = faqBtn.closest(".faq-item"); if (!item) return;
+      var aberto = item.classList.toggle("open");
+      var sign = faqBtn.querySelector(".faq-sign"); if (sign) sign.textContent = aberto ? "−" : "+";
+    });
+  }
+  wireFaqAccordion(document.getElementById("duvidasFaqBody"));
+
+  /* ================= menu & painéis ================= */
   var MENU = [
     { id: "como", titulo: "Como funciona", cor: "#00ff96" },
     { id: "calc", titulo: "Calculadora e quiz", cor: "#2fb9ff" },
@@ -863,7 +894,6 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   document.getElementById("btnMenu").addEventListener("click", abrirMenu);
   document.getElementById("sheetClose").addEventListener("click", fecharMenu);
   document.getElementById("sheetBg").addEventListener("click", fecharMenu);
-  function abrirFaq() { abrirMenu(); abrirPainel("faq"); }
 
   function renderListaAvaliacoes(listaEl, lista) {
     if (!Array.isArray(lista) || !lista.length) { listaEl.innerHTML = '<p class="vazio">Nenhuma avaliação ainda.</p>'; return; }
@@ -1006,12 +1036,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       return;
     }
     if (id === "faq") {
-      doc.innerHTML =
-        '<div class="faq-acc">' +
-          '<div class="faq-item open"><button class="faq-q" type="button"><span>Como entro no ranking?</span><span class="faq-sign">−</span></button><div class="faq-a"><p>Faça login antes de fechar o pedido. Quando o pagamento é confirmado, o valor soma no mês.</p></div></div>' +
-          '<div class="faq-item"><button class="faq-q" type="button"><span>Como funciona a entrega?</span><span class="faq-sign">+</span></button><div class="faq-a"><p>Calcule o CEP no SHOP. Compras a partir de R$ 80,00 têm frete local grátis em Cabo Frio.</p></div></div>' +
-          '<div class="faq-item"><button class="faq-q" type="button"><span>Posso usar cupom?</span><span class="faq-sign">+</span></button><div class="faq-a"><p>Sim, digite o código no campo de cupom do SHOP e clique em Aplicar antes de finalizar.</p></div></div>' +
-        '</div>';
+      doc.innerHTML = renderFaqHtml();
     }
   }
 
