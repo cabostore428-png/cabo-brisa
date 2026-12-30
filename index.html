@@ -280,7 +280,8 @@ body.waiting .tap-prompt { opacity: 1; visibility: visible; pointer-events: auto
 }
 .sound-btn { position: fixed; z-index: 9; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; color: rgba(255,255,255,.82); background: rgba(3,10,16,.55); border: 1px solid rgba(255,255,255,.26); box-shadow: 0 0 14px rgba(0,0,0,.35); transition: opacity .45s, color .25s, border-color .25s, visibility linear; }
 .sound-btn svg { width: 21px; height: 21px; display: block; }
-.sound-btn .slash { display: none; }
+.sound-btn .waves { display: none; }
+.sound-btn .slash { display: block; }
 .sound-btn.muted { color: rgba(255,255,255,.42); }
 .sound-btn.muted .waves { display: none; }
 .sound-btn.muted .slash { display: block; }
@@ -480,7 +481,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         <strong id="cartTotal">R$ 0,00</strong>
         <span class="chev" aria-hidden="true">▲</span>
       </button>
-      <a class="btn-finalizar disabled" id="btnFinalizar" href="https://wa.me/5522981551818" target="_blank" rel="noopener" aria-disabled="true">Finalizar</a>
+      <a class="btn-finalizar disabled" id="btnFinalizar" href="https://wa.me/5522981551818" rel="noopener" aria-disabled="true">Finalizar</a>
     </div>
   </div>
 </section>
@@ -490,7 +491,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     <button class="modal-close" id="btnFecharDuvidas" type="button" aria-label="Fechar dúvidas">✕</button>
     <h2 id="duvidasTitle">Perguntas frequentes</h2>
     <div id="duvidasFaqBody"></div>
-    <a class="btn-finalizar" href="https://wa.me/5522981551818?text=Ol%C3%A1%2C%20Cabo%20Brisa!%20Tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">Chamar no WhatsApp</a>
+    <a class="btn-finalizar" href="https://wa.me/5522981551818?text=Ol%C3%A1%2C%20Cabo%20Brisa!%20Tenho%20uma%20d%C3%BAvida." rel="noopener">Chamar no WhatsApp</a>
   </div>
 </div>
 
@@ -1705,7 +1706,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   /* ================= loja ================= */
   var WHATSAPP = "5522981551818";
   var PRODUCTS = [{ name: "Prensado 5g", price: 25 }, { name: "MDMA", price: 50 }, { name: "Kit 20g", price: 80 }];
-  var FAIXAS_FRETE = [[28900, 28902, "Centro", 5], [28903, 28904, "Passagem", 6], [28905, 28906, "Vila Nova", 6], [28907, 28908, "Palmeiras / Braga", 7], [28909, 28910, "Foguete", 8], [28911, 28912, "Jardim Esperança", 7], [28913, 28914, "São Cristóvão / Ogiva", 8], [28915, 28916, "Porto do Carro", 7], [28917, 28919, "Tamoios / Peró", 12]];
+  var FAIXAS_FRETE = [[28900, 28902, "Centro", 5], [28903, 28904, "Passagem", 6], [28905, 28906, "Vila Nova", 6], [28907, 28908, "Palmeiras / Braga", 7], [28909, 28910, "Foguete", 8], [28911, 28912, "Jardim Esperança", 7], [28913, 28914, "São Cristóvão / Ogiva", 8], [28915, 28916, "Porto do Carro", 7], [28917, 28929, "Tamoios / Peró / Região", 12]];
   var qty = [0, 0, 0], freteEstado = { calculado: false, cep: "", bairro: "", taxaBase: 0, fora: false }, cupomAtivo = { codigo: "", valor: 0 };
   var shopEl = document.getElementById("shop"), btnFinalizar = document.getElementById("btnFinalizar"), shopCepEl = document.getElementById("shopCep"), shopCupomEl = document.getElementById("shopCupom"), shopFreteMsg = document.getElementById("shopFreteMsg");
   var qtyEls = [document.getElementById("qty0"), document.getElementById("qty1"), document.getElementById("qty2")];
@@ -1795,20 +1796,33 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (qty[0] + qty[1] + qty[2] === 0) { e.preventDefault(); showToast("Escolha pelo menos um item."); return; }
     if (!freteEstado.calculado) { e.preventDefault(); showToast("Calcule o frete antes de finalizar."); shopCepEl.focus(); return; }
     e.preventDefault(); tec(880);
-    var resumo = montarResumoPedido(), codigoFallback = "CB" + String(Date.now()).slice(-6), cupomCodigo = cupomAtivo.codigo || undefined;
-    var win = null;
-    try { win = window.open("", "_blank", "noopener"); } catch (err) {}
-    function concluir(codigo) {
-      var num = String(codigo || codigoFallback).trim().toUpperCase();
-      try { localStorage.setItem("cb_ultimo_pedido", num); } catch (err) {}
-      var url = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(resumo.lines.concat(["Pedido: " + num]).join("\n"));
-      if (win && !win.closed) {
-        try { win.location.href = url; return; } catch (err) {}
-      }
-      window.open(url, "_blank", "noopener");
-    }
-    fetch(API_BASE + "/api/pedidos", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ codigo: codigoFallback, nome: (resumo.s && resumo.s.nome) || "Cliente Cabo Brisa", telefone: (resumo.s && resumo.s.zap) || "", endereco: "CEP " + resumo.cepFormatado + " — " + (freteEstado.bairro || "Cabo Frio"), itens: resumo.itensPayload, frete: resumo.freteValor, bairro: freteEstado.bairro, fora_regiao: freteEstado.fora, cupom: cupomCodigo }) })
-      .then(function (r) { return r.ok ? r.json() : null; }).then(function (data) { concluir(data && data.codigo); }).catch(function () { concluir(codigoFallback); });
+    var resumo = montarResumoPedido();
+    var codigo = "CB" + String(Date.now()).slice(-6);
+    var cupomCodigo = cupomAtivo.codigo || undefined;
+    try { localStorage.setItem("cb_ultimo_pedido", codigo); } catch (err) {}
+
+    var payload = JSON.stringify({
+      codigo: codigo,
+      nome: (resumo.s && resumo.s.nome) || "Cliente Cabo Brisa",
+      telefone: (resumo.s && resumo.s.zap) || "",
+      endereco: "CEP " + resumo.cepFormatado + " — " + (freteEstado.bairro || "Cabo Frio"),
+      itens: resumo.itensPayload,
+      frete: resumo.freteValor,
+      bairro: freteEstado.bairro,
+      fora_regiao: freteEstado.fora,
+      cupom: cupomCodigo
+    });
+
+    fetch(API_BASE + "/api/pedidos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      keepalive: true,
+      body: payload
+    }).catch(function () {});
+
+    var url = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(resumo.lines.concat(["Pedido: " + codigo]).join("\n"));
+    window.location.href = url;
   });
 
   var cartWrap = document.getElementById("cartWrap"), cartToggle = document.getElementById("cartToggle"), mainEl = document.getElementById("home");
