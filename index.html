@@ -168,6 +168,8 @@ body.in-shop .plaque { pointer-events: none; }
 .cart-empty { display: none; font-size: 14px; color: rgba(255,255,255,.66); }
 .cart-empty.show { display: block; }
 .cart-note { margin-top: 12px; padding-top: 11px; border-top: 1px dashed rgba(255,255,255,.24); font-size: 12.5px; line-height: 1.45; color: rgba(255,255,255,.62); }
+.site-footer { margin-top: 10px; padding: 6px 12px 2px; text-align: center; font-size: 12.5px; line-height: 1.5; color: rgba(255,255,255,.78); }
+.site-footer a { color: #00ff96; text-decoration: underline; text-underline-offset: 3px; }
 @media (min-width: 921px) {
   .products { flex-direction: row; align-items: center; gap: clamp(20px, 4vw, 64px); }
   .product, .product:nth-child(2) { flex-direction: column; text-align: center; justify-content: center; gap: clamp(14px, 2.6vh, 26px); }
@@ -280,8 +282,7 @@ body.waiting .tap-prompt { opacity: 1; visibility: visible; pointer-events: auto
 }
 .sound-btn { position: fixed; z-index: 9; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; color: rgba(255,255,255,.82); background: rgba(3,10,16,.55); border: 1px solid rgba(255,255,255,.26); box-shadow: 0 0 14px rgba(0,0,0,.35); transition: opacity .45s, color .25s, border-color .25s, visibility linear; }
 .sound-btn svg { width: 21px; height: 21px; display: block; }
-.sound-btn .waves { display: none; }
-.sound-btn .slash { display: block; }
+.sound-btn .slash { display: none; }
 .sound-btn.muted { color: rgba(255,255,255,.42); }
 .sound-btn.muted .waves { display: none; }
 .sound-btn.muted .slash { display: block; }
@@ -481,9 +482,15 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         <strong id="cartTotal">R$ 0,00</strong>
         <span class="chev" aria-hidden="true">▲</span>
       </button>
-      <a class="btn-finalizar disabled" id="btnFinalizar" href="https://wa.me/5522981551818" rel="noopener" aria-disabled="true">Finalizar</a>
+      <a class="btn-finalizar disabled" id="btnFinalizar" href="https://wa.me/5522981551818" target="_blank" rel="noopener" aria-disabled="true">Finalizar</a>
     </div>
   </div>
+
+  <footer class="site-footer">
+    <div>Cabo Brisa · Cabo Frio</div>
+    <div>maconha e MDMA · +18</div>
+    <a href="https://instagram.com/cabobrisa.delivery" target="_blank" rel="noopener">@cabobrisa.delivery</a>
+  </footer>
 </section>
 
 <div class="modal-backdrop" id="duvidasBackdrop" hidden>
@@ -491,7 +498,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     <button class="modal-close" id="btnFecharDuvidas" type="button" aria-label="Fechar dúvidas">✕</button>
     <h2 id="duvidasTitle">Perguntas frequentes</h2>
     <div id="duvidasFaqBody"></div>
-    <a class="btn-finalizar" href="https://wa.me/5522981551818?text=Ol%C3%A1%2C%20Cabo%20Brisa!%20Tenho%20uma%20d%C3%BAvida." rel="noopener">Chamar no WhatsApp</a>
+    <a class="btn-finalizar" href="https://wa.me/5522981551818?text=Ol%C3%A1%2C%20Cabo%20Brisa!%20Tenho%20uma%20d%C3%BAvida." target="_blank" rel="noopener">Chamar no WhatsApp</a>
   </div>
 </div>
 
