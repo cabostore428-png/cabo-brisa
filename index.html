@@ -16,10 +16,11 @@
 html, body { height: 100%; overflow: hidden; }
 body { background: #050b14; color: #fff; font-family: Sora, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); clip-path: inset(50%); white-space: nowrap; }
-.scene { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #050b14; --zoom: 2.15; transition: transform 1.7s cubic-bezier(.22,.61,.21,1), filter 1.7s; will-change: transform; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; }
+.scene { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #050b14; --zoom: 2.15; transition: transform 1.7s cubic-bezier(.22,.61,.21,1), filter 1.7s; will-change: transform; touch-action: none; cursor: grab; user-select: none; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; }
+.scene:active { cursor: grabbing; }
 @media (min-aspect-ratio: 1/1) { .scene { --zoom: 2.45; } }
 body.zoom-control .scene { transition: none; }
-.stage { position: absolute; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 1152 / 2048; width: max(107.5lvw + 56px, 60.75lvh, 56.25lvh + 58.5px); }
+.stage { position: absolute; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 1152 / 2048; width: max(107.5lvw + 56px, 60.75lvh, 56.25lvh + 58.5px); will-change: transform; }
 @media (min-aspect-ratio: 1/1) { .stage { aspect-ratio: 1536 / 864; width: max(107.5lvw + 56px, 192lvh, 177.78lvh + 184.891px); } }
 .layer, .neon-layer { position: absolute; inset: 0; will-change: transform; }
 .layer picture, .layer img { display: block; width: 100%; height: 100%; }
@@ -32,7 +33,7 @@ body.layers-on .layer-band { opacity: 1; }
   .layer-facade { mask-image: linear-gradient(transparent 5%, #000 20%, #000 72%, transparent 88%); }
   .layer-street { mask-image: linear-gradient(transparent 68%, #000 86%); }
 }
-body.in-shop .scene { transform: scale(var(--zoom, 2.2)); filter: brightness(.9) saturate(1.06); }
+body.in-shop .scene { transform: scale(var(--zoom, 2.2)); filter: brightness(.9) saturate(1.06); cursor: default; }
 .glow { position: absolute; pointer-events: none; transform: translate(-50%, -50%); mix-blend-mode: screen; border-radius: 50%; filter: blur(9px); opacity: calc(var(--o, .5) * .92); }
 .glow-cactus { --o: .52; background: radial-gradient(rgba(120,255,190,.62) 0%, rgba(0,255,150,.3) 30%, rgba(0,230,130,.11) 54%, rgba(0,230,130,.035) 74%, rgba(0,230,130,0) 100%); }
 .glow-name { --o: .46; background: radial-gradient(rgba(255,246,230,.52) 0%, rgba(255,238,214,.22) 34%, rgba(255,232,200,.07) 58%, rgba(255,232,200,.02) 78%, rgba(255,232,200,0) 100%); }
@@ -67,7 +68,6 @@ body.in-shop .scene-shade { opacity: 1; }
 }
 main { position: fixed; inset: 0; z-index: 5; pointer-events: none; transition: opacity .5s, visibility linear; }
 main.ui-hidden { opacity: 0; visibility: hidden; transition: opacity .5s, visibility linear .5s; }
-.scene { touch-action: manipulation; cursor: pointer; user-select: none; }
 .palm-canvas { position: absolute; pointer-events: none; will-change: transform; }
 .plaque { appearance: none; cursor: pointer; white-space: nowrap; position: relative; flex: 1 1 0; min-width: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; padding: .52em .12em .47em; font-family: inherit; font-size: 1em; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; text-align: center; color: #fff; background: rgba(2,9,13,.55); border: max(1.2px, .1em) solid var(--pc); border-radius: .42em; box-shadow: 0 0 .55em color-mix(in srgb, var(--pc) 75%, transparent), inset 0 0 .5em color-mix(in srgb, var(--pc) 32%, transparent); text-shadow: 0 0 .35em rgba(255,255,255,.8), 0 0 .7em color-mix(in srgb, var(--pc) 65%, transparent); opacity: 0; visibility: hidden; pointer-events: none; transition: box-shadow .18s, background .18s, filter .18s; }
 .plaque::after { content: ""; position: absolute; inset: -.6em -.18em; }
@@ -770,6 +770,25 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   var buttonsShown = false, suppressClickUntil = 0;
   var introScale = 0.92;
 
+  function applyPan() {
+    if (inShop || waiting || introActive) {
+      stageEl.style.transform = "";
+      return;
+    }
+    var ease = reduced ? 1 : 0.18;
+    panX += (panTargetX - panX) * ease;
+    panY += (panTargetY - panY) * ease;
+    if (Math.abs(panTargetX - panX) < 0.05) panX = panTargetX;
+    if (Math.abs(panTargetY - panY) < 0.05) panY = panTargetY;
+    stageEl.style.transform = "translate(" + panX.toFixed(2) + "px," + panY.toFixed(2) + "px)";
+  }
+
+  function panLoop() {
+    applyPan();
+    requestAnimationFrame(panLoop);
+  }
+  requestAnimationFrame(panLoop);
+
   var palmFailed = false, palmTexSrc = "", palmTexReady = false;
   var palmGL = null, palmTex = null;
   function palmInit() {
@@ -860,6 +879,9 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     plaquesEl.style.fontSize = Math.max(8, stageW * cfg.plaques.font) + "px";
     panSlackX = Math.max(24, (stageEl.offsetWidth - window.innerWidth) / 2);
     panSlackY = Math.max(24, (stageEl.offsetHeight - window.innerHeight) / 2);
+    panTargetX = Math.max(-panSlackX, Math.min(panSlackX, panTargetX));
+    panTargetY = Math.max(-panSlackY, Math.min(panSlackY, panTargetY));
+    applyPan();
     if (waiting) {
       sceneEl.style.transition = "none";
       introScale = introStartScale();
@@ -931,6 +953,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     sceneEl.style.filter = "";
     document.body.classList.remove("intro");
     document.body.classList.add("layers-on");
+    applyPan();
     showButtons(skipped === true);
   }
   function introducao() {
@@ -1010,8 +1033,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (Math.hypot(dx, dy) > 8) dragMoved = true;
     panTargetX = Math.max(-panSlackX, Math.min(panSlackX, dragStartZoomPanX + dx));
     panTargetY = Math.max(-panSlackY, Math.min(panSlackY, dragStartZoomPanY + dy));
-    panX = panTargetX;
-    panY = panTargetY;
+    applyPan();
   }, { passive: true });
 
   document.addEventListener("pointerup", function () {
@@ -1024,8 +1046,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     var cfg = currentCfg();
     var rect = stageEl.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
-    var fx = (x - rect.left - panX * 0.58 * rect.width / (stageEl.offsetWidth || rect.width)) / rect.width;
-    var fy = (y - rect.top - panY * 0.58 * rect.height / (stageEl.offsetHeight || rect.height)) / rect.height;
+    var fx = (x - rect.left) / rect.width;
+    var fy = (y - rect.top) / rect.height;
     var c = cfg.offCactus;
     var dcx = (fx - c.cx) / (c.rx * 1.3);
     var dcy = (fy - c.cy) / (c.ry * 1.18);
@@ -1495,8 +1517,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   cartToggle.addEventListener("click", function () { tec(660); var open = cartWrap.classList.toggle("open"); cartToggle.setAttribute("aria-expanded", open ? "true" : "false"); });
   function showShop() { shopEl.hidden = false; requestAnimationFrame(function () { shopEl.classList.add("open"); document.getElementById("shopTitle").focus({ preventScroll: true }); }); }
   function hideShop() { shopEl.classList.remove("open"); cartWrap.classList.remove("open"); setTimeout(function () { if (!shopEl.classList.contains("open")) shopEl.hidden = true; }, 450); }
-  function enterShop() { if (inShop) return; if (introActive) finishIntro(true); inShop = true; tec(760); sceneEl.style.transform = reduced ? "" : "scale(" + currentCfg().zoom + ")"; mainEl.classList.add("ui-hidden"); document.body.classList.add("in-shop"); setTimeout(function () { if (inShop) showShop(); }, reduced ? 60 : 850); }
-  function exitShop() { if (!inShop) return; inShop = false; tec(560); hideShop(); document.body.classList.remove("in-shop"); sceneEl.style.transform = ""; setTimeout(function () { if (!inShop) mainEl.classList.remove("ui-hidden"); }, reduced ? 60 : 650); }
+  function enterShop() { if (inShop) return; if (introActive) finishIntro(true); inShop = true; tec(760); applyPan(); sceneEl.style.transform = reduced ? "" : "scale(" + currentCfg().zoom + ")"; mainEl.classList.add("ui-hidden"); document.body.classList.add("in-shop"); setTimeout(function () { if (inShop) showShop(); }, reduced ? 60 : 850); }
+  function exitShop() { if (!inShop) return; inShop = false; tec(560); hideShop(); document.body.classList.remove("in-shop"); sceneEl.style.transform = ""; applyPan(); setTimeout(function () { if (!inShop) mainEl.classList.remove("ui-hidden"); }, reduced ? 60 : 650); }
   document.getElementById("btnLoja").addEventListener("click", enterShop);
   document.getElementById("btnVoltar").addEventListener("click", exitShop);
 
