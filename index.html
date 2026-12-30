@@ -1541,15 +1541,87 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       return;
     }
     if (id === "calc") {
+      var perguntas = [
+        {
+          q: "Quantas vezes por semana você fuma?",
+          opcoes: [
+            { label: "Quase todo dia", pts: 3 },
+            { label: "Fim de semana", pts: 2 },
+            { label: "De vez em quando", pts: 1 }
+          ]
+        },
+        {
+          q: "Qual o seu foco principal agora?",
+          opcoes: [
+            { label: "Relaxar e fechar o dia", pts: 1 },
+            { label: "Rolê / social com amigos", pts: 2 },
+            { label: "Rendimento / melhor custo por grama", pts: 3 }
+          ]
+        },
+        {
+          q: "Como você prefere começar?",
+          opcoes: [
+            { label: "Mínimo da casa (5g)", pts: 1 },
+            { label: "Dose inteira / experiência", pts: 2 },
+            { label: "Estoque maior (20g)", pts: 3 }
+          ]
+        }
+      ];
+      var passo = 0, pontos = 0;
+
       doc.innerHTML =
         '<h3>Quantos baseados dá?</h3><p>5g por baseado, na régua da casa.</p>' +
-        '<div class="calc-linha"><input id="calcGramas" type="number" min="1" max="200" value="5"><span>GRAMAS</span></div>' +
-        '<p class="calc-saida">DÁ PARA <b id="calcValor">1</b> BASEADO(S).</p>' +
-        '<h3>Qual tamanho serve?</h3><p class="nota">1 DE 3</p>' +
-        '<h3>Quantas vezes por semana você fuma?</h3>' +
-        '<div class="sheet-list"><button class="sheet-item" type="button"><span>Quase todo dia</span></button><button class="sheet-item" type="button"><span>Fim de semana</span></button><button class="sheet-item" type="button"><span>De vez em quando</span></button></div>';
-      var inp = document.getElementById("calcGramas"), out = document.getElementById("calcValor");
-      inp.addEventListener("input", function () { var g = Math.max(1, Math.min(200, parseInt(inp.value, 10) || 0)); out.textContent = String(Math.max(1, Math.round(g / 5))); });
+        '<div class="calc-linha"><input id="calcGramas" type="number" min="1" max="200" value="10"><span>GRAMAS</span></div>' +
+        '<p class="calc-saida">DÁ PARA <b id="calcValor">2</b> BASEADO(S).</p>' +
+        '<h3>Qual tamanho serve?</h3><p class="nota" id="quizProgresso">1 DE 3</p>' +
+        '<div id="quizBox"></div>';
+
+      var inp = document.getElementById("calcGramas");
+      var out = document.getElementById("calcValor");
+      inp.addEventListener("input", function () {
+        var g = Math.max(1, Math.min(200, parseInt(inp.value, 10) || 0));
+        out.textContent = String(Math.max(1, Math.round(g / 5)));
+      });
+
+      var quizBox = document.getElementById("quizBox");
+      var quizProgresso = document.getElementById("quizProgresso");
+
+      function renderQuiz() {
+        if (passo >= perguntas.length) {
+          var rec = pontos <= 4
+            ? { item: "Prensado 5g (R$ 25,00)", desc: "Bom ponto de partida para testar sem exagerar." }
+            : pontos <= 7
+              ? { item: "MDMA (R$ 50,00) ou Prensado 5g", desc: "Equilíbrio entre sessão pontual e dose inteira." }
+              : { item: "Kit 20g (R$ 80,00)", desc: "Melhor custo por grama para quem já tem consumo frequente." };
+          quizProgresso.textContent = "RESULTADO";
+          quizBox.innerHTML =
+            '<div class="premio"><div class="cod">' + escHtml(rec.item) + '</div><p>' + escHtml(rec.desc) + '</p></div>' +
+            '<button class="btn-sec" id="btnRefazerQuiz" type="button" style="margin-top:10px">Refazer quiz</button>';
+          document.getElementById("btnRefazerQuiz").addEventListener("click", function () {
+            tec(660); passo = 0; pontos = 0; renderQuiz();
+          });
+          return;
+        }
+        var atual = perguntas[passo];
+        quizProgresso.textContent = (passo + 1) + " DE " + perguntas.length;
+        quizBox.innerHTML =
+          '<h3>' + escHtml(atual.q) + '</h3>' +
+          '<div class="sheet-list">' +
+            atual.opcoes.map(function (o, idx) {
+              return '<button class="sheet-item" type="button" data-idx="' + idx + '"><span>' + escHtml(o.label) + '</span><b>›</b></button>';
+            }).join("") +
+          '</div>';
+        Array.prototype.forEach.call(quizBox.querySelectorAll(".sheet-item"), function (btn) {
+          btn.addEventListener("click", function () {
+            var idx = parseInt(btn.getAttribute("data-idx"), 10) || 0;
+            plim(true);
+            pontos += atual.opcoes[idx].pts;
+            passo += 1;
+            renderQuiz();
+          });
+        });
+      }
+      renderQuiz();
       return;
     }
     if (id === "ranking") {
