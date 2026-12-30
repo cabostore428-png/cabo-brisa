@@ -17,10 +17,10 @@ html, body { height: 100%; overflow: hidden; }
 body { background: #050b14; color: #fff; font-family: Sora, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); clip-path: inset(50%); white-space: nowrap; }
 .scene { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #050b14; --zoom: 2.15; transition: transform 1.7s cubic-bezier(.22,.61,.21,1), filter 1.7s; will-change: transform; touch-action: none; cursor: grab; user-select: none; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; }
-.scene:active { cursor: grabbing; }
+.scene.dragging { cursor: grabbing; }
 @media (min-aspect-ratio: 1/1) { .scene { --zoom: 2.45; } }
 body.zoom-control .scene { transition: none; }
-.stage { position: absolute; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 1152 / 2048; width: max(107.5lvw + 56px, 60.75lvh, 56.25lvh + 58.5px); will-change: transform; }
+.stage { position: absolute; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 1152 / 2048; width: max(107.5lvw + 56px, 60.75lvh, 56.25lvh + 58.5px); }
 @media (min-aspect-ratio: 1/1) { .stage { aspect-ratio: 1536 / 864; width: max(107.5lvw + 56px, 192lvh, 177.78lvh + 184.891px); } }
 .layer, .neon-layer { position: absolute; inset: 0; will-change: transform; }
 .layer picture, .layer img { display: block; width: 100%; height: 100%; }
@@ -689,6 +689,13 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       neonTec(t0 + 0.147, tone.freq * detune * 1.03, tone.tec * 1.05, 1.35, 0.15);
     } catch (err) {}
   }
+  function facadeTouchSound() {
+    resumeAudioFromGesture();
+    if (!soundOn || !somLigado) return;
+    if (!uiGate("facadeTouch", 350)) return;
+    if (!uiAudioReady()) return;
+    tom(540, 0.06, "sine", 0.02, 420);
+  }
   function somAmbiente() {
     if (!somLigado) return;
     ruido(3, 0.035, 600);
@@ -757,38 +764,291 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   var sceneEl = document.getElementById("scene");
   var stageEl = document.getElementById("stage");
   var neonFacade = document.getElementById("neonFacade");
+  var neonStreet = document.getElementById("neonStreet");
   var plaquesEl = document.getElementById("plaques");
   var palmCanvas = document.getElementById("palmCanvas");
   var glows = { cactus: document.getElementById("glowCactus"), name: document.getElementById("glowName"), street: document.getElementById("glowStreet") };
 
-  var panX = 0, panY = 0, panTargetX = 0, panTargetY = 0;
-  var panSlackX = 24, panSlackY = 24;
-  var inShop = false, modalOpen = false, introActive = true;
-  var waiting = true;
+  var layers = [
+    { el: document.getElementById("layerSky"), f: 0.15, center: false },
+    { el: document.getElementById("layerFacade"), f: 0.45, center: false },
+    { el: document.getElementById("layerStreet"), f: 0.85, center: false }
+  ];
+  var neonLayers = [
+    { el: neonFacade, f: 0.45, center: false },
+    { el: neonStreet, f: 0.85, center: false }
+  ];
+  var sceneFollowers = [
+    { el: palmCanvas, f: 0.55, center: false },
+    { el: plaquesEl, f: 0.45, center: true }
+  ];
+
+  var inShop = false, modalOpen = false, introActive = true, waiting = true;
   var dragging = false, dragId = null, dragMoved = false;
-  var dragStartX = 0, dragStartY = 0, dragStartZoomPanX = 0, dragStartZoomPanY = 0, dragStartTime = 0;
+  var dragStartX = 0, dragStartY = 0, dragStartPanX = 0, dragStartPanY = 0, dragStartZoomPanX = 0, dragStartZoomPanY = 0, dragStartTime = 0;
   var buttonsShown = false, suppressClickUntil = 0;
   var introScale = 0.92;
+  var mouseIdleTimer = null;
 
-  function applyPan() {
-    if (inShop || waiting || introActive) {
-      stageEl.style.transform = "";
+  /* ================= zoom e parallax ================= */
+  var ZOOM_MAX = 1.5;
+  var zoom = 1, zoomTarget = 1;
+  var zoomPanX = 0, zoomPanY = 0, zoomPanTargetX = 0, zoomPanTargetY = 0;
+  var zoomEase = 0.16, zoomRaf = null;
+  function clampZoom(v) { return Math.max(1, Math.min(ZOOM_MAX, v)); }
+  function clampZoomPanTargets() {
+    var mx = (zoomTarget - 1) * window.innerWidth / 2;
+    var my = (zoomTarget - 1) * window.innerHeight / 2;
+    zoomPanTargetX = Math.max(-mx, Math.min(mx, zoomPanTargetX));
+    zoomPanTargetY = Math.max(-my, Math.min(my, zoomPanTargetY));
+  }
+  function applyZoomTransform() {
+    sceneEl.style.transformOrigin = "50% 50%";
+    sceneEl.style.transform = "translate3d(" + zoomPanX.toFixed(2) + "px," +
+      zoomPanY.toFixed(2) + "px,0) scale(" + zoom.toFixed(4) + ")";
+  }
+  function zoomLoop() {
+    zoomRaf = null;
+    clampZoomPanTargets();
+    zoom += (zoomTarget - zoom) * zoomEase;
+    zoomPanX += (zoomPanTargetX - zoomPanX) * zoomEase;
+    zoomPanY += (zoomPanTargetY - zoomPanY) * zoomEase;
+    if (Math.abs(zoomTarget - zoom) < 0.0006) zoom = zoomTarget;
+    if (Math.abs(zoomPanTargetX - zoomPanX) < 0.06) zoomPanX = zoomPanTargetX;
+    if (Math.abs(zoomPanTargetY - zoomPanY) < 0.06) zoomPanY = zoomPanTargetY;
+    document.body.classList.add("zoom-control");
+    applyZoomTransform();
+    if (zoom !== zoomTarget || zoomPanX !== zoomPanTargetX || zoomPanY !== zoomPanTargetY) {
+      zoomRaf = requestAnimationFrame(zoomLoop);
       return;
     }
-    var ease = reduced ? 1 : 0.18;
-    panX += (panTargetX - panX) * ease;
-    panY += (panTargetY - panY) * ease;
+    if (zoom === 1 && zoomPanX === 0 && zoomPanY === 0) {
+      sceneEl.style.transform = "";
+      document.body.classList.remove("zoom-control");
+    }
+  }
+  function wakeZoom(ease) {
+    if (ease) zoomEase = ease;
+    if (!zoomRaf) zoomRaf = requestAnimationFrame(zoomLoop);
+  }
+  function focalZoom(newZoom, fx, fy) {
+    newZoom = clampZoom(newZoom);
+    var cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    var ratio = newZoom / zoomTarget;
+    zoomPanTargetX = (fx - cx) - ratio * ((fx - cx) - zoomPanTargetX);
+    zoomPanTargetY = (fy - cy) - ratio * ((fy - cy) - zoomPanTargetY);
+    zoomTarget = newZoom;
+    if (zoomTarget === 1) { zoomPanTargetX = 0; zoomPanTargetY = 0; }
+    clampZoomPanTargets();
+  }
+  function resetZoom(ease) {
+    zoomTarget = 1; zoomPanTargetX = 0; zoomPanTargetY = 0;
+    wakeZoom(ease || 0.14);
+  }
+  function resetUserZoomForShop() {
+    if (zoomRaf) { cancelAnimationFrame(zoomRaf); zoomRaf = null; }
+    zoom = 1; zoomTarget = 1;
+    zoomPanX = 0; zoomPanY = 0; zoomPanTargetX = 0; zoomPanTargetY = 0;
+    panTargetX = 0; panTargetY = 0;
+    document.body.classList.remove("zoom-control");
+    sceneEl.style.transformOrigin = "";
+    sceneEl.style.transform = "";
+  }
+
+  var panX = 0, panY = 0, panTargetX = 0, panTargetY = 0;
+  var panEase = 0.08, rafId = null;
+  var driftX = 0, driftY = 0, driftScale = 1;
+  var panSlackX = 40, panSlackY = 52;
+  var maxPanX = 40, maxPanY = 52;
+  var lastInteraction = Date.now();
+  function clampPanX(x) { return Math.max(-maxPanX, Math.min(maxPanX, x)); }
+  function clampPanY(y) { return Math.max(-maxPanY, Math.min(maxPanY, y)); }
+
+  function applyPan() {
+    var limX = Math.max(6, panSlackX - 4), limY = Math.max(6, panSlackY - 4);
+    var ex = Math.max(-limX - driftX, Math.min(limX - driftX, panX));
+    var ey = Math.max(-limY - driftY, Math.min(limY - driftY, panY));
+    layers.concat(neonLayers, sceneFollowers).forEach(function (L) {
+      if (!L.el) return;
+      L.el.style.transform = (L.center ? "translate(-50%,-50%) " : "") +
+        "translate3d(" + (ex * L.f).toFixed(2) +
+        "px," + (ey * L.f).toFixed(2) + "px,0)";
+    });
+  }
+  function panLoop() {
+    rafId = null;
+    panX += (panTargetX - panX) * panEase;
+    panY += (panTargetY - panY) * panEase;
     if (Math.abs(panTargetX - panX) < 0.05) panX = panTargetX;
     if (Math.abs(panTargetY - panY) < 0.05) panY = panTargetY;
-    stageEl.style.transform = "translate(" + panX.toFixed(2) + "px," + panY.toFixed(2) + "px)";
-  }
-
-  function panLoop() {
     applyPan();
-    requestAnimationFrame(panLoop);
+    if (panX !== panTargetX || panY !== panTargetY) {
+      rafId = requestAnimationFrame(panLoop);
+    }
   }
-  requestAnimationFrame(panLoop);
+  function wakePan(ease) {
+    if (ease) panEase = ease;
+    if (!rafId) rafId = requestAnimationFrame(panLoop);
+  }
+  function resetPan(ease) {
+    panTargetX = 0; panTargetY = 0;
+    wakePan(ease || 0.045);
+  }
 
+  /* ================= gestos: arrastar, pinça e dois toques ================= */
+  var pointers = {};
+  var pinch = null;
+  var lastTap = null;
+
+  function lookEnabled() { return !inShop && !modalOpen && !introActive; }
+  function pointerCount() { return Object.keys(pointers).length; }
+
+  function startDrag(e) {
+    dragging = true; dragMoved = false;
+    dragId = e.pointerId;
+    dragStartX = e.clientX; dragStartY = e.clientY;
+    dragStartPanX = panTargetX; dragStartPanY = panTargetY;
+    dragStartZoomPanX = zoomPanTargetX; dragStartZoomPanY = zoomPanTargetY;
+    dragStartTime = Date.now();
+    clearTimeout(mouseIdleTimer);
+    sceneEl.classList.add("dragging");
+  }
+  function startPinch() {
+    var ids = Object.keys(pointers);
+    var a = pointers[ids[0]], b = pointers[ids[1]];
+    pinch = {
+      id1: ids[0], id2: ids[1],
+      startDist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)),
+      startZoom: zoomTarget,
+      startMidX: (a.x + b.x) / 2, startMidY: (a.y + b.y) / 2,
+      startPanX: zoomPanTargetX, startPanY: zoomPanTargetY
+    };
+    dragging = false; dragId = null; lastTap = null;
+    clearTimeout(mouseIdleTimer);
+    sceneEl.classList.add("dragging");
+  }
+
+  window.addEventListener("pointerdown", function (e) {
+    lastInteraction = Date.now();
+    if (waiting) {
+      dragStartTime = Date.now();
+      dragMoved = false;
+      suppressClickUntil = performance.now() + 450;
+      introducao();
+      return;
+    }
+    if (introActive) {
+      suppressClickUntil = performance.now() + 450;
+      finishIntro(true);
+      return;
+    }
+    if (!lookEnabled()) return;
+    if (performance.now() < suppressClickUntil) return;
+    if (e.target.closest && e.target.closest("button, a, input, textarea, select, label")) return;
+    if (pointerCount() >= 2) return;
+    if (pointerCount() === 0 && e.isPrimary !== false &&
+        (e.button === undefined || e.button === 0) &&
+        !signHitAt(e.clientX, e.clientY)) {
+      facadeTouchSound();
+    }
+    pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+    try { sceneEl.setPointerCapture(e.pointerId); } catch (err) {}
+    if (pointerCount() === 2) startPinch();
+    else startDrag(e);
+  });
+  window.addEventListener("pointermove", function (e) {
+    if (dragging || pinch || e.pointerType === "mouse") {
+      lastInteraction = Date.now();
+    }
+    if (pointers[e.pointerId]) {
+      pointers[e.pointerId].x = e.clientX;
+      pointers[e.pointerId].y = e.clientY;
+    }
+    if (pinch && (String(e.pointerId) === pinch.id1 || String(e.pointerId) === pinch.id2)) {
+      var a = pointers[pinch.id1], b = pointers[pinch.id2];
+      if (a && b) {
+        var dist = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y));
+        var midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+        var cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+        zoomTarget = clampZoom(pinch.startZoom * dist / pinch.startDist);
+        var qx = (pinch.startMidX - cx - pinch.startPanX) / pinch.startZoom;
+        var qy = (pinch.startMidY - cy - pinch.startPanY) / pinch.startZoom;
+        zoomPanTargetX = (midX - cx) - zoomTarget * qx;
+        zoomPanTargetY = (midY - cy) - zoomTarget * qy;
+        if (zoomTarget === 1) { zoomPanTargetX = 0; zoomPanTargetY = 0; }
+        clampZoomPanTargets();
+        wakeZoom(0.42);
+      }
+      return;
+    }
+    if (dragging && e.pointerId === dragId) {
+      var dx = e.clientX - dragStartX;
+      var dy = e.clientY - dragStartY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+      if (dragMoved) {
+        if (zoomTarget > 1.02) {
+          zoomPanTargetX = dragStartZoomPanX + dx;
+          zoomPanTargetY = dragStartZoomPanY + dy;
+          clampZoomPanTargets();
+          wakeZoom(0.38);
+        } else {
+          panTargetX = clampPanX(dragStartPanX + dx * 0.85);
+          panTargetY = clampPanY(dragStartPanY - dy * 0.72);
+          wakePan(0.35);
+        }
+      }
+      return;
+    }
+    if (e.pointerType === "mouse" && lookEnabled() && !reduced && zoomTarget <= 1.02) {
+      var relX = (e.clientX / window.innerWidth - 0.5) * 2;
+      var relY = (e.clientY / window.innerHeight - 0.5) * 2;
+      panTargetX = clampPanX(-relX * maxPanX * 0.8);
+      panTargetY = clampPanY(-relY * maxPanY * 0.85);
+      wakePan(0.055);
+      clearTimeout(mouseIdleTimer);
+      mouseIdleTimer = setTimeout(function () {
+        if (!dragging) resetPan(0.035);
+      }, 2600);
+    }
+  });
+  function endPointer(e, cancelled) {
+    lastInteraction = Date.now();
+    var wasPinch = pinch &&
+      (String(e.pointerId) === pinch.id1 || String(e.pointerId) === pinch.id2);
+    delete pointers[e.pointerId];
+    if (wasPinch) {
+      pinch = null;
+      if (zoomTarget < 1.05) { resetZoom(0.15); resetPan(0.06); }
+      var ids = Object.keys(pointers);
+      if (ids.length === 1 && lookEnabled()) {
+        var p = pointers[ids[0]];
+        startDrag({ pointerId: Number(ids[0]), clientX: p.x, clientY: p.y });
+        dragMoved = true;
+      } else {
+        sceneEl.classList.remove("dragging");
+      }
+      lastTap = null;
+      return;
+    }
+    if (!dragging || e.pointerId !== dragId) return;
+    dragging = false; dragId = null;
+    sceneEl.classList.remove("dragging");
+    var now = Date.now();
+    var isTap = !cancelled && !dragMoved && now - dragStartTime < 300;
+    if (isTap && lastTap && now - lastTap.t < 350 &&
+        Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 56) {
+      lastTap = null;
+      if (zoomTarget > 1.02) { resetZoom(0.13); resetPan(0.06); }
+      else { focalZoom(ZOOM_MAX, e.clientX, e.clientY); wakeZoom(0.13); }
+      return;
+    }
+    lastTap = isTap ? { t: now, x: e.clientX, y: e.clientY } : null;
+    if (zoomTarget <= 1.02) resetPan(0.045);
+  }
+  window.addEventListener("pointerup", function (e) { endPointer(e, false); });
+  window.addEventListener("pointercancel", function (e) { endPointer(e, true); });
+
+  /* ================= palm WebGL ================= */
   var palmFailed = false, palmTexSrc = "", palmTexReady = false;
   var palmGL = null, palmTex = null;
   function palmInit() {
@@ -879,9 +1139,11 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     plaquesEl.style.fontSize = Math.max(8, stageW * cfg.plaques.font) + "px";
     panSlackX = Math.max(24, (stageEl.offsetWidth - window.innerWidth) / 2);
     panSlackY = Math.max(24, (stageEl.offsetHeight - window.innerHeight) / 2);
-    panTargetX = Math.max(-panSlackX, Math.min(panSlackX, panTargetX));
-    panTargetY = Math.max(-panSlackY, Math.min(panSlackY, panTargetY));
-    applyPan();
+    maxPanX = panSlackX;
+    maxPanY = panSlackY;
+    panTargetX = clampPanX(panTargetX);
+    panTargetY = clampPanY(panTargetY);
+    clampZoomPanTargets();
     if (waiting) {
       sceneEl.style.transition = "none";
       introScale = introStartScale();
@@ -1004,42 +1266,6 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   if (tapPromptBtn) {
     tapPromptBtn.addEventListener("click", function (e) { e.stopPropagation(); introducao(); });
   }
-  document.addEventListener("pointerdown", function (e) {
-    if (e.target.closest && e.target.closest("#soundBtn")) return;
-    if (waiting) {
-      dragStartTime = Date.now();
-      dragMoved = false;
-      suppressClickUntil = performance.now() + 450;
-      introducao();
-    } else if (introActive) {
-      suppressClickUntil = performance.now() + 450;
-      finishIntro(true);
-    } else if (!inShop && !modalOpen && !(e.target.closest && e.target.closest("button, a, input, textarea, select, label"))) {
-      dragging = true;
-      dragId = e.pointerId;
-      dragMoved = false;
-      dragStartX = e.clientX;
-      dragStartY = e.clientY;
-      dragStartZoomPanX = panTargetX;
-      dragStartZoomPanY = panTargetY;
-      dragStartTime = Date.now();
-    }
-  }, true);
-
-  document.addEventListener("pointermove", function (e) {
-    if (!dragging || (dragId !== null && e.pointerId !== dragId)) return;
-    var dx = e.clientX - dragStartX;
-    var dy = e.clientY - dragStartY;
-    if (Math.hypot(dx, dy) > 8) dragMoved = true;
-    panTargetX = Math.max(-panSlackX, Math.min(panSlackX, dragStartZoomPanX + dx));
-    panTargetY = Math.max(-panSlackY, Math.min(panSlackY, dragStartZoomPanY + dy));
-    applyPan();
-  }, { passive: true });
-
-  document.addEventListener("pointerup", function () {
-    dragging = false;
-    dragId = null;
-  }, true);
 
   function signHitAt(x, y) {
     if (waiting || introActive || inShop || modalOpen) return null;
@@ -1517,7 +1743,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   cartToggle.addEventListener("click", function () { tec(660); var open = cartWrap.classList.toggle("open"); cartToggle.setAttribute("aria-expanded", open ? "true" : "false"); });
   function showShop() { shopEl.hidden = false; requestAnimationFrame(function () { shopEl.classList.add("open"); document.getElementById("shopTitle").focus({ preventScroll: true }); }); }
   function hideShop() { shopEl.classList.remove("open"); cartWrap.classList.remove("open"); setTimeout(function () { if (!shopEl.classList.contains("open")) shopEl.hidden = true; }, 450); }
-  function enterShop() { if (inShop) return; if (introActive) finishIntro(true); inShop = true; tec(760); applyPan(); sceneEl.style.transform = reduced ? "" : "scale(" + currentCfg().zoom + ")"; mainEl.classList.add("ui-hidden"); document.body.classList.add("in-shop"); setTimeout(function () { if (inShop) showShop(); }, reduced ? 60 : 850); }
+  function enterShop() { if (inShop) return; if (introActive) finishIntro(true); inShop = true; tec(760); resetUserZoomForShop(); applyPan(); sceneEl.style.transform = reduced ? "" : "scale(" + currentCfg().zoom + ")"; mainEl.classList.add("ui-hidden"); document.body.classList.add("in-shop"); setTimeout(function () { if (inShop) showShop(); }, reduced ? 60 : 850); }
   function exitShop() { if (!inShop) return; inShop = false; tec(560); hideShop(); document.body.classList.remove("in-shop"); sceneEl.style.transform = ""; applyPan(); setTimeout(function () { if (!inShop) mainEl.classList.remove("ui-hidden"); }, reduced ? 60 : 650); }
   document.getElementById("btnLoja").addEventListener("click", enterShop);
   document.getElementById("btnVoltar").addEventListener("click", exitShop);
