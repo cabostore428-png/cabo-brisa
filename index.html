@@ -14,9 +14,9 @@
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; }
-body { background: #050b14; color: #fff; font-family: Sora, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+body { background: #050b14; color: #fff; font-family: Sora, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); clip-path: inset(50%); white-space: nowrap; }
-.scene { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #050b14; --zoom: 2.15; transition: transform 1.7s cubic-bezier(.22,.61,.21,1), filter 1.7s; will-change: transform; }
+.scene { position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #050b14; --zoom: 2.15; transition: transform 1.7s cubic-bezier(.22,.61,.21,1), filter 1.7s; will-change: transform; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; }
 @media (min-aspect-ratio: 1/1) { .scene { --zoom: 2.45; } }
 body.zoom-control .scene { transition: none; }
 .stage { position: absolute; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 1152 / 2048; width: max(107.5lvw + 56px, 60.75lvh, 56.25lvh + 58.5px); }
@@ -41,12 +41,10 @@ body.in-shop .scene { transform: scale(var(--zoom, 2.2)); filter: brightness(.9)
 .dimmer-entrega { border-radius: 35%; background: radial-gradient(rgba(4,9,11,.9) 0%, rgba(4,9,11,.62) 42%, rgba(4,9,11,.26) 66%, rgba(4,9,11,0) 80%); }
 .dimmer-street { background: radial-gradient(rgba(1,6,7,.64) 0%, rgba(1,6,7,.4) 42%, rgba(1,6,7,.16) 64%, rgba(1,6,7,0) 78%); }
 
-/* Sem left/top fixos no CSS: posição vem de positionNeon() em % */
 nav.plaques { position: absolute; z-index: 6; display: flex; gap: .5em; flex-wrap: nowrap; transform: translate(-50%, -50%); transition: opacity .45s, visibility linear; }
 body.in-shop nav.plaques { opacity: 0; visibility: hidden; transition: opacity .45s, visibility linear .45s; }
 .dimmer-letter { transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(rgba(5, 11, 20, .72) 0%, rgba(5, 11, 20, .32) 55%, rgba(5, 11, 20, 0) 80%); }
 
-/* Intro / neon */
 .scene.apagada { transform: scale(0.92); filter: brightness(0.25) saturate(0.6); transition: transform 2.4s ease, filter 2.4s ease; }
 .scene.acesa { transform: scale(1); filter: brightness(1) saturate(1); transition: transform 2.4s ease, filter 2.4s ease; }
 .neon-letra { opacity: 0.15; transition: opacity 0.25s ease, text-shadow 0.25s ease; }
@@ -71,7 +69,7 @@ main { position: fixed; inset: 0; z-index: 5; pointer-events: none; transition: 
 main.ui-hidden { opacity: 0; visibility: hidden; transition: opacity .5s, visibility linear .5s; }
 .scene { touch-action: manipulation; cursor: pointer; user-select: none; }
 .palm-canvas { position: absolute; pointer-events: none; will-change: transform; }
-.plaque { appearance: none; cursor: pointer; white-space: nowrap; position: relative; flex: 1 1 0; min-width: 0; touch-action: manipulation; padding: .52em .12em .47em; font-family: inherit; font-size: 1em; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; text-align: center; color: #fff; background: rgba(2,9,13,.55); border: max(1.2px, .1em) solid var(--pc); border-radius: .42em; box-shadow: 0 0 .55em color-mix(in srgb, var(--pc) 75%, transparent), inset 0 0 .5em color-mix(in srgb, var(--pc) 32%, transparent); text-shadow: 0 0 .35em rgba(255,255,255,.8), 0 0 .7em color-mix(in srgb, var(--pc) 65%, transparent); opacity: 0; visibility: hidden; pointer-events: none; transition: box-shadow .18s, background .18s, filter .18s; }
+.plaque { appearance: none; cursor: pointer; white-space: nowrap; position: relative; flex: 1 1 0; min-width: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; padding: .52em .12em .47em; font-family: inherit; font-size: 1em; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; text-align: center; color: #fff; background: rgba(2,9,13,.55); border: max(1.2px, .1em) solid var(--pc); border-radius: .42em; box-shadow: 0 0 .55em color-mix(in srgb, var(--pc) 75%, transparent), inset 0 0 .5em color-mix(in srgb, var(--pc) 32%, transparent); text-shadow: 0 0 .35em rgba(255,255,255,.8), 0 0 .7em color-mix(in srgb, var(--pc) 65%, transparent); opacity: 0; visibility: hidden; pointer-events: none; transition: box-shadow .18s, background .18s, filter .18s; }
 .plaque::after { content: ""; position: absolute; inset: -.6em -.18em; }
 .plaque-login { --pc: #35b6ff; }
 .plaque-shop { --pc: #00ff96; }
@@ -110,7 +108,7 @@ body.in-shop .plaque { pointer-events: none; }
 .mini-logo .mdots .b { background: #2fb9ff; box-shadow: 0 0 8px #2fb9ff; }
 .mini-logo .mdots .p { background: #ff4fa3; box-shadow: 0 0 8px #ff4fa3; }
 .mini-logo .mdots .y { background: #ffd400; box-shadow: 0 0 8px #ffd400; }
-.btn-voltar { appearance: none; cursor: pointer; flex: 0 0 auto; padding: 10px 22px; border-radius: 999px; background: rgba(4,8,20,.65); color: #fff; border: 1.5px solid rgba(255,255,255,.8); font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; box-shadow: 0 0 10px rgba(255,255,255,.3); transition: transform .12s, box-shadow .12s; }
+.btn-voltar { appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; flex: 0 0 auto; padding: 10px 22px; border-radius: 999px; background: rgba(4,8,20,.65); color: #fff; border: 1.5px solid rgba(255,255,255,.8); font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; box-shadow: 0 0 10px rgba(255,255,255,.3); transition: transform .12s, box-shadow .12s; }
 .btn-voltar:hover, .btn-voltar:focus-visible { transform: translateY(-2px); outline: none; box-shadow: 0 0 16px rgba(255,255,255,.55); }
 .btn-voltar:active { transform: scale(.97); }
 .products { flex: 1 1 0; min-height: 0; width: 100%; max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-evenly; }
@@ -130,7 +128,7 @@ body.in-shop .plaque { pointer-events: none; }
 .buy-row { margin-top: clamp(8px, 1.6vh, 14px); display: flex; align-items: center; gap: 11px; flex-wrap: nowrap; }
 .price { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: clamp(19px, 3vh, 28px); color: var(--c); white-space: nowrap; text-shadow: 0 0 14px color-mix(in srgb, var(--c) 65%, transparent), 0 2px 10px rgba(0,0,0,.8); }
 .stepper { display: flex; align-items: center; gap: 4px; background: rgba(3,8,16,.78); border: 1.5px solid color-mix(in srgb, var(--c) 75%, transparent); border-radius: 999px; padding: 4px; box-shadow: 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); }
-.step-btn { appearance: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; width: 42px; height: 42px; border-radius: 50%; border: none; background: rgba(255,255,255,.08); color: #fff; font-family: inherit; font-size: 25px; font-weight: 600; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.step-btn { appearance: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; width: 42px; height: 42px; border-radius: 50%; border: none; background: rgba(255,255,255,.08); color: #fff; font-family: inherit; font-size: 25px; font-weight: 600; line-height: 1; display: flex; align-items: center; justify-content: center; }
 .step-btn:hover:not(:disabled), .step-btn:focus-visible { background: color-mix(in srgb, var(--c) 32%, transparent); outline: none; }
 .step-btn:active:not(:disabled) { transform: scale(.9); background: color-mix(in srgb, var(--c) 45%, transparent); }
 .step-btn:disabled { opacity: .28; cursor: default; }
@@ -140,7 +138,7 @@ body.in-shop .plaque { pointer-events: none; }
 .shop-frete-row:first-child { margin-top: 0; }
 .shop-frete-row input { flex: 1 1 0; min-width: 0; padding: 10px 12px; border-radius: 10px; background: rgba(2,9,16,.85); border: 1px solid rgba(255,255,255,.2); color: #fff; font-family: inherit; font-size: 14px; }
 .shop-frete-row input:focus { outline: none; border-color: #2fb9ff; }
-.shop-frete-row button { appearance: none; cursor: pointer; touch-action: manipulation; flex: 0 0 auto; padding: 10px 14px; border-radius: 10px; border: 1px solid #2fb9ff; background: rgba(47,185,255,.18); color: #fff; font-family: inherit; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.shop-frete-row button { appearance: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; flex: 0 0 auto; padding: 10px 14px; border-radius: 10px; border: 1px solid #2fb9ff; background: rgba(47,185,255,.18); color: #fff; font-family: inherit; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 #btnAplicarCupom { border-color: #ffd400; background: rgba(255,212,0,.16); color: #ffd400; }
 .shop-frete-msg { margin-top: 6px; font-size: 12px; color: rgba(255,255,255,.75); min-height: 16px; }
 .shop-frete-msg.ok { color: #00ff96; }
@@ -148,12 +146,12 @@ body.in-shop .plaque { pointer-events: none; }
 .shop-frete-msg.erro { color: #ff8f8f; }
 .cart-wrap { flex: 0 0 auto; position: relative; width: 100%; max-width: 760px; margin: 0 auto; }
 .cart-bar { display: flex; align-items: center; gap: 14px; padding: 9px 10px 9px 20px; border-radius: 999px; background: rgba(4,9,18,.9); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 14px 38px rgba(0,0,0,.55); }
-.cart-toggle { appearance: none; cursor: pointer; touch-action: manipulation; flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; gap: 10px; text-align: left; background: none; border: none; color: #fff; font-family: inherit; padding: 6px 0; }
+.cart-toggle { appearance: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; gap: 10px; text-align: left; background: none; border: none; color: #fff; font-family: inherit; padding: 6px 0; }
 .cart-toggle .lbl { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.72); white-space: nowrap; }
 .cart-toggle strong { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 25px; line-height: 1; color: #ffd400; white-space: nowrap; text-shadow: 0 0 14px rgba(255,212,0,.55); }
 .cart-toggle .chev { font-size: 13px; color: rgba(255,255,255,.75); transition: transform .25s; }
 .cart-wrap.open .cart-toggle .chev { transform: rotate(180deg); }
-.btn-finalizar { flex: 0 0 auto; text-align: center; text-decoration: none; padding: 13px 24px; border-radius: 999px; background: #ffd400; color: #211600; font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; box-shadow: 0 0 20px rgba(255,212,0,.5); transition: transform .12s, box-shadow .12s, opacity .12s, filter .12s; }
+.btn-finalizar { flex: 0 0 auto; text-align: center; text-decoration: none; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; padding: 13px 24px; border-radius: 999px; background: #ffd400; color: #211600; font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; box-shadow: 0 0 20px rgba(255,212,0,.5); transition: transform .12s, box-shadow .12s, opacity .12s, filter .12s; }
 .btn-finalizar:hover, .btn-finalizar:focus-visible { transform: translateY(-2px); outline: none; box-shadow: 0 0 28px rgba(255,212,0,.75); }
 .btn-finalizar:active { transform: scale(.98); }
 .btn-finalizar.disabled { opacity: .45; filter: saturate(.35); }
@@ -194,7 +192,7 @@ body.in-shop .plaque { pointer-events: none; }
 .modal { position: relative; width: min(520px, 100%); padding: 28px 26px 24px; transform: translateY(14px) scale(.98); transition: transform .3s; max-height: 88vh; overflow-y: auto; }
 .modal-backdrop.open .modal { transform: none; }
 .modal h2 { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 31px; color: #ffd400; -webkit-text-stroke: 1px #fff; text-shadow: 0 0 14px rgba(255,212,0,.6); margin-bottom: 6px; }
-.modal-close { position: absolute; top: 14px; right: 14px; appearance: none; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(4,8,20,.5); color: #fff; font-family: inherit; font-size: 19px; line-height: 1; }
+.modal-close { position: absolute; top: 14px; right: 14px; appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(4,8,20,.5); color: #fff; font-family: inherit; font-size: 19px; line-height: 1; }
 .modal-close:hover, .modal-close:focus-visible { border-color: #fff; outline: none; }
 .modal .btn-finalizar { display: block; margin-top: 20px; padding: 16px 20px; }
 .login-modal { border-color: rgba(53,182,255,.55); box-shadow: 0 18px 50px rgba(0,0,0,.5), 0 0 26px rgba(53,182,255,.28); }
@@ -203,14 +201,14 @@ body.in-shop .plaque { pointer-events: none; }
 .login-modal label { display: block; margin-top: 14px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.72); }
 .login-modal input { display: block; width: 100%; margin-top: 7px; padding: 13px 15px; border-radius: 12px; background: rgba(2,9,16,.65); color: #fff; border: 1.5px solid rgba(53,182,255,.5); font-family: inherit; font-size: 16px; }
 .login-modal input:focus { outline: none; border-color: #35b6ff; }
-.btn-login { appearance: none; cursor: pointer; display: block; width: 100%; margin-top: 20px; padding: 15px 20px; border-radius: 999px; background: rgba(53,182,255,.14); color: #fff; border: 1.5px solid #35b6ff; font-family: inherit; font-size: 15px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 0 16px rgba(53,182,255,.6); }
+.btn-login { appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; display: block; width: 100%; margin-top: 20px; padding: 15px 20px; border-radius: 999px; background: rgba(53,182,255,.14); color: #fff; border: 1.5px solid #35b6ff; font-family: inherit; font-size: 15px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; box-shadow: 0 0 16px rgba(53,182,255,.6); }
 .btn-login:hover, .btn-login:focus-visible { background: rgba(53,182,255,.24); outline: none; }
-.troca-modo { display: block; margin: 16px auto 0; background: none; border: 0; color: rgba(255,255,255,.72); font-family: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.troca-modo { display: block; margin: 16px auto 0; background: none; border: 0; color: rgba(255,255,255,.72); font-family: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; }
 .troca-modo:hover { color: #35b6ff; }
 .erro-login { margin-top: 12px; font-size: 13px; color: #ff8f8f; min-height: 18px; }
 .conta-linha { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,.12); font-size: 14px; }
 .conta-linha span { color: rgba(255,255,255,.55); }
-.menu-btn { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 8; appearance: none; cursor: pointer; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: 3px; background: rgba(3,9,16,.68); border: 1.5px solid rgba(255,255,255,.6); box-shadow: 0 0 14px rgba(255,255,255,.25); transition: transform .15s, opacity .4s; }
+.menu-btn { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 8; appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: 3px; background: rgba(3,9,16,.68); border: 1.5px solid rgba(255,255,255,.6); box-shadow: 0 0 14px rgba(255,255,255,.25); transition: transform .15s, opacity .4s; }
 .menu-btn i { width: 4px; height: 4px; border-radius: 50%; background: #fff; }
 .menu-btn:hover, .menu-btn:focus-visible { transform: translateY(-2px); outline: none; }
 body.in-shop .menu-btn, body.waiting .menu-btn, body.intro .menu-btn { opacity: 0; pointer-events: none; }
@@ -220,9 +218,9 @@ body.in-shop .menu-btn, body.waiting .menu-btn, body.intro .menu-btn { opacity: 
 .sheet-box { position: absolute; top: 0; right: 0; bottom: 0; width: min(410px, 94vw); background: rgba(5,9,20,.98); border-left: 1px solid rgba(255,255,255,.18); box-shadow: -24px 0 60px rgba(0,0,0,.6); padding: 20px 18px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .sheet-head h2 { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 800; font-size: 25px; color: #ffd400; -webkit-text-stroke: .8px #fff; text-shadow: 0 0 14px rgba(255,212,0,.55); }
-.sheet-close { appearance: none; cursor: pointer; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(4,8,20,.5); color: #fff; font-family: inherit; font-size: 18px; line-height: 1; }
+.sheet-close { appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(4,8,20,.5); color: #fff; font-family: inherit; font-size: 18px; line-height: 1; }
 .sheet-list { display: grid; gap: 8px; }
-.sheet-item { appearance: none; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 12px; padding: 15px 16px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); color: #fff; font-family: inherit; font-size: 15px; font-weight: 600; }
+.sheet-item { appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; text-align: left; display: flex; align-items: center; gap: 12px; padding: 15px 16px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); color: #fff; font-family: inherit; font-size: 15px; font-weight: 600; }
 .sheet-item:hover, .sheet-item:focus-visible { outline: none; border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, rgba(255,255,255,.05)); }
 .sheet-item i { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 9px var(--c); }
 .sheet-item span { flex: 1 1 0; }
@@ -239,7 +237,7 @@ body.in-shop .menu-btn, body.waiting .menu-btn, body.intro .menu-btn { opacity: 
 .doc .qa p { margin: 0; font-size: 13.5px; color: rgba(255,255,255,.78); }
 .faq-acc { display: grid; gap: 8px; margin-top: 8px; }
 .faq-item { border: 1px solid rgba(255,255,255,.16); border-radius: 10px; background: rgba(255,255,255,.04); overflow: hidden; }
-.faq-q { appearance: none; cursor: pointer; width: 100%; background: none; border: 0; color: #fff; font-family: inherit; font-size: 14px; font-weight: 700; text-align: left; padding: 13px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.faq-q { appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; width: 100%; background: none; border: 0; color: #fff; font-family: inherit; font-size: 14px; font-weight: 700; text-align: left; padding: 13px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .faq-sign { flex: 0 0 auto; font-size: 18px; line-height: 1; color: #ffd400; font-weight: 800; }
 .faq-a { display: none; padding: 0 14px 13px; border-top: 1px solid rgba(255,255,255,.08); }
 .faq-item.open .faq-a { display: block; }
@@ -247,7 +245,7 @@ body.in-shop .menu-btn, body.waiting .menu-btn, body.intro .menu-btn { opacity: 
 .faq-footer-box { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.14); }
 .faq-footer-box h3 { font-family: "Baloo 2", system-ui, sans-serif; font-size: 16px; letter-spacing: .04em; text-transform: uppercase; color: #fff; margin-bottom: 4px; }
 .faq-footer-box p { font-size: 13px; color: rgba(255,255,255,.72); }
-.btn-sec { appearance: none; cursor: pointer; display: block; width: 100%; padding: 13px; border-radius: 999px; background: none; color: #fff; border: 1px solid rgba(255,255,255,.3); font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.btn-sec { appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; display: block; width: 100%; padding: 13px; border-radius: 999px; background: none; color: #fff; border: 1px solid rgba(255,255,255,.3); font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .btn-sec:hover { border-color: #00ff96; color: #00ff96; }
 .campo { margin-bottom: 10px; }
 .campo label { display: block; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.55); margin-bottom: 5px; }
@@ -262,7 +260,7 @@ body.in-shop .menu-btn, body.waiting .menu-btn, body.intro .menu-btn { opacity: 
 .aval .est { color: #ffd400; font-size: 12px; letter-spacing: 2px; margin-top: 4px; }
 .aval p { font-size: 13.5px; margin-top: 6px; color: rgba(255,255,255,.8); }
 .estrelas { display: flex; gap: 4px; margin: 10px 0; }
-.estrelas button { appearance: none; cursor: pointer; background: none; border: 0; font-size: 28px; padding: 0; color: #ffd400; opacity: .25; }
+.estrelas button { appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; background: none; border: 0; font-size: 28px; padding: 0; color: #ffd400; opacity: .25; }
 .estrelas button.on { opacity: 1; }
 .premio { margin-top: 12px; padding: 14px; border: 1px dashed rgba(255,212,0,.55); border-radius: 10px; background: rgba(0,0,0,.35); }
 .premio .cod { font-family: ui-monospace, monospace; font-size: 19px; font-weight: 800; letter-spacing: .16em; color: #ffd400; user-select: text; }
@@ -271,23 +269,23 @@ body.in-shop .menu-btn, body.waiting .menu-btn, body.intro .menu-btn { opacity: 
 .cesta-hero img { width: 100%; height: 220px; object-fit: cover; display: block; }
 .pix-box { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
 .pix-box code { flex: 1 1 0; padding: 11px 12px; border-radius: 10px; border: 1px dashed rgba(255,212,0,.6); background: rgba(0,0,0,.35); color: #ffd400; font-size: 13px; }
-.pix-box button { appearance: none; cursor: pointer; padding: 11px 14px; border-radius: 10px; border: 0; background: #ffd400; color: #211600; font-family: inherit; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.pix-box button { appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; padding: 11px 14px; border-radius: 10px; border: 0; background: #ffd400; color: #211600; font-family: inherit; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .cesta-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
 .cesta-fotos img { width: 100%; height: 140px; object-fit: cover; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: #040812; display: block; }
-.tap-prompt { position: fixed; left: 50%; z-index: 8; bottom: calc(clamp(54px, 10vh, 96px) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); transform: translateX(-50%); appearance: none; background: none; border: none; cursor: pointer; padding: 14px 18px; white-space: nowrap; font-family: inherit; font-size: 13.5px; font-weight: 600; letter-spacing: .16em; color: rgba(255,255,255,.78); text-shadow: 0 0 12px rgba(0,255,150,.35), 0 1px 10px rgba(0,0,0,.9); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .6s, visibility linear .6s; }
+.tap-prompt { position: fixed; left: 50%; z-index: 8; bottom: calc(clamp(54px, 10vh, 96px) + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); transform: translateX(-50%); appearance: none; background: none; border: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; padding: 14px 18px; white-space: nowrap; font-family: inherit; font-size: 13.5px; font-weight: 600; letter-spacing: .16em; color: rgba(255,255,255,.78); text-shadow: 0 0 12px rgba(0,255,150,.35), 0 1px 10px rgba(0,0,0,.9); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .6s, visibility linear .6s; }
 body.waiting .tap-prompt { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .9s .35s, visibility linear; animation: 2.8s ease-in-out 0s infinite normal none running promptPulse; }
 @keyframes promptPulse {
   0%, 100% { filter: brightness(.72); }
   50% { filter: brightness(1.14); }
 }
-.sound-btn { position: fixed; z-index: 9; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; appearance: none; cursor: pointer; color: rgba(255,255,255,.82); background: rgba(3,10,16,.55); border: 1px solid rgba(255,255,255,.26); box-shadow: 0 0 14px rgba(0,0,0,.35); transition: opacity .45s, color .25s, border-color .25s, visibility linear; }
+.sound-btn { position: fixed; z-index: 9; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; color: rgba(255,255,255,.82); background: rgba(3,10,16,.55); border: 1px solid rgba(255,255,255,.26); box-shadow: 0 0 14px rgba(0,0,0,.35); transition: opacity .45s, color .25s, border-color .25s, visibility linear; }
 .sound-btn svg { width: 21px; height: 21px; display: block; }
 .sound-btn .slash { display: none; }
 .sound-btn.muted { color: rgba(255,255,255,.42); }
 .sound-btn.muted .waves { display: none; }
 .sound-btn.muted .slash { display: block; }
 body.in-shop .sound-btn { opacity: 0; visibility: hidden; pointer-events: none; }
-.chat-btn { position: fixed; z-index: 9; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; appearance: none; cursor: pointer; color: #fff; background: rgba(3,9,16,.68); border: 1.5px solid rgba(0,255,150,.7); box-shadow: 0 0 14px rgba(0,255,150,.35); transition: transform .15s, opacity .4s; }
+.chat-btn { position: fixed; z-index: 9; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; color: #fff; background: rgba(3,9,16,.68); border: 1.5px solid rgba(0,255,150,.7); box-shadow: 0 0 14px rgba(0,255,150,.35); transition: transform .15s, opacity .4s; }
 .chat-btn svg { width: 22px; height: 22px; display: block; }
 .chat-btn .pisca { position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%; background: #00ff96; box-shadow: 0 0 10px #00ff96; display: none; }
 .chat-btn.novo .pisca { display: block; }
@@ -299,7 +297,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 .chat-head h3 { font-family: "Baloo 2", system-ui, sans-serif; font-size: 18px; color: #7fffc9; }
 .chat-head small { display: block; margin-top: 2px; font-size: 11px; color: rgba(255,255,255,.55); }
 .chat-head small b { color: #00ff96; }
-.chat-close { appearance: none; cursor: pointer; flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(4,8,20,.6); color: #fff; font-family: inherit; font-size: 15px; line-height: 1; }
+.chat-close { appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,.3); background: rgba(4,8,20,.6); color: #fff; font-family: inherit; font-size: 15px; line-height: 1; }
 .chat-log { flex: 1 1 0; min-height: 0; overflow-y: auto; margin-top: 10px; display: flex; flex-direction: column; gap: 7px; padding-right: 2px; }
 .chat-msg { font-size: 13.5px; line-height: 1.45; padding: 9px 12px; border-radius: 11px; background: rgba(255,255,255,.07); max-width: 88%; word-break: break-word; }
 .chat-msg.mine { align-self: flex-end; background: rgba(0,255,150,.16); border: 1px solid rgba(0,255,150,.4); }
@@ -307,7 +305,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 .chat-msg .hora { display: block; margin-top: 3px; font-size: 10px; color: rgba(255,255,255,.45); }
 .chat-form { display: flex; gap: 8px; margin-top: 10px; flex: 0 0 auto; }
 .chat-form input { flex: 1 1 0; min-width: 0; padding: 11px 12px; border-radius: 11px; background: rgba(2,9,16,.7); border: 1px solid rgba(0,255,150,.4); color: #fff; font-family: inherit; font-size: 16px; }
-.chat-send { appearance: none; cursor: pointer; flex: 0 0 auto; width: 44px; border-radius: 11px; border: 1px solid #00ff96; background: rgba(0,255,150,.18); color: #fff; display: flex; align-items: center; justify-content: center; }
+.chat-send { appearance: none; cursor: pointer; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; flex: 0 0 auto; width: 44px; border-radius: 11px; border: 1px solid #00ff96; background: rgba(0,255,150,.18); color: #fff; display: flex; align-items: center; justify-content: center; }
 .chat-send svg { width: 18px; height: 18px; }
 @media (prefers-reduced-motion: reduce) {
   .grain, .thumb img, .plaque.lit, .plaque.lit:hover, .plaque.lit:focus-visible, .plaque.lit:active, .tap-prompt { animation: none; }
@@ -321,19 +319,19 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   <div class="stage" id="stage">
     <div class="layer layer-sky" id="layerSky" aria-hidden="true">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcset="fachada-horizontal.jpg">
+        <source media="(min-aspect-ratio: 1/1)" srcset="https://cabostore.de/fachada-horizontal.jpg">
         <img src="https://cabostore.de/fachada-vertical.webp" alt="" fetchpriority="high" decoding="async">
       </picture>
     </div>
     <div class="layer layer-band layer-facade" id="layerFacade" aria-hidden="true">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcset="fachada-horizontal.jpg">
+        <source media="(min-aspect-ratio: 1/1)" srcset="https://cabostore.de/fachada-horizontal.jpg">
         <img src="https://cabostore.de/fachada-vertical.webp" alt="" decoding="async">
       </picture>
     </div>
     <div class="layer layer-band layer-street" id="layerStreet" aria-hidden="true">
       <picture>
-        <source media="(min-aspect-ratio: 1/1)" srcset="fachada-horizontal.jpg">
+        <source media="(min-aspect-ratio: 1/1)" srcset="https://cabostore.de/fachada-horizontal.jpg">
         <img src="https://cabostore.de/fachada-vertical.webp" alt="" decoding="async">
       </picture>
     </div>
@@ -385,7 +383,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 
   <div class="products">
     <article class="product" style="--c:#2fb9ff">
-      <div class="thumb"><img src="prensado.jpg" alt="Tablete de prensado" decoding="async"></div>
+      <div class="thumb"><img src="https://cabostore.de/prensado.jpg" alt="Tablete de prensado" decoding="async"></div>
       <div class="p-info">
         <h3>Prensado 5g</h3>
         <p>Cinco gramas fechados, R$5 a grama. É o mínimo da casa.</p>
@@ -400,7 +398,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       </div>
     </article>
     <article class="product" style="--c:#ff4fa3">
-      <div class="thumb"><img src="mdma.jpg" alt="Balas de MDMA" decoding="async"></div>
+      <div class="thumb"><img src="https://cabostore.de/mdma.jpg" alt="Balas de MDMA" decoding="async"></div>
       <div class="p-info">
         <h3>MDMA</h3>
         <p>Uma bala, dose inteira. Dura de cinco a sete horas.</p>
@@ -415,7 +413,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       </div>
     </article>
     <article class="product" style="--c:#ffd400">
-      <div class="thumb"><img src="prensado.jpg" alt="Kit de vinte gramas" decoding="async"></div>
+      <div class="thumb"><img src="https://cabostore.de/prensado.jpg" alt="Kit de vinte gramas" decoding="async"></div>
       <div class="p-info">
         <h3>Kit 20g</h3>
         <p>Vinte gramas por R$80, o melhor preço por grama da casa.</p>
@@ -688,8 +686,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       var detune = 0.994 + Math.random() * 0.012;
       var t0 = audioCtx.currentTime;
       neonTec(t0 + 0.045, tone.freq * detune, tone.tec, 1.55, 0.11);
-      neonTec(t0 + 0.147, tone.freq * detune * 1.03, tone.tec * 1.05,
-        1.35, 0.15);
+      neonTec(t0 + 0.147, tone.freq * detune * 1.03, tone.tec * 1.05, 1.35, 0.15);
     } catch (err) {}
   }
   function somAmbiente() {
@@ -769,8 +766,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   var inShop = false, modalOpen = false, introActive = true;
   var waiting = true;
   var dragging = false, dragId = null, dragMoved = false;
-  var dragStartX = 0, dragStartY = 0, dragStartPanX = 0, dragStartPanY = 0;
-  var dragStartZoomPanX = 0, dragStartZoomPanY = 0, dragStartTime = 0;
+  var dragStartX = 0, dragStartY = 0, dragStartZoomPanX = 0, dragStartZoomPanY = 0, dragStartTime = 0;
   var buttonsShown = false, suppressClickUntil = 0;
   var introScale = 0.92;
 
@@ -782,31 +778,30 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       palmGL = palmCanvas.getContext("webgl") || palmCanvas.getContext("experimental-webgl");
       if (!palmGL) { palmFailed = true; return; }
       palmTex = palmGL.createTexture();
-    } catch (err) {
-      palmFailed = true;
-    }
+    } catch (err) { palmFailed = true; }
   }
   function palmLoadTexture(cfg) {
     if (!cfg || !cfg.palm || !cfg.palm.file) return;
-    if (palmFailed || palmTexSrc === cfg.palm.file) return;
-    palmTexSrc = cfg.palm.file;
+    var url = IMG_BASE + cfg.palm.file;
+    if (palmFailed || palmTexSrc === url) return;
+    palmTexSrc = url;
     palmTexReady = false;
     palmCanvas.style.opacity = "0";
     var img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = function () {
-      if (palmTexSrc !== cfg.palm.file) return;
+      if (palmTexSrc !== url) return;
       palmInit();
       if (!palmGL) return;
       var gl = palmGL;
       gl.bindTexture(gl.TEXTURE_2D, palmTex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA,
-        gl.UNSIGNED_BYTE, img);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
       palmTexReady = true;
       palmCanvas.style.opacity = "1";
     };
-    img.src = cfg.palm.file;
+    img.onerror = function () { palmFailed = true; };
+    img.src = url;
   }
   function palmResize(cfg) {
     if (!palmGL || !cfg || !cfg.palm) return;
@@ -824,15 +819,11 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     var rect = stageEl.getBoundingClientRect();
     var vw = window.innerWidth, vh = window.innerHeight;
     var probe = document.createElement("div");
-    probe.style.cssText = "position:fixed;left:0;top:0;width:100lvw;" +
-      "height:100lvh;visibility:hidden;pointer-events:none;";
+    probe.style.cssText = "position:fixed;left:0;top:0;width:100lvw;height:100lvh;visibility:hidden;pointer-events:none;";
     document.body.appendChild(probe);
     var pr = probe.getBoundingClientRect();
     probe.remove();
-    if (pr.width > 0) {
-      vw = Math.max(vw, pr.width);
-      vh = Math.max(vh, pr.height);
-    }
+    if (pr.width > 0) { vw = Math.max(vw, pr.width); vh = Math.max(vh, pr.height); }
     if (!rect.width || !rect.height) return 0.92;
     var cover = Math.max(vw / rect.width, vh / rect.height);
     return Math.min(0.95, Math.max(0.88, cover + 0.008));
@@ -882,6 +873,12 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 
   function syncModalOpen() {
     modalOpen = !loginBd.hidden || !contaBd.hidden || !backdrop.hidden || !sheetEl.hidden || chatAberto;
+  }
+  function restoreLastFocus() {
+    if (lastFocus && typeof lastFocus.focus === "function") {
+      try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
+      lastFocus = null;
+    }
   }
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
@@ -1000,8 +997,6 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       dragMoved = false;
       dragStartX = e.clientX;
       dragStartY = e.clientY;
-      dragStartPanX = panX;
-      dragStartPanY = panY;
       dragStartZoomPanX = panTargetX;
       dragStartZoomPanY = panTargetY;
       dragStartTime = Date.now();
@@ -1024,26 +1019,19 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     dragId = null;
   }, true);
 
-  /* ================= clique cacto / letreiro (original do zip) ================= */
   function signHitAt(x, y) {
     if (waiting || introActive || inShop || modalOpen) return null;
     var cfg = currentCfg();
     var rect = stageEl.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
-    var fx = (x - rect.left -
-      panX * 0.58 * rect.width / (stageEl.offsetWidth || rect.width)) /
-      rect.width;
-    var fy = (y - rect.top -
-      panY * 0.58 * rect.height / (stageEl.offsetHeight || rect.height)) /
-      rect.height;
+    var fx = (x - rect.left - panX * 0.58 * rect.width / (stageEl.offsetWidth || rect.width)) / rect.width;
+    var fy = (y - rect.top - panY * 0.58 * rect.height / (stageEl.offsetHeight || rect.height)) / rect.height;
     var c = cfg.offCactus;
     var dcx = (fx - c.cx) / (c.rx * 1.3);
     var dcy = (fy - c.cy) / (c.ry * 1.18);
     if (dcx * dcx + dcy * dcy <= 1) return "cactus";
     var centers = cfg.letters.centers;
-    if (fx >= centers[0] - 0.038 &&
-        fx <= centers[centers.length - 1] + 0.038 &&
-        Math.abs(fy - cfg.letters.cy) <= cfg.letters.ry * 1.7) {
+    if (fx >= centers[0] - 0.038 && fx <= centers[centers.length - 1] + 0.038 && Math.abs(fy - cfg.letters.cy) <= cfg.letters.ry * 1.7) {
       return "name";
     }
     return null;
@@ -1057,11 +1045,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     [[45, 0.92], [96, 0.04], [147, 0.88], [198, 0]].forEach(function (s) {
       signBlinkTimers.push(setTimeout(function () {
         if (waiting || introActive) return;
-        if (kind === "cactus") {
-          neon.cactus = s[1];
-        } else {
-          for (var i = 0; i < 9; i++) neon.letters[i] = s[1] * 0.92;
-        }
+        if (kind === "cactus") neon.cactus = s[1];
+        else for (var i = 0; i < 9; i++) neon.letters[i] = s[1] * 0.92;
         applyNeon();
       }, s[0]));
     });
@@ -1069,8 +1054,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   window.addEventListener("click", function (e) {
     if (waiting || introActive || inShop || modalOpen) return;
     if (performance.now() < suppressClickUntil) return;
-    if (e.target.closest &&
-        e.target.closest("button, a, input, textarea, select, label")) return;
+    if (e.target.closest && e.target.closest("button, a, input, textarea, select, label")) return;
     if (dragMoved || Date.now() - dragStartTime > 700) return;
     var hit = signHitAt(e.clientX, e.clientY);
     if (hit) signBlink(hit);
@@ -1078,7 +1062,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 
   /* ================= utilitários e sessão ================= */
   var API_BASE = API, IMG = IMG_BASE;
-  var toast = document.getElementById("toast"), toastTimer = null;
+  var toast = document.getElementById("toast"), toastTimer = null, lastFocus = null;
   function showToast(msg) { toast.textContent = msg; toast.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 3400); }
   function escHtml(s) { return String(s || "").replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
   function fmt(v) { return "R$ " + Number(v || 0).toFixed(2).replace(".", ","); }
@@ -1087,27 +1071,96 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   function sessaoLer() { try { return JSON.parse(localStorage.getItem(CHAVE_SESSAO) || "null"); } catch (e) { return null; } }
   function sessaoGravar(u) { if (u) localStorage.setItem(CHAVE_SESSAO, JSON.stringify({ id: u.id, nome: u.nome, email: u.email, zap: u.zap || "" })); else localStorage.removeItem(CHAVE_SESSAO); }
   function sincronizarSessaoApi() {
-    return fetch(API_BASE + "/api/me", { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-      if (d && d.usuario) { var prev = sessaoLer() || {}; sessaoGravar({ id: d.usuario.id, nome: d.usuario.nome, email: d.usuario.email, zap: d.usuario.zap || prev.zap || "" }); }
-      else sessaoGravar(null);
-  atualizarPlaqueLogin();
-    }).catch(function () { atualizarPlaqueLogin(); });
+    return fetch(API_BASE + "/api/me", { credentials: "include" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.usuario) {
+          var prev = sessaoLer() || {};
+          sessaoGravar({ id: d.usuario.id, nome: d.usuario.nome, email: d.usuario.email, zap: d.usuario.zap || prev.zap || "" });
+        } else sessaoGravar(null);
+        atualizarPlaqueLogin();
+      })
+      .catch(function () { atualizarPlaqueLogin(); });
   }
 
   var btnLogin = document.getElementById("btnLogin"), loginBd = document.getElementById("loginBackdrop"), contaBd = document.getElementById("contaBackdrop"), modo = "entrar";
-  function atualizarPlaqueLogin() { var s = sessaoLer(); btnLogin.textContent = (s && s.nome) ? s.nome.split(" ")[0].slice(0, 10) : "LOGIN"; }
-  function mudarModo(novo) { modo = novo; var criar = modo === "criar"; document.getElementById("loginTitle").textContent = criar ? "Criar conta" : "Entrar"; document.getElementById("camposNovos").hidden = !criar; document.getElementById("btnEnviarLogin").textContent = criar ? "Criar conta" : "Entrar"; document.getElementById("trocaModo").textContent = criar ? "Já tenho conta — entrar" : "Não tenho conta — criar uma"; document.getElementById("loginErro").textContent = ""; }
-  function abrirLogin(qual) { if (introActive) finishIntro(true); tec(700); mudarModo(qual || "entrar"); loginBd.hidden = false; modalOpen = true; syncModalOpen(); requestAnimationFrame(function () { loginBd.classList.add("open"); }); }
-  function fecharLogin() { tec(520); loginBd.classList.remove("open"); setTimeout(function () { if (!loginBd.classList.contains("open")) { loginBd.hidden = true; modalOpen = false; syncModalOpen(); } }, 350); }
-  function abrirConta() { if (introActive) finishIntro(true); var s = sessaoLer(); if (!s) { abrirLogin("entrar"); return; } tec(700); document.getElementById("contaNome").textContent = s.nome || "—"; document.getElementById("contaZap").textContent = s.zap || "—"; document.getElementById("contaEmail").textContent = s.email || "—"; contaBd.hidden = false; syncModalOpen(); requestAnimationFrame(function () { contaBd.classList.add("open"); }); }
-  function fecharConta() { tec(520); contaBd.classList.remove("open"); setTimeout(function () { if (!contaBd.classList.contains("open")) { contaBd.hidden = true; syncModalOpen(); } }, 350); }
+  function atualizarPlaqueLogin() {
+    var s = sessaoLer();
+    if (s && s.nome) {
+      btnLogin.textContent = s.nome.split(" ")[0].slice(0, 10);
+      btnLogin.setAttribute("aria-label", "Abrir conta de " + s.nome);
+    } else {
+      btnLogin.textContent = "LOGIN";
+      btnLogin.setAttribute("aria-label", "Entrar na conta");
+    }
+  }
+  function mudarModo(novo) {
+    modo = novo;
+    var criar = modo === "criar";
+    document.getElementById("loginTitle").textContent = criar ? "Criar conta" : "Entrar";
+    document.getElementById("camposNovos").hidden = !criar;
+    document.getElementById("btnEnviarLogin").textContent = criar ? "Criar conta" : "Entrar";
+    document.getElementById("trocaModo").textContent = criar ? "Já tenho conta — entrar" : "Não tenho conta — criar uma";
+    document.getElementById("loginErro").textContent = "";
+  }
+  function abrirLogin(qual) {
+    if (introActive) finishIntro(true);
+    if (!lastFocus) lastFocus = document.activeElement;
+    tec(700);
+    mudarModo(qual || "entrar");
+    loginBd.hidden = false;
+    syncModalOpen();
+    requestAnimationFrame(function () { loginBd.classList.add("open"); });
+  }
+  function fecharLogin() {
+    tec(520);
+    loginBd.classList.remove("open");
+    setTimeout(function () {
+      if (!loginBd.classList.contains("open")) {
+        loginBd.hidden = true;
+        syncModalOpen();
+        restoreLastFocus();
+      }
+    }, 350);
+  }
+  function abrirConta() {
+    if (introActive) finishIntro(true);
+    var s = sessaoLer();
+    if (!s) { abrirLogin("entrar"); return; }
+    lastFocus = document.activeElement;
+    tec(700);
+    document.getElementById("contaNome").textContent = s.nome || "—";
+    document.getElementById("contaZap").textContent = s.zap || "—";
+    document.getElementById("contaEmail").textContent = s.email || "—";
+    contaBd.hidden = false;
+    syncModalOpen();
+    requestAnimationFrame(function () { contaBd.classList.add("open"); });
+  }
+  function fecharConta() {
+    tec(520);
+    contaBd.classList.remove("open");
+    setTimeout(function () {
+      if (!contaBd.classList.contains("open")) {
+        contaBd.hidden = true;
+        syncModalOpen();
+        restoreLastFocus();
+      }
+    }, 350);
+  }
   btnLogin.addEventListener("click", function () { tec(760); abrirConta(); });
   document.getElementById("btnFecharLogin").addEventListener("click", fecharLogin);
   document.getElementById("btnFecharConta").addEventListener("click", fecharConta);
   document.getElementById("trocaModo").addEventListener("click", function () { tec(660); mudarModo(modo === "entrar" ? "criar" : "entrar"); });
   loginBd.addEventListener("click", function (e) { if (e.target === loginBd) fecharLogin(); });
   contaBd.addEventListener("click", function (e) { if (e.target === contaBd) fecharConta(); });
-  document.getElementById("btnSair").addEventListener("click", function () { tec(520); fetch(API_BASE + "/api/sair", { method: "POST", credentials: "include" }).catch(function () {}); sessaoGravar(null); atualizarPlaqueLogin(); fecharConta(); showToast("Saiu da conta."); });
+  document.getElementById("btnSair").addEventListener("click", function () {
+    tec(520);
+    fetch(API_BASE + "/api/sair", { method: "POST", credentials: "include" }).catch(function () {});
+    sessaoGravar(null);
+    atualizarPlaqueLogin();
+    fecharConta();
+    showToast("Saiu da conta.");
+  });
   document.getElementById("loginForm").addEventListener("submit", function (e) {
     e.preventDefault(); tec(720);
     var erroEl = document.getElementById("loginErro"), email = document.getElementById("loginEmail").value.trim().toLowerCase(), senha = document.getElementById("loginSenha").value, nome = document.getElementById("loginNome").value.trim(), zap = document.getElementById("loginZap").value.trim();
@@ -1171,7 +1224,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     { id: "faq", titulo: "Perguntas frequentes", cor: "#ffb52e" },
     { id: "chat", titulo: "Chat com a loja", cor: "#00ff96" }
   ];
-  var sheetEl = document.getElementById("sheet"), sheetBody = document.getElementById("sheetBody"), sheetTitle = document.getElementById("sheetTitle"), lastFocus = null;
+  var sheetEl = document.getElementById("sheet"), sheetBody = document.getElementById("sheetBody"), sheetTitle = document.getElementById("sheetTitle");
   function abrirMenu() {
     if (introActive) finishIntro(true); lastFocus = document.activeElement; tec(700);
     sheetTitle.textContent = "Cabo Brisa";
@@ -1179,7 +1232,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     sheetEl.hidden = false; syncModalOpen();
     Array.prototype.forEach.call(sheetBody.querySelectorAll(".sheet-item"), function (b) { b.addEventListener("click", function () { tec(760); abrirPainel(b.dataset.p); }); });
   }
-  function fecharMenu() { tec(520); sheetEl.hidden = true; syncModalOpen(); if (lastFocus) lastFocus.focus({ preventScroll: true }); }
+  function fecharMenu() { tec(520); sheetEl.hidden = true; syncModalOpen(); restoreLastFocus(); }
   document.getElementById("btnMenu").addEventListener("click", abrirMenu);
   document.getElementById("sheetClose").addEventListener("click", fecharMenu);
   document.getElementById("sheetBg").addEventListener("click", fecharMenu);
@@ -1422,9 +1475,19 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (qty[0] + qty[1] + qty[2] === 0) { e.preventDefault(); showToast("Escolha pelo menos um item."); return; }
     if (!freteEstado.calculado) { e.preventDefault(); showToast("Calcule o frete antes de finalizar."); shopCepEl.focus(); return; }
     e.preventDefault(); tec(880);
-    var resumo = montarResumoPedido(), codigoFallback = "CB" + String(Date.now()).slice(-6), cupomCodigo = (shopCupomEl.value || "").trim().toUpperCase();
-    function concluir(codigo) { var num = String(codigo || codigoFallback).trim().toUpperCase(); try { localStorage.setItem("cb_ultimo_pedido", num); } catch (err) {} window.open("https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(resumo.lines.concat(["Pedido: " + num]).join("\n")), "_blank", "noopener"); }
-    fetch(API_BASE + "/api/pedidos", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ codigo: codigoFallback, nome: (resumo.s && resumo.s.nome) || "Cliente Cabo Brisa", telefone: (resumo.s && resumo.s.zap) || "", endereco: "CEP " + resumo.cepFormatado + " — " + (freteEstado.bairro || "Cabo Frio"), itens: resumo.itensPayload, frete: resumo.freteValor, bairro: freteEstado.bairro, fora_regiao: freteEstado.fora, cupom: cupomCodigo || undefined }) })
+    var resumo = montarResumoPedido(), codigoFallback = "CB" + String(Date.now()).slice(-6), cupomCodigo = cupomAtivo.codigo || undefined;
+    var win = null;
+    try { win = window.open("", "_blank", "noopener"); } catch (err) {}
+    function concluir(codigo) {
+      var num = String(codigo || codigoFallback).trim().toUpperCase();
+      try { localStorage.setItem("cb_ultimo_pedido", num); } catch (err) {}
+      var url = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(resumo.lines.concat(["Pedido: " + num]).join("\n"));
+      if (win && !win.closed) {
+        try { win.location.href = url; return; } catch (err) {}
+      }
+      window.open(url, "_blank", "noopener");
+    }
+    fetch(API_BASE + "/api/pedidos", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ codigo: codigoFallback, nome: (resumo.s && resumo.s.nome) || "Cliente Cabo Brisa", telefone: (resumo.s && resumo.s.zap) || "", endereco: "CEP " + resumo.cepFormatado + " — " + (freteEstado.bairro || "Cabo Frio"), itens: resumo.itensPayload, frete: resumo.freteValor, bairro: freteEstado.bairro, fora_regiao: freteEstado.fora, cupom: cupomCodigo }) })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (data) { concluir(data && data.codigo); }).catch(function () { concluir(codigoFallback); });
   });
 
@@ -1438,8 +1501,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   document.getElementById("btnVoltar").addEventListener("click", exitShop);
 
   var backdrop = document.getElementById("duvidasBackdrop");
-  function openDuvidas() { if (introActive) finishIntro(true); tec(700); backdrop.hidden = false; modalOpen = true; syncModalOpen(); requestAnimationFrame(function () { backdrop.classList.add("open"); }); }
-  function closeDuvidas() { tec(520); backdrop.classList.remove("open"); setTimeout(function () { if (!backdrop.classList.contains("open")) { backdrop.hidden = true; modalOpen = false; syncModalOpen(); } }, 300); }
+  function openDuvidas() { if (introActive) finishIntro(true); lastFocus = document.activeElement; tec(700); backdrop.hidden = false; syncModalOpen(); requestAnimationFrame(function () { backdrop.classList.add("open"); }); }
+  function closeDuvidas() { tec(520); backdrop.classList.remove("open"); setTimeout(function () { if (!backdrop.classList.contains("open")) { backdrop.hidden = true; syncModalOpen(); restoreLastFocus(); } }, 300); }
   document.getElementById("btnDuvidas").addEventListener("click", openDuvidas);
   document.getElementById("btnFecharDuvidas").addEventListener("click", closeDuvidas);
   backdrop.addEventListener("click", function (e) { if (e.target === backdrop) closeDuvidas(); });
@@ -1451,8 +1514,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   function horaCurta(iso) { var d = iso ? new Date(iso) : new Date(); if (isNaN(d.getTime())) d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
   function poeBolha(texto, minha, hora, id) { if (id && chatVistos[id]) return; if (id) chatVistos[id] = true; var p = document.createElement("p"); p.className = "chat-msg" + (minha ? " mine" : " loja"); p.textContent = texto; var h = document.createElement("span"); h.className = "hora"; h.textContent = hora || horaCurta(); p.appendChild(h); chatLog.appendChild(p); chatLog.scrollTop = chatLog.scrollHeight; }
   function buscaChat() { fetch(API_BASE + "/api/chat?chave=" + encodeURIComponent(chatChave) + "&desde=" + chatUltimo, { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (!d || !d.mensagens) return; chatStatus.textContent = "online agora"; d.mensagens.forEach(function (m) { chatUltimo = Math.max(chatUltimo, m.id); var minha = m.de === "cliente"; poeBolha(m.texto, minha, horaCurta(m.criado_em), m.id); if (!minha && !chatAberto) chatBtn.classList.add("novo"); }); }).catch(function () { chatStatus.textContent = "sem conexão"; }); }
-  function abreChat() { if (chatAberto) return; if (introActive) finishIntro(true); tec(700); chatAberto = true; syncModalOpen(); chatBtn.classList.remove("novo"); chatPanel.hidden = false; if (!chatTimer) { buscaChat(); chatTimer = setInterval(function () { if (!document.hidden) buscaChat(); }, 2500); } requestAnimationFrame(function () { chatPanel.classList.add("open"); chatInput.focus({ preventScroll: true }); }); }
-  function fechaChat() { tec(520); chatAberto = false; chatPanel.classList.remove("open"); setTimeout(function () { if (!chatAberto) { chatPanel.hidden = true; syncModalOpen(); } }, 280); }
+  function abreChat() { if (chatAberto) return; if (introActive) finishIntro(true); lastFocus = document.activeElement; tec(700); chatAberto = true; syncModalOpen(); chatBtn.classList.remove("novo"); chatPanel.hidden = false; if (!chatTimer) { buscaChat(); chatTimer = setInterval(function () { if (!document.hidden) buscaChat(); }, 2500); } requestAnimationFrame(function () { chatPanel.classList.add("open"); chatInput.focus({ preventScroll: true }); }); }
+  function fechaChat() { tec(520); chatAberto = false; chatPanel.classList.remove("open"); setTimeout(function () { if (!chatAberto) { chatPanel.hidden = true; syncModalOpen(); restoreLastFocus(); } }, 280); }
   chatBtn.addEventListener("click", function () { if (chatAberto) fechaChat(); else abreChat(); });
   document.getElementById("chatClose").addEventListener("click", fechaChat);
   chatForm.addEventListener("submit", function (e) { e.preventDefault(); var limpo = (chatInput.value || "").trim().slice(0, 400); if (!limpo) return; tec(780); chatInput.value = ""; var s = sessaoLer(); fetch(API_BASE + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ chave: chatChave, nome: s && s.nome ? s.nome : "", texto: limpo }) }).then(function () { buscaChat(); }); });
