@@ -41,29 +41,35 @@ body.in-shop .scene { transform: scale(var(--zoom, 2.2)); filter: brightness(.9)
 .dimmer-entrega { border-radius: 35%; background: radial-gradient(rgba(4,9,11,.9) 0%, rgba(4,9,11,.62) 42%, rgba(4,9,11,.26) 66%, rgba(4,9,11,0) 80%); }
 .dimmer-street { background: radial-gradient(rgba(1,6,7,.64) 0%, rgba(1,6,7,.4) 42%, rgba(1,6,7,.16) 64%, rgba(1,6,7,0) 78%); }
 
-/* Garante placas e letreiro retos, sem inclinação ou distorção */
-nav.plaques,
+/* Centraliza corretamente os dimmers e a barra de plaquinhas, sem inclinação */
+nav.plaques {
+  transform: translate(-50%, -50%);
+  rotate: 0deg;
+  skew: 0deg;
+}
 nav.plaques .plaque,
 .mini-logo,
-.neon-letra,
-.dimmer-letter {
-  transform: none;
+.neon-letra {
   rotate: 0deg;
   skew: 0deg;
 }
 .dimmer-letter {
+  transform: translate(-50%, -50%);
   border-radius: 50%;
   background: radial-gradient(rgba(5, 11, 20, .72) 0%, rgba(5, 11, 20, .32) 55%, rgba(5, 11, 20, 0) 80%);
 }
 
-/* Intro / neon do exemplo */
+/* Intro / neon */
 .scene.apagada { transform: scale(0.92); filter: brightness(0.25) saturate(0.6); transition: transform 2.4s ease, filter 2.4s ease; }
 .scene.acesa { transform: scale(1); filter: brightness(1) saturate(1); transition: transform 2.4s ease, filter 2.4s ease; }
 .neon-letra { opacity: 0.15; transition: opacity 0.25s ease, text-shadow 0.25s ease; }
 .neon-letra.on { opacity: 1; text-shadow: 0 0 8px #fff, 0 0 22px #ffb347, 0 0 44px #ff8c1a; }
 .cacto.falha { filter: brightness(0.3); }
 
-body.intro .scene { filter: brightness(.52) saturate(.66); }
+body.intro .scene {
+  transform: scale(.92);
+  filter: brightness(.48) saturate(.62);
+}
 body.intro .dimmer { opacity: 1; }
 body.intro .glow { opacity: 0; }
 .scene-shade { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: rgba(2,5,10,.42); opacity: 0; transition: opacity 1.2s .25s; }
@@ -840,23 +846,36 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     else if (introActive) finishIntro(true);
   }, true);
 
+  /* ================= Plaquinhas e letreiro reagindo ao toque ================= */
+  var signBlinkTimers = [];
+  function signBlink(kind) {
+    garantirAudio();
+    cliqueNeon();
+    signBlinkTimers.forEach(clearTimeout);
+    signBlinkTimers = [];
+    [[45, 0.92], [96, 0.04], [147, 0.88], [198, 0]].forEach(function (s) {
+      signBlinkTimers.push(setTimeout(function () {
+        if (waiting || introActive || inShop) return;
+        if (kind === "cactus") {
+          neon.cactus = s[1];
+        } else {
+          for (var i = 0; i < neon.letters.length; i++) neon.letters[i] = s[1] * 0.92;
+        }
+        applyNeon();
+      }, s[0]));
+    });
+  }
+
   sceneEl.addEventListener("click", function (e) {
     if (inShop || waiting || introActive) return;
     if (e.target.closest && (e.target.closest(".plaque") || e.target.closest("#soundBtn") || e.target.closest("#chatBtn") || e.target.closest("#btnMenu"))) return;
     var cfg = currentCfg();
     if (hitNeon(cfg.cactus, e.clientX, e.clientY)) {
-      neon.cactus = 0.85; applyNeon();
-      setTimeout(function () { neon.cactus = 0; applyNeon(); }, 110);
-      cliqueNeon();
-      showToast("Cacto aceso — Cabo Brisa.");
+      signBlink("cactus");
       return;
     }
     if (hitNeon(cfg.name, e.clientX, e.clientY)) {
-      for (var i = 0; i < neon.letters.length; i++) neon.letters[i] = 0.7;
-      applyNeon();
-      setTimeout(function () { for (var j = 0; j < neon.letters.length; j++) neon.letters[j] = 0; applyNeon(); }, 130);
-      cliqueNeon();
-      enterShop();
+      signBlink("name");
     }
   });
 
@@ -911,7 +930,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       .catch(function () { erroEl.textContent = "Sem conexão com o servidor."; });
   });
 
-  /* ================= FAQ acordeão fiel aos prints ================= */
+  /* ================= FAQ acordeão ================= */
   function renderFaqHtml() {
     return (
       '<p class="nota">O que todo mundo pergunta antes do primeiro pedido.</p>' +
