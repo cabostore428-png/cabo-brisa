@@ -41,23 +41,10 @@ body.in-shop .scene { transform: scale(var(--zoom, 2.2)); filter: brightness(.9)
 .dimmer-entrega { border-radius: 35%; background: radial-gradient(rgba(4,9,11,.9) 0%, rgba(4,9,11,.62) 42%, rgba(4,9,11,.26) 66%, rgba(4,9,11,0) 80%); }
 .dimmer-street { background: radial-gradient(rgba(1,6,7,.64) 0%, rgba(1,6,7,.4) 42%, rgba(1,6,7,.16) 64%, rgba(1,6,7,0) 78%); }
 
-/* Centraliza corretamente os dimmers e a barra de plaquinhas, sem inclinação */
-nav.plaques {
-  transform: translate(-50%, -50%);
-  rotate: 0deg;
-  skew: 0deg;
-}
-nav.plaques .plaque,
-.mini-logo,
-.neon-letra {
-  rotate: 0deg;
-  skew: 0deg;
-}
-.dimmer-letter {
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(rgba(5, 11, 20, .72) 0%, rgba(5, 11, 20, .32) 55%, rgba(5, 11, 20, 0) 80%);
-}
+/* Sem left/top fixos no CSS: posição vem de positionNeon() em % */
+nav.plaques { position: absolute; z-index: 6; display: flex; gap: .5em; flex-wrap: nowrap; transform: translate(-50%, -50%); transition: opacity .45s, visibility linear; }
+body.in-shop nav.plaques { opacity: 0; visibility: hidden; transition: opacity .45s, visibility linear .45s; }
+.dimmer-letter { transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(rgba(5, 11, 20, .72) 0%, rgba(5, 11, 20, .32) 55%, rgba(5, 11, 20, 0) 80%); }
 
 /* Intro / neon */
 .scene.apagada { transform: scale(0.92); filter: brightness(0.25) saturate(0.6); transition: transform 2.4s ease, filter 2.4s ease; }
@@ -66,10 +53,7 @@ nav.plaques .plaque,
 .neon-letra.on { opacity: 1; text-shadow: 0 0 8px #fff, 0 0 22px #ffb347, 0 0 44px #ff8c1a; }
 .cacto.falha { filter: brightness(0.3); }
 
-body.intro .scene {
-  transform: scale(.92);
-  filter: brightness(.48) saturate(.62);
-}
+body.intro .scene { transform: scale(.92); filter: brightness(.48) saturate(.62); }
 body.intro .dimmer { opacity: 1; }
 body.intro .glow { opacity: 0; }
 .scene-shade { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: rgba(2,5,10,.42); opacity: 0; transition: opacity 1.2s .25s; }
@@ -87,8 +71,6 @@ main { position: fixed; inset: 0; z-index: 5; pointer-events: none; transition: 
 main.ui-hidden { opacity: 0; visibility: hidden; transition: opacity .5s, visibility linear .5s; }
 .scene { touch-action: manipulation; cursor: pointer; user-select: none; }
 .palm-canvas { position: absolute; pointer-events: none; will-change: transform; }
-nav.plaques { position: absolute; z-index: 6; display: flex; gap: .5em; flex-wrap: nowrap; transition: opacity .45s, visibility linear; }
-body.in-shop nav.plaques { opacity: 0; visibility: hidden; transition: opacity .45s, visibility linear .45s; }
 .plaque { appearance: none; cursor: pointer; white-space: nowrap; position: relative; flex: 1 1 0; min-width: 0; touch-action: manipulation; padding: .52em .12em .47em; font-family: inherit; font-size: 1em; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; text-align: center; color: #fff; background: rgba(2,9,13,.55); border: max(1.2px, .1em) solid var(--pc); border-radius: .42em; box-shadow: 0 0 .55em color-mix(in srgb, var(--pc) 75%, transparent), inset 0 0 .5em color-mix(in srgb, var(--pc) 32%, transparent); text-shadow: 0 0 .35em rgba(255,255,255,.8), 0 0 .7em color-mix(in srgb, var(--pc) 65%, transparent); opacity: 0; visibility: hidden; pointer-events: none; transition: box-shadow .18s, background .18s, filter .18s; }
 .plaque::after { content: ""; position: absolute; inset: -.6em -.18em; }
 .plaque-login { --pc: #35b6ff; }
@@ -596,27 +578,80 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   var IMG_BASE = "https://cabostore.de/";
 
   /* ================= áudio WebAudio ================= */
-  let audioCtx = null, masterGain = null, somLigado = true;
-  let ambienteTimer = null;
-  const soundBtn = document.getElementById("soundBtn");
+  var audioCtx = null, masterGain = null, somLigado = true;
+  var ambienteTimer = null;
+  var soundBtn = document.getElementById("soundBtn");
   var clickStep = 0;
 
-  function garantirAudio() {
+  var soundOn = true;
+  var PLAQUE_TONES = {
+    cactus: { freq: 520, tec: 1680 },
+    name: { freq: 660, tec: 1850 },
+    shop: { freq: 580, tec: 1750 }
+  };
+  var uiGateMap = {};
+  function uiGate(key, ms) {
+    var now = performance.now();
+    if (uiGateMap[key] && now - uiGateMap[key] < ms) return false;
+    uiGateMap[key] = now;
+    return true;
+  }
+  function ensureAudio() {
     if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
+      var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       audioCtx = new AC();
       masterGain = audioCtx.createGain();
       masterGain.gain.value = somLigado ? 0.9 : 0;
       masterGain.connect(audioCtx.destination);
     }
-    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
     return audioCtx;
   }
-  function tom(freq, dur = 0.12, tipo = "sine", vol = 0.15, deslizaPara = null) {
+  function uiAudioReady() {
+    return !!(audioCtx && masterGain && audioCtx.state === "running");
+  }
+  function neonTec(when, freq, cutoff, q, dur) {
+    if (!audioCtx || !masterGain) return;
+    var osc = audioCtx.createOscillator();
+    var filter = audioCtx.createBiquadFilter();
+    var g = audioCtx.createGain();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(freq, when);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(120, freq * 0.45), when + dur);
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(cutoff || 1750, when);
+    filter.Q.setValueAtTime(q || 1.4, when);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.linearRampToValueAtTime(0.05, when + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(filter);
+    filter.connect(g);
+    g.connect(masterGain);
+    osc.start(when);
+    osc.stop(when + dur + 0.02);
+  }
+  function garantirAudio() {
+    var ctx = ensureAudio();
+    if (!ctx) return null;
+    if (ctx.state === "suspended") ctx.resume().catch(function () {});
+    return ctx;
+  }
+  function resumeAudioFromGesture() {
+    try {
+      if (!ensureAudio()) return false;
+      if (audioCtx.state !== "running") {
+        var p = audioCtx.resume();
+        if (p && p.catch) p.catch(function () {});
+      }
+      return true;
+    } catch (err) { return false; }
+  }
+  function tom(freq, dur, tipo, vol, deslizaPara) {
     if (!somLigado) return;
-    const ctx = garantirAudio(), t = ctx.currentTime;
-    const osc = ctx.createOscillator(), g = ctx.createGain();
+    dur = dur || 0.12; tipo = tipo || "sine"; vol = vol || 0.15;
+    var ctx = garantirAudio(); if (!ctx) return;
+    var t = ctx.currentTime;
+    var osc = ctx.createOscillator(), g = ctx.createGain();
     osc.type = tipo;
     osc.frequency.setValueAtTime(freq, t);
     if (deslizaPara) osc.frequency.exponentialRampToValueAtTime(deslizaPara, t + dur);
@@ -625,48 +660,50 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     osc.connect(g).connect(masterGain);
     osc.start(t); osc.stop(t + dur + 0.02);
   }
-  function ruido(dur = 1, vol = 0.05, corte = 800) {
+  function ruido(dur, vol, corte) {
     if (!somLigado) return;
-    const ctx = garantirAudio(), t = ctx.currentTime;
-    const buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * dur)), ctx.sampleRate);
-    const dados = buffer.getChannelData(0);
-    for (let i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1;
-    const fonte = ctx.createBufferSource(); fonte.buffer = buffer;
-    const filtro = ctx.createBiquadFilter();
+    dur = dur || 1; vol = vol || 0.05; corte = corte || 800;
+    var ctx = garantirAudio(); if (!ctx) return;
+    var t = ctx.currentTime;
+    var buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * dur)), ctx.sampleRate);
+    var dados = buffer.getChannelData(0);
+    for (var i = 0; i < dados.length; i++) dados[i] = Math.random() * 2 - 1;
+    var fonte = ctx.createBufferSource(); fonte.buffer = buffer;
+    var filtro = ctx.createBiquadFilter();
     filtro.type = "lowpass"; filtro.frequency.value = corte;
-    const g = ctx.createGain();
+    var g = ctx.createGain();
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + dur * 0.3);
     g.gain.linearRampToValueAtTime(0, t + dur);
     fonte.connect(filtro).connect(g).connect(masterGain);
     fonte.start(t);
   }
-  function cliqueNeon() {
-    if (!somLigado) return;
-    tom(1800, 0.05, "square", 0.04, 900);
-    setTimeout(() => tom(1400, 0.05, "square", 0.03, 800), 90);
-    const ctx = garantirAudio(), t = ctx.currentTime;
-    const osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = "sawtooth"; osc.frequency.value = 120;
-    const filtro = ctx.createBiquadFilter();
-    filtro.type = "lowpass"; filtro.frequency.value = 400;
-    g.gain.setValueAtTime(0.04, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.5);
-    osc.connect(filtro).connect(g).connect(masterGain);
-    osc.start(t); osc.stop(t + 2.6);
+  function neonTecPair(kind) {
+    resumeAudioFromGesture();
+    if (!soundOn || !somLigado) return;
+    if (!uiGate("tecPair", 260)) return;
+    if (!uiAudioReady()) return;
+    try {
+      var tone = PLAQUE_TONES[kind] || PLAQUE_TONES.shop;
+      var detune = 0.994 + Math.random() * 0.012;
+      var t0 = audioCtx.currentTime;
+      neonTec(t0 + 0.045, tone.freq * detune, tone.tec, 1.55, 0.11);
+      neonTec(t0 + 0.147, tone.freq * detune * 1.03, tone.tec * 1.05,
+        1.35, 0.15);
+    } catch (err) {}
   }
   function somAmbiente() {
     if (!somLigado) return;
     ruido(3, 0.035, 600);
     ruido(4, 0.02, 250);
-    setTimeout(() => tom(4200, 0.08, "sine", 0.015), 600);
-    setTimeout(() => tom(4200, 0.08, "sine", 0.012), 1100);
+    setTimeout(function () { tom(4200, 0.08, "sine", 0.015); }, 600);
+    setTimeout(function () { tom(4200, 0.08, "sine", 0.012); }, 1100);
   }
   function iniciarLoopAmbiente() {
     pararLoopAmbiente();
     if (!somLigado) return;
     somAmbiente();
-    ambienteTimer = setInterval(() => {
+    ambienteTimer = setInterval(function () {
       if (somLigado && !document.hidden && !inShop) somAmbiente();
     }, 4400);
   }
@@ -683,6 +720,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }
   function alternarSom() {
     somLigado = !somLigado;
+    soundOn = somLigado;
     if (masterGain) masterGain.gain.value = somLigado ? 0.9 : 0;
     soundBtn.classList.toggle("muted", !somLigado);
     soundBtn.setAttribute("aria-pressed", somLigado ? "true" : "false");
@@ -693,7 +731,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }
   soundBtn.addEventListener("click", function (e) { e.stopPropagation(); alternarSom(); });
 
-  /* ================= cenário e neon ================= */
+  /* ================= cenário, estado e neon ================= */
   var VERT = {
     w: 1152, h: 2048, zoom: 2.15,
     cactus: { x: .470, y: .402, w: .24, h: .175 },
@@ -703,7 +741,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     offEntrega: { cx: .660, cy: .561, rx: .078, ry: .034 },
     offStreet:  { cx: .485, cy: .865, rx: .270, ry: .165 },
     letters: { cy: .488, ry: .030, rx: .023, centers: [.350, .382, .412, .448, .497, .529, .550, .574, .604] },
-    plaques: { cx: .477, cy: .521, w: .305, font: .0185 }
+    plaques: { cx: .477, cy: .521, w: .305, font: .0185 },
+    palm: { rect: { x: .0, y: .0, w: 1.0, h: 1.0 }, file: "palm-vert.webp" }
   };
   var HOR = {
     w: 1536, h: 864, zoom: 2.45,
@@ -714,13 +753,91 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     offEntrega: { cx: .636, cy: .552, rx: .052, ry: .042 },
     offStreet:  { cx: .500, cy: .920, rx: .205, ry: .115 },
     letters: { cy: .440, ry: .048, rx: .017, centers: [.407, .431, .453, .479, .515, .538, .553, .571, .592] },
-    plaques: { cx: .500, cy: .486, w: .190, font: .0088 }
+    plaques: { cx: .500, cy: .486, w: .190, font: .0088 },
+    palm: { rect: { x: .0, y: .0, w: 1.0, h: 1.0 }, file: "palm-vert.webp" }
   };
+
   var sceneEl = document.getElementById("scene");
   var stageEl = document.getElementById("stage");
   var neonFacade = document.getElementById("neonFacade");
   var plaquesEl = document.getElementById("plaques");
+  var palmCanvas = document.getElementById("palmCanvas");
   var glows = { cactus: document.getElementById("glowCactus"), name: document.getElementById("glowName"), street: document.getElementById("glowStreet") };
+
+  var panX = 0, panY = 0, panTargetX = 0, panTargetY = 0;
+  var panSlackX = 24, panSlackY = 24;
+  var inShop = false, modalOpen = false, introActive = true;
+  var waiting = true;
+  var dragging = false, dragId = null, dragMoved = false;
+  var dragStartX = 0, dragStartY = 0, dragStartPanX = 0, dragStartPanY = 0;
+  var dragStartZoomPanX = 0, dragStartZoomPanY = 0, dragStartTime = 0;
+  var buttonsShown = false, suppressClickUntil = 0;
+  var introScale = 0.92;
+
+  var palmFailed = false, palmTexSrc = "", palmTexReady = false;
+  var palmGL = null, palmTex = null;
+  function palmInit() {
+    if (palmGL || palmFailed || !palmCanvas) return;
+    try {
+      palmGL = palmCanvas.getContext("webgl") || palmCanvas.getContext("experimental-webgl");
+      if (!palmGL) { palmFailed = true; return; }
+      palmTex = palmGL.createTexture();
+    } catch (err) {
+      palmFailed = true;
+    }
+  }
+  function palmLoadTexture(cfg) {
+    if (!cfg || !cfg.palm || !cfg.palm.file) return;
+    if (palmFailed || palmTexSrc === cfg.palm.file) return;
+    palmTexSrc = cfg.palm.file;
+    palmTexReady = false;
+    palmCanvas.style.opacity = "0";
+    var img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = function () {
+      if (palmTexSrc !== cfg.palm.file) return;
+      palmInit();
+      if (!palmGL) return;
+      var gl = palmGL;
+      gl.bindTexture(gl.TEXTURE_2D, palmTex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA,
+        gl.UNSIGNED_BYTE, img);
+      palmTexReady = true;
+      palmCanvas.style.opacity = "1";
+    };
+    img.src = cfg.palm.file;
+  }
+  function palmResize(cfg) {
+    if (!palmGL || !cfg || !cfg.palm) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.round((stageEl.clientWidth || 0) * cfg.palm.rect.w * dpr);
+    var h = Math.round((stageEl.clientHeight || 0) * cfg.palm.rect.h * dpr);
+    w = Math.max(2, Math.min(1024, w));
+    h = Math.max(2, Math.min(1024, h));
+    if (Math.abs(palmCanvas.width - w) > 2 || Math.abs(palmCanvas.height - h) > 2) {
+      palmCanvas.width = w;
+      palmCanvas.height = h;
+    }
+  }
+  function introStartScale() {
+    var rect = stageEl.getBoundingClientRect();
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;left:0;top:0;width:100lvw;" +
+      "height:100lvh;visibility:hidden;pointer-events:none;";
+    document.body.appendChild(probe);
+    var pr = probe.getBoundingClientRect();
+    probe.remove();
+    if (pr.width > 0) {
+      vw = Math.max(vw, pr.width);
+      vh = Math.max(vh, pr.height);
+    }
+    if (!rect.width || !rect.height) return 0.92;
+    var cover = Math.max(vw / rect.width, vh / rect.height);
+    return Math.min(0.95, Math.max(0.88, cover + 0.008));
+  }
+
   function currentCfg() { return window.matchMedia("(min-aspect-ratio: 1/1)").matches ? HOR : VERT; }
 
   var dimCactusEl = document.getElementById("dimCactus"), dimEntregaEl = document.getElementById("dimEntrega"), dimStreetEl = document.getElementById("dimStreet"), dimLetterEls = [];
@@ -737,31 +854,56 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     glows.name.style.opacity = (0.423 * (1 - (sum / 9) * 0.75)).toFixed(3);
   }
   function placePct(el, cx, cy, w, h) { el.style.left = (cx * 100) + "%"; el.style.top = (cy * 100) + "%"; el.style.width = (w * 100) + "%"; el.style.height = (h * 100) + "%"; }
+
   function positionNeon() {
     var cfg = currentCfg();
     ["cactus", "name", "street"].forEach(function (k) { var g = cfg[k]; placePct(glows[k], g.x, g.y, g.w, g.h); });
-    placePct(dimCactusEl, cfg.offCactus.cx, cfg.offCactus.cy, cfg.offCactus.rx * 2.1, cfg.offCactus.ry * 2.1);
-    placePct(dimEntregaEl, cfg.offEntrega.cx, cfg.offEntrega.cy, cfg.offEntrega.rx * 2.1, cfg.offEntrega.ry * 2.1);
-    placePct(dimStreetEl, cfg.offStreet.cx, cfg.offStreet.cy, cfg.offStreet.rx * 2.1, cfg.offStreet.ry * 2.1);
-    cfg.letters.centers.forEach(function (cx, i) { placePct(dimLetterEls[i], cx, cfg.letters.cy, cfg.letters.rx * 1.9, cfg.letters.ry * 1.9); });
+    placePct(dimCactusEl, cfg.offCactus.cx, cfg.offCactus.cy, cfg.offCactus.rx * 2.3, cfg.offCactus.ry * 2.3);
+    placePct(dimEntregaEl, cfg.offEntrega.cx, cfg.offEntrega.cy, cfg.offEntrega.rx * 2.3, cfg.offEntrega.ry * 2.3);
+    placePct(dimStreetEl, cfg.offStreet.cx, cfg.offStreet.cy, cfg.offStreet.rx * 2.2, cfg.offStreet.ry * 2.2);
+    cfg.letters.centers.forEach(function (cx, i) { placePct(dimLetterEls[i], cx, cfg.letters.cy, cfg.letters.rx * 2.05, cfg.letters.ry * 2.05); });
     plaquesEl.style.left = (cfg.plaques.cx * 100) + "%";
     plaquesEl.style.top = (cfg.plaques.cy * 100) + "%";
     plaquesEl.style.width = (cfg.plaques.w * 100) + "%";
-    plaquesEl.style.fontSize = Math.max(8, (stageEl.clientWidth || window.innerWidth) * cfg.plaques.font) + "px";
+    var stageW = stageEl.clientWidth || window.innerWidth;
+    plaquesEl.style.fontSize = Math.max(8, stageW * cfg.plaques.font) + "px";
+    panSlackX = Math.max(24, (stageEl.offsetWidth - window.innerWidth) / 2);
+    panSlackY = Math.max(24, (stageEl.offsetHeight - window.innerHeight) / 2);
+    if (waiting) {
+      sceneEl.style.transition = "none";
+      introScale = introStartScale();
+      sceneEl.style.transform = "scale(" + introScale + ")";
+      sceneEl.style.filter = "brightness(.48) saturate(.62)";
+    }
+    palmResize(cfg);
+    palmLoadTexture(cfg);
   }
   window.addEventListener("resize", positionNeon);
 
-  function hitNeon(cfgBox, clientX, clientY) {
-    if (!stageEl || !cfgBox) return false;
-    var r = stageEl.getBoundingClientRect();
-    if (!r.width || !r.height) return false;
-    var nx = (clientX - r.left) / r.width;
-    var ny = (clientY - r.top) / r.height;
-    return Math.abs(nx - cfgBox.x) <= cfgBox.w * 0.58 && Math.abs(ny - cfgBox.y) <= cfgBox.h * 0.58;
+  function syncModalOpen() {
+    modalOpen = !loginBd.hidden || !contaBd.hidden || !backdrop.hidden || !sheetEl.hidden || chatAberto;
   }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if (introActive) {
+        suppressClickUntil = performance.now() + 450;
+        finishIntro(true);
+      } else if (!loginBd.hidden) {
+        fecharLogin();
+      } else if (!contaBd.hidden) {
+        fecharConta();
+      } else if (!backdrop.hidden) {
+        closeDuvidas();
+      } else if (!sheetEl.hidden) {
+        fecharMenu();
+      } else if (chatAberto) {
+        fechaChat();
+      }
+    }
+  });
 
   /* ================= introdução ================= */
-  var introDone = false, introActive = true, waiting = true, buttonsShown = false, introTimers = [], INTRO_MS = 2600;
+  var introDone = false, introTimers = [], INTRO_MS = 2600;
   var introFeita = false;
   var tapPromptBtn = document.getElementById("tapPrompt") || document.querySelector(".toque-acender");
   var plaqueEls = Array.prototype.slice.call(document.querySelectorAll(".plaque"));
@@ -787,6 +929,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     applyNeon();
     sceneEl.classList.remove("apagada");
     sceneEl.classList.add("acesa");
+    sceneEl.style.transition = "";
     sceneEl.style.transform = "";
     sceneEl.style.filter = "";
     document.body.classList.remove("intro");
@@ -800,9 +943,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     document.body.classList.remove("waiting");
     document.body.classList.add("intro");
     document.body.classList.remove("layers-on", "btns-settled");
-    garantirAudio();
+    resumeAudioFromGesture();
     sceneEl.classList.remove("apagada");
     sceneEl.classList.add("acesa");
+    sceneEl.style.transition = "";
     [300, 550].forEach(function (ms) {
       introAt(ms, function () {
         neon.cactus = 0.85;
@@ -842,41 +986,94 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   }
   document.addEventListener("pointerdown", function (e) {
     if (e.target.closest && e.target.closest("#soundBtn")) return;
-    if (waiting) introducao();
-    else if (introActive) finishIntro(true);
+    if (waiting) {
+      dragStartTime = Date.now();
+      dragMoved = false;
+      suppressClickUntil = performance.now() + 450;
+      introducao();
+    } else if (introActive) {
+      suppressClickUntil = performance.now() + 450;
+      finishIntro(true);
+    } else if (!inShop && !modalOpen && !(e.target.closest && e.target.closest("button, a, input, textarea, select, label"))) {
+      dragging = true;
+      dragId = e.pointerId;
+      dragMoved = false;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      dragStartPanX = panX;
+      dragStartPanY = panY;
+      dragStartZoomPanX = panTargetX;
+      dragStartZoomPanY = panTargetY;
+      dragStartTime = Date.now();
+    }
   }, true);
 
-  /* ================= Plaquinhas e letreiro reagindo ao toque ================= */
+  document.addEventListener("pointermove", function (e) {
+    if (!dragging || (dragId !== null && e.pointerId !== dragId)) return;
+    var dx = e.clientX - dragStartX;
+    var dy = e.clientY - dragStartY;
+    if (Math.hypot(dx, dy) > 8) dragMoved = true;
+    panTargetX = Math.max(-panSlackX, Math.min(panSlackX, dragStartZoomPanX + dx));
+    panTargetY = Math.max(-panSlackY, Math.min(panSlackY, dragStartZoomPanY + dy));
+    panX = panTargetX;
+    panY = panTargetY;
+  }, { passive: true });
+
+  document.addEventListener("pointerup", function () {
+    dragging = false;
+    dragId = null;
+  }, true);
+
+  /* ================= clique cacto / letreiro (original do zip) ================= */
+  function signHitAt(x, y) {
+    if (waiting || introActive || inShop || modalOpen) return null;
+    var cfg = currentCfg();
+    var rect = stageEl.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    var fx = (x - rect.left -
+      panX * 0.58 * rect.width / (stageEl.offsetWidth || rect.width)) /
+      rect.width;
+    var fy = (y - rect.top -
+      panY * 0.58 * rect.height / (stageEl.offsetHeight || rect.height)) /
+      rect.height;
+    var c = cfg.offCactus;
+    var dcx = (fx - c.cx) / (c.rx * 1.3);
+    var dcy = (fy - c.cy) / (c.ry * 1.18);
+    if (dcx * dcx + dcy * dcy <= 1) return "cactus";
+    var centers = cfg.letters.centers;
+    if (fx >= centers[0] - 0.038 &&
+        fx <= centers[centers.length - 1] + 0.038 &&
+        Math.abs(fy - cfg.letters.cy) <= cfg.letters.ry * 1.7) {
+      return "name";
+    }
+    return null;
+  }
   var signBlinkTimers = [];
   function signBlink(kind) {
-    garantirAudio();
-    cliqueNeon();
+    resumeAudioFromGesture();
+    neonTecPair(kind);
     signBlinkTimers.forEach(clearTimeout);
     signBlinkTimers = [];
     [[45, 0.92], [96, 0.04], [147, 0.88], [198, 0]].forEach(function (s) {
       signBlinkTimers.push(setTimeout(function () {
-        if (waiting || introActive || inShop) return;
+        if (waiting || introActive) return;
         if (kind === "cactus") {
           neon.cactus = s[1];
         } else {
-          for (var i = 0; i < neon.letters.length; i++) neon.letters[i] = s[1] * 0.92;
+          for (var i = 0; i < 9; i++) neon.letters[i] = s[1] * 0.92;
         }
         applyNeon();
       }, s[0]));
     });
   }
-
-  sceneEl.addEventListener("click", function (e) {
-    if (inShop || waiting || introActive) return;
-    if (e.target.closest && (e.target.closest(".plaque") || e.target.closest("#soundBtn") || e.target.closest("#chatBtn") || e.target.closest("#btnMenu"))) return;
-    var cfg = currentCfg();
-    if (hitNeon(cfg.cactus, e.clientX, e.clientY)) {
-      signBlink("cactus");
-      return;
-    }
-    if (hitNeon(cfg.name, e.clientX, e.clientY)) {
-      signBlink("name");
-    }
+  window.addEventListener("click", function (e) {
+    if (waiting || introActive || inShop || modalOpen) return;
+    if (performance.now() < suppressClickUntil) return;
+    if (e.target.closest &&
+        e.target.closest("button, a, input, textarea, select, label")) return;
+    if (dragMoved || Date.now() - dragStartTime > 700) return;
+    var hit = signHitAt(e.clientX, e.clientY);
+    if (hit) signBlink(hit);
   });
 
   /* ================= utilitários e sessão ================= */
@@ -893,17 +1090,17 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     return fetch(API_BASE + "/api/me", { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (d && d.usuario) { var prev = sessaoLer() || {}; sessaoGravar({ id: d.usuario.id, nome: d.usuario.nome, email: d.usuario.email, zap: d.usuario.zap || prev.zap || "" }); }
       else sessaoGravar(null);
-      atualizarPlaqueLogin();
+  atualizarPlaqueLogin();
     }).catch(function () { atualizarPlaqueLogin(); });
   }
 
   var btnLogin = document.getElementById("btnLogin"), loginBd = document.getElementById("loginBackdrop"), contaBd = document.getElementById("contaBackdrop"), modo = "entrar";
   function atualizarPlaqueLogin() { var s = sessaoLer(); btnLogin.textContent = (s && s.nome) ? s.nome.split(" ")[0].slice(0, 10) : "LOGIN"; }
   function mudarModo(novo) { modo = novo; var criar = modo === "criar"; document.getElementById("loginTitle").textContent = criar ? "Criar conta" : "Entrar"; document.getElementById("camposNovos").hidden = !criar; document.getElementById("btnEnviarLogin").textContent = criar ? "Criar conta" : "Entrar"; document.getElementById("trocaModo").textContent = criar ? "Já tenho conta — entrar" : "Não tenho conta — criar uma"; document.getElementById("loginErro").textContent = ""; }
-  function abrirLogin(qual) { if (introActive) finishIntro(true); tec(700); mudarModo(qual || "entrar"); loginBd.hidden = false; requestAnimationFrame(function () { loginBd.classList.add("open"); }); }
-  function fecharLogin() { tec(520); loginBd.classList.remove("open"); setTimeout(function () { if (!loginBd.classList.contains("open")) loginBd.hidden = true; }, 350); }
-  function abrirConta() { if (introActive) finishIntro(true); var s = sessaoLer(); if (!s) { abrirLogin("entrar"); return; } tec(700); document.getElementById("contaNome").textContent = s.nome || "—"; document.getElementById("contaZap").textContent = s.zap || "—"; document.getElementById("contaEmail").textContent = s.email || "—"; contaBd.hidden = false; requestAnimationFrame(function () { contaBd.classList.add("open"); }); }
-  function fecharConta() { tec(520); contaBd.classList.remove("open"); setTimeout(function () { if (!contaBd.classList.contains("open")) contaBd.hidden = true; }, 350); }
+  function abrirLogin(qual) { if (introActive) finishIntro(true); tec(700); mudarModo(qual || "entrar"); loginBd.hidden = false; modalOpen = true; syncModalOpen(); requestAnimationFrame(function () { loginBd.classList.add("open"); }); }
+  function fecharLogin() { tec(520); loginBd.classList.remove("open"); setTimeout(function () { if (!loginBd.classList.contains("open")) { loginBd.hidden = true; modalOpen = false; syncModalOpen(); } }, 350); }
+  function abrirConta() { if (introActive) finishIntro(true); var s = sessaoLer(); if (!s) { abrirLogin("entrar"); return; } tec(700); document.getElementById("contaNome").textContent = s.nome || "—"; document.getElementById("contaZap").textContent = s.zap || "—"; document.getElementById("contaEmail").textContent = s.email || "—"; contaBd.hidden = false; syncModalOpen(); requestAnimationFrame(function () { contaBd.classList.add("open"); }); }
+  function fecharConta() { tec(520); contaBd.classList.remove("open"); setTimeout(function () { if (!contaBd.classList.contains("open")) { contaBd.hidden = true; syncModalOpen(); } }, 350); }
   btnLogin.addEventListener("click", function () { tec(760); abrirConta(); });
   document.getElementById("btnFecharLogin").addEventListener("click", fecharLogin);
   document.getElementById("btnFecharConta").addEventListener("click", fecharConta);
@@ -979,10 +1176,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (introActive) finishIntro(true); lastFocus = document.activeElement; tec(700);
     sheetTitle.textContent = "Cabo Brisa";
     sheetBody.innerHTML = '<div class="sheet-list">' + MENU.map(function (m) { return '<button class="sheet-item" style="--c:' + m.cor + '" data-p="' + m.id + '"><i></i><span>' + m.titulo + '</span><b>›</b></button>'; }).join("") + '</div>';
-    sheetEl.hidden = false;
+    sheetEl.hidden = false; syncModalOpen();
     Array.prototype.forEach.call(sheetBody.querySelectorAll(".sheet-item"), function (b) { b.addEventListener("click", function () { tec(760); abrirPainel(b.dataset.p); }); });
   }
-  function fecharMenu() { tec(520); sheetEl.hidden = true; if (lastFocus) lastFocus.focus({ preventScroll: true }); }
+  function fecharMenu() { tec(520); sheetEl.hidden = true; syncModalOpen(); if (lastFocus) lastFocus.focus({ preventScroll: true }); }
   document.getElementById("btnMenu").addEventListener("click", abrirMenu);
   document.getElementById("sheetClose").addEventListener("click", fecharMenu);
   document.getElementById("sheetBg").addEventListener("click", fecharMenu);
@@ -1231,7 +1428,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (data) { concluir(data && data.codigo); }).catch(function () { concluir(codigoFallback); });
   });
 
-  var cartWrap = document.getElementById("cartWrap"), cartToggle = document.getElementById("cartToggle"), inShop = false, mainEl = document.getElementById("home");
+  var cartWrap = document.getElementById("cartWrap"), cartToggle = document.getElementById("cartToggle"), mainEl = document.getElementById("home");
   cartToggle.addEventListener("click", function () { tec(660); var open = cartWrap.classList.toggle("open"); cartToggle.setAttribute("aria-expanded", open ? "true" : "false"); });
   function showShop() { shopEl.hidden = false; requestAnimationFrame(function () { shopEl.classList.add("open"); document.getElementById("shopTitle").focus({ preventScroll: true }); }); }
   function hideShop() { shopEl.classList.remove("open"); cartWrap.classList.remove("open"); setTimeout(function () { if (!shopEl.classList.contains("open")) shopEl.hidden = true; }, 450); }
@@ -1241,8 +1438,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   document.getElementById("btnVoltar").addEventListener("click", exitShop);
 
   var backdrop = document.getElementById("duvidasBackdrop");
-  function openDuvidas() { if (introActive) finishIntro(true); tec(700); backdrop.hidden = false; requestAnimationFrame(function () { backdrop.classList.add("open"); }); }
-  function closeDuvidas() { tec(520); backdrop.classList.remove("open"); setTimeout(function () { if (!backdrop.classList.contains("open")) backdrop.hidden = true; }, 300); }
+  function openDuvidas() { if (introActive) finishIntro(true); tec(700); backdrop.hidden = false; modalOpen = true; syncModalOpen(); requestAnimationFrame(function () { backdrop.classList.add("open"); }); }
+  function closeDuvidas() { tec(520); backdrop.classList.remove("open"); setTimeout(function () { if (!backdrop.classList.contains("open")) { backdrop.hidden = true; modalOpen = false; syncModalOpen(); } }, 300); }
   document.getElementById("btnDuvidas").addEventListener("click", openDuvidas);
   document.getElementById("btnFecharDuvidas").addEventListener("click", closeDuvidas);
   backdrop.addEventListener("click", function (e) { if (e.target === backdrop) closeDuvidas(); });
@@ -1254,8 +1451,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   function horaCurta(iso) { var d = iso ? new Date(iso) : new Date(); if (isNaN(d.getTime())) d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
   function poeBolha(texto, minha, hora, id) { if (id && chatVistos[id]) return; if (id) chatVistos[id] = true; var p = document.createElement("p"); p.className = "chat-msg" + (minha ? " mine" : " loja"); p.textContent = texto; var h = document.createElement("span"); h.className = "hora"; h.textContent = hora || horaCurta(); p.appendChild(h); chatLog.appendChild(p); chatLog.scrollTop = chatLog.scrollHeight; }
   function buscaChat() { fetch(API_BASE + "/api/chat?chave=" + encodeURIComponent(chatChave) + "&desde=" + chatUltimo, { credentials: "include" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (!d || !d.mensagens) return; chatStatus.textContent = "online agora"; d.mensagens.forEach(function (m) { chatUltimo = Math.max(chatUltimo, m.id); var minha = m.de === "cliente"; poeBolha(m.texto, minha, horaCurta(m.criado_em), m.id); if (!minha && !chatAberto) chatBtn.classList.add("novo"); }); }).catch(function () { chatStatus.textContent = "sem conexão"; }); }
-  function abreChat() { if (chatAberto) return; if (introActive) finishIntro(true); tec(700); chatAberto = true; chatBtn.classList.remove("novo"); chatPanel.hidden = false; if (!chatTimer) { buscaChat(); chatTimer = setInterval(function () { if (!document.hidden) buscaChat(); }, 2500); } requestAnimationFrame(function () { chatPanel.classList.add("open"); chatInput.focus({ preventScroll: true }); }); }
-  function fechaChat() { tec(520); chatAberto = false; chatPanel.classList.remove("open"); setTimeout(function () { if (!chatAberto) chatPanel.hidden = true; }, 280); }
+  function abreChat() { if (chatAberto) return; if (introActive) finishIntro(true); tec(700); chatAberto = true; syncModalOpen(); chatBtn.classList.remove("novo"); chatPanel.hidden = false; if (!chatTimer) { buscaChat(); chatTimer = setInterval(function () { if (!document.hidden) buscaChat(); }, 2500); } requestAnimationFrame(function () { chatPanel.classList.add("open"); chatInput.focus({ preventScroll: true }); }); }
+  function fechaChat() { tec(520); chatAberto = false; chatPanel.classList.remove("open"); setTimeout(function () { if (!chatAberto) { chatPanel.hidden = true; syncModalOpen(); } }, 280); }
   chatBtn.addEventListener("click", function () { if (chatAberto) fechaChat(); else abreChat(); });
   document.getElementById("chatClose").addEventListener("click", fechaChat);
   chatForm.addEventListener("submit", function (e) { e.preventDefault(); var limpo = (chatInput.value || "").trim().slice(0, 400); if (!limpo) return; tec(780); chatInput.value = ""; var s = sessaoLer(); fetch(API_BASE + "/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include", body: JSON.stringify({ chave: chatChave, nome: s && s.nome ? s.nome : "", texto: limpo }) }).then(function () { buscaChat(); }); });
