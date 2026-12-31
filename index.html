@@ -68,7 +68,7 @@ body.in-shop .scene-shade { opacity: 1; }
 }
 main { position: fixed; inset: 0; z-index: 5; pointer-events: none; transition: opacity .5s, visibility linear; }
 main.ui-hidden { opacity: 0; visibility: hidden; transition: opacity .5s, visibility linear .5s; }
-.palm-canvas { position: absolute; pointer-events: none; will-change: transform; }
+.palm-canvas { position: absolute; pointer-events: none; will-change: transform; opacity: 0; transition: opacity .5s; }
 .plaque { appearance: none; cursor: pointer; white-space: nowrap; position: relative; flex: 1 1 0; min-width: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; padding: .52em .12em .47em; font-family: inherit; font-size: 1em; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; text-align: center; color: #fff; background: rgba(2,9,13,.55); border: max(1.2px, .1em) solid var(--pc); border-radius: .42em; box-shadow: 0 0 .55em color-mix(in srgb, var(--pc) 75%, transparent), inset 0 0 .5em color-mix(in srgb, var(--pc) 32%, transparent); text-shadow: 0 0 .35em rgba(255,255,255,.8), 0 0 .7em color-mix(in srgb, var(--pc) 65%, transparent); opacity: 0; visibility: hidden; pointer-events: none; transition: box-shadow .18s, background .18s, filter .18s; }
 .plaque::after { content: ""; position: absolute; inset: -.6em -.18em; }
 .plaque-login { --pc: #35b6ff; }
@@ -754,7 +754,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     offStreet:  { cx: .485, cy: .865, rx: .270, ry: .165 },
     letters: { cy: .488, ry: .030, rx: .023, centers: [.350, .382, .412, .448, .497, .529, .550, .574, .604] },
     plaques: { cx: .477, cy: .521, w: .305, font: .0185 },
-    palm: { rect: { x: .0, y: .0, w: 1.0, h: 1.0 }, file: "palm-vert.webp" }
+    palm: { file: "fachada-vertical.webp",
+            rect: { x: .600, y: .110, w: .400, h: .390 },
+            crown: { x: .922, y: .412 },
+            feather: [.10, .02, .10, .10], disp: .080 }
   };
   var HOR = {
     w: 1536, h: 864, zoom: 2.45,
@@ -766,7 +769,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     offStreet:  { cx: .500, cy: .920, rx: .205, ry: .115 },
     letters: { cy: .440, ry: .048, rx: .017, centers: [.407, .431, .453, .479, .515, .538, .553, .571, .592] },
     plaques: { cx: .500, cy: .486, w: .190, font: .0088 },
-    palm: { rect: { x: .0, y: .0, w: 1.0, h: 1.0 }, file: "palm-vert.webp" }
+    palm: { file: "fachada-horizontal.jpg",
+            rect: { x: .575, y: 0, w: .425, h: .420 },
+            crown: { x: .837, y: .238 },
+            feather: [.09, .02, .012, .13], disp: .049 }
   };
 
   var sceneEl = document.getElementById("scene");
@@ -863,21 +869,54 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     sceneEl.style.transform = "";
   }
 
+  /* Olhar máximo (px, na faixa da rua): sempre menor que a folga do
+     stage (40px dos lados, 52px em cima/embaixo), então nenhuma
+     camada mostra borda, em nenhuma tela. */
+  var maxPanX = 32, maxPanY = 32;
+  function clampPanX(v) { return Math.max(-maxPanX, Math.min(maxPanX, v)); }
+  function clampPanY(v) { return Math.max(-maxPanY, Math.min(maxPanY, v)); }
+
   var panX = 0, panY = 0, panTargetX = 0, panTargetY = 0;
   var panEase = 0.08, rafId = null;
+  /* Deriva da câmera parada: quando ninguém está mexendo, a cena
+     desliza sozinha igual segurar o celular filmando a loja —
+     12 a 18px pra cada lado, uns 8px pra cima e pra baixo, ciclo
+     lento e irregular de 8 a 12 segundos (duas senoides de
+     períodos diferentes somadas, fases sorteadas a cada abertura,
+     então o padrão não se repete), com zoom entre 1.00 e 1.03.
+     A deriva é um translate+scale no stage inteiro, então
+     plaquinhas e palmeira acompanham pregadas na fachada.
+     O relógio da deriva só anda enquanto ela está ativa: encostou
+     pra olhar ou dar zoom, ela congela onde está e obedece o
+     dedo; soltou e ficou uns 3 segundos sem mexer, o relógio
+     volta a andar acelerando suave de onde parou, sem pulo.
+     Enquanto ninguém toca ela não pausa sozinha — o quadro é
+     reagendado sempre, e roda mesmo se o aparelho estiver com
+     animações reduzidas: é o movimento que mantém a cena viva. */
   var driftX = 0, driftY = 0, driftScale = 1;
-  var panSlackX = 40, panSlackY = 52;
-  var maxPanX = 40, maxPanY = 52;
+  var driftClock = 0, driftEnv = 0;
+  var driftActiveSince = null, driftClockAtStart = 0, driftEnvAtStart = 0;
+  /* fases perto do ponto de maior velocidade, com direção
+     sorteada: os primeiros 10s já mostram a deriva inteira, em
+     qualquer abertura; o zoom pode começar em qualquer ponto */
+  var driftPhase = [];
+  [0, 0].forEach(function () {
+    var base = Math.random() < 0.5 ? 0 : Math.PI;
+    driftPhase.push(base + (Math.random() * 2 - 1) * 0.7);
+    driftPhase.push(base + (Math.random() * 2 - 1) * 0.7);
+  });
+  driftPhase.push(Math.random() * Math.PI * 2);
+  driftPhase.push(Math.random() * Math.PI * 2);
+  var panSlackX = 40, panSlackY = 52; /* medidos em positionNeon */
   var lastInteraction = Date.now();
-  function clampPanX(x) { return Math.max(-maxPanX, Math.min(maxPanX, x)); }
-  function clampPanY(y) { return Math.max(-maxPanY, Math.min(maxPanY, y)); }
 
   function applyPan() {
+    /* olhar + deriva somados nunca passam da folga do stage:
+       nenhuma camada mostra borda, em nenhuma tela */
     var limX = Math.max(6, panSlackX - 4), limY = Math.max(6, panSlackY - 4);
     var ex = Math.max(-limX - driftX, Math.min(limX - driftX, panX));
     var ey = Math.max(-limY - driftY, Math.min(limY - driftY, panY));
     layers.concat(neonLayers, sceneFollowers).forEach(function (L) {
-      if (!L.el) return;
       L.el.style.transform = (L.center ? "translate(-50%,-50%) " : "") +
         "translate3d(" + (ex * L.f).toFixed(2) +
         "px," + (ey * L.f).toFixed(2) + "px,0)";
@@ -902,6 +941,37 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     panTargetX = 0; panTargetY = 0;
     wakePan(ease || 0.045);
   }
+
+  function driftFrame(now) {
+    requestAnimationFrame(driftFrame);
+    if (introActive || inShop || modalOpen || dragging ||
+        pinch || pointerCount() > 0 || Date.now() - lastInteraction < 3000) {
+      driftActiveSince = null;
+      return;
+    }
+    if (driftActiveSince === null) {
+      driftActiveSince = now;
+      driftClockAtStart = driftClock;
+      driftEnvAtStart = driftEnv;
+    }
+    var elapsed = (now - driftActiveSince) / 1000;
+    driftClock = driftClockAtStart + elapsed -
+      0.7 * (1 - Math.exp(-elapsed / 0.7));
+    driftEnv = 1 - (1 - driftEnvAtStart) * Math.exp(-elapsed / 1.4);
+    if (1 - driftEnv < 0.002) driftEnv = 1;
+    var t = driftClock, TAU = Math.PI * 2, ph = driftPhase;
+    driftX = driftEnv * 16.5 * (0.58 * Math.sin(TAU * t / 11.3 + ph[0]) +
+                                0.42 * Math.sin(TAU * t / 7.9 + ph[1]));
+    driftY = driftEnv * 8.5 * (0.62 * Math.sin(TAU * t / 9.7 + ph[2]) +
+                               0.38 * Math.sin(TAU * t / 13.1 + ph[3]));
+    driftScale = 1 + driftEnv * 0.015 *
+      (1 + 0.65 * Math.sin(TAU * t / 17.3 + ph[4]) +
+           0.35 * Math.sin(TAU * t / 11.9 + ph[5]));
+    stageEl.style.transform = "translate3d(" + driftX.toFixed(2) + "px," +
+      driftY.toFixed(2) + "px,0) scale(" + driftScale.toFixed(5) + ")";
+    applyPan();
+  }
+  requestAnimationFrame(driftFrame);
 
   /* ================= gestos: arrastar, pinça e dois toques ================= */
   var pointers = {};
@@ -1056,42 +1126,140 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   window.addEventListener("pointerup", function (e) { endPointer(e, false); });
   window.addEventListener("pointercancel", function (e) { endPointer(e, true); });
 
-  /* ================= palm WebGL ================= */
-  var palmFailed = false, palmTexSrc = "", palmTexReady = false;
-  var palmGL = null, palmTex = null;
+  /* ================= palm WebGL =================
+     Se WebGL não estiver disponível, fica a imagem parada de sempre. */
+  var swayLevel = 0, swayTarget = 0; /* 0 parado, 1 brisa cheia */
+  var palmGL = null, palmProg = null, palmUniforms = {}, palmTex = null;
+  var palmTexSrc = "", palmTexReady = false, palmFailed = false;
+  var gust = 0.5, gustTarget = 0.5, gustNextAt = 0;
+
   function palmInit() {
-    if (palmGL || palmFailed || !palmCanvas) return;
+    if (palmGL || palmFailed) return;
     try {
-      palmGL = palmCanvas.getContext("webgl") || palmCanvas.getContext("experimental-webgl");
-      if (!palmGL) { palmFailed = true; return; }
-      palmTex = palmGL.createTexture();
-    } catch (err) { palmFailed = true; }
+      palmGL = palmCanvas.getContext("webgl", {
+        alpha: true, antialias: false, depth: false, stencil: false,
+        powerPreference: "low-power"
+      }) || palmCanvas.getContext("experimental-webgl");
+    } catch (err) { palmGL = null; }
+    if (!palmGL) { palmFailed = true; palmCanvas.style.display = "none"; return; }
+    var gl = palmGL;
+    function shader(type, src) {
+      var s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("shader");
+      return s;
+    }
+    try {
+      palmProg = gl.createProgram();
+      gl.attachShader(palmProg, shader(gl.VERTEX_SHADER,
+        "attribute vec2 aPos; varying vec2 vUv;" +
+        "void main(){ vUv = aPos * 0.5 + 0.5;" +
+        " gl_Position = vec4(aPos.x, -aPos.y, 0.0, 1.0); }"));
+      gl.attachShader(palmProg, shader(gl.FRAGMENT_SHADER, [
+        "precision mediump float;",
+        "varying vec2 vUv;",
+        "uniform sampler2D uTex;",
+        "uniform vec4 uRect; uniform vec2 uCrown; uniform vec4 uFeather;",
+        "uniform float uTime, uGust, uLevel, uAspect, uDisp;",
+        "void main(){",
+        "  vec2 img = uRect.xy + vUv * uRect.zw;",
+        "  vec2 d = img - uCrown;",
+        "  vec2 da = vec2(d.x * uAspect, d.y);",
+        "  float r = length(da);",
+        "  float ang = atan(da.y, da.x);",
+        /* cada folha num ritmo: fase e frequência mudam com o ângulo */
+        "  float phase = sin(ang*3.0+1.7)*1.35 + sin(ang*5.0-0.6)*0.85",
+        "              + sin(ang*8.0+2.1)*0.45;",
+        "  float w1 = 1.30 + 0.35*sin(ang*4.0+0.8);",
+        "  float w2 = 2.30 + 0.50*sin(ang*6.0-1.2);",
+        "  float w3 = 3.80 + 0.65*sin(ang*7.0+2.4);",
+        "  float osc = sin(uTime*w1+phase)*0.62",
+        "            + sin(uTime*w2+phase*1.7+1.3)*0.27",
+        "            + sin(uTime*w3-phase*0.6)*0.11;",
+        "  float oscY = sin(uTime*w1*0.83+phase+1.1)*0.6",
+        "             + sin(uTime*w2*0.9-phase)*0.4;",
+        /* base da copa firme; cada folha gira em volta dela, então
+           a ponta desloca mais quanto mais longe do centro (r) */
+        "  float base = smoothstep(0.008, 0.055, r);",
+        "  float tip = smoothstep(0.02, 0.16, r);",
+        /* tronco firme: abaixo da copa só mexe longe do tronco */
+        "  float below = smoothstep(0.0, 0.035, d.y);",
+        "  float trunkFree = smoothstep(0.010, 0.045, abs(da.x));",
+        "  float lowFade = 1.0 - smoothstep(0.09, 0.15, d.y);",
+        "  float mask = mix(1.0, trunkFree * lowFade, below);",
+        /* a rajada manda na força do giro; compressão suave no pico
+           pra ponta ficar nos 12-15px. Entre rajadas uGust cai pra
+           perto de zero e a folha quase para. */
+        "  float sway = osc * uGust;",
+        "  sway = sway / (1.0 + abs(sway) * 0.25);",
+        "  vec2 tangent = vec2(-da.y, da.x) / max(r, 0.0001);",
+        "  float angle = sway * uDisp * uLevel * base * mask;",
+        "  vec2 dq = tangent * (r * angle);",
+        /* rajada também empurra a copa um pouquinho pro lado, e a
+           ponta tem um tremidinho vertical próprio */
+        "  dq.x += (uGust - 0.45) * 0.0052 * uLevel * base * mask * tip;",
+        "  dq.y += oscY * 0.0026 * uGust * uLevel * base * mask * tip;",
+        "  vec2 disp = vec2(dq.x / uAspect, dq.y);",
+        "  vec4 col = texture2D(uTex, img - disp);",
+        "  float a = smoothstep(0.0, uFeather.x, vUv.x)",
+        "          * (1.0 - smoothstep(1.0-uFeather.y, 1.0, vUv.x))",
+        "          * smoothstep(0.0, uFeather.z, vUv.y)",
+        "          * (1.0 - smoothstep(1.0-uFeather.w, 1.0, vUv.y));",
+        "  gl_FragColor = vec4(col.rgb * a, a);",
+        "}"
+      ].join("\n")));
+      gl.linkProgram(palmProg);
+      if (!gl.getProgramParameter(palmProg, gl.LINK_STATUS)) throw new Error("link");
+    } catch (err) {
+      palmFailed = true; palmGL = null;
+      palmCanvas.style.display = "none";
+      return;
+    }
+    gl.useProgram(palmProg);
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    var aPos = gl.getAttribLocation(palmProg, "aPos");
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+    ["uTex", "uRect", "uCrown", "uFeather", "uTime", "uGust",
+     "uLevel", "uAspect", "uDisp"].forEach(function (name) {
+      palmUniforms[name] = gl.getUniformLocation(palmProg, name);
+    });
+    palmTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, palmTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    requestAnimationFrame(palmFrame);
   }
   function palmLoadTexture(cfg) {
-    if (!cfg || !cfg.palm || !cfg.palm.file) return;
     var url = IMG_BASE + cfg.palm.file;
     if (palmFailed || palmTexSrc === url) return;
     palmTexSrc = url;
     palmTexReady = false;
-    palmCanvas.style.opacity = "0";
+    palmCanvas.style.opacity = "0"; /* sem textura certa, não mostra nada */
     var img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = function () {
-      if (palmTexSrc !== url) return;
+      if (palmTexSrc !== url) return; /* trocou de formato */
       palmInit();
       if (!palmGL) return;
       var gl = palmGL;
       gl.bindTexture(gl.TEXTURE_2D, palmTex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA,
+        gl.UNSIGNED_BYTE, img);
       palmTexReady = true;
       palmCanvas.style.opacity = "1";
     };
-    img.onerror = function () { palmFailed = true; };
     img.src = url;
   }
   function palmResize(cfg) {
-    if (!palmGL || !cfg || !cfg.palm) return;
+    if (!palmGL) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var w = Math.round((stageEl.clientWidth || 0) * cfg.palm.rect.w * dpr);
     var h = Math.round((stageEl.clientHeight || 0) * cfg.palm.rect.h * dpr);
@@ -1102,6 +1270,78 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       palmCanvas.height = h;
     }
   }
+  /* O vento é um estado só, compartilhado: manda no balanço das
+     folhas e no som do vento nas folhas, então a rajada que se vê
+     é a mesma que se ouve. Quem chama é o quadro da palmeira e,
+     quando o som da rua está ligado, o relógio dele — o dt é
+     dividido entre os dois pelo mesmo carimbo, sem acelerar. E
+     anda mesmo sem WebGL/textura, pra rajada nunca congelar. */
+  var windLastT = 0;
+  function updateWind(now) {
+    if (!isFinite(now)) return;
+    /* dt nunca negativo: o carimbo do quadro e o relógio do som
+       podem desencontrar um fio, e dt pra trás faria a rajada
+       divergir até virar NaN — folha e vento somem juntos */
+    var dt = windLastT ?
+      Math.max(0, Math.min(0.5, (now - windLastT) / 1000)) : 0.016;
+    windLastT = Math.max(windLastT, now);
+    if (!isFinite(gust)) gust = 0.5;
+    if (!isFinite(gustTarget)) gustTarget = 0.5;
+    if (!isFinite(swayLevel)) swayLevel = swayTarget;
+    /* balanço entra (e sai) suave, sem tranco */
+    swayLevel += (swayTarget - swayLevel) * (1 - Math.exp(-dt / 0.75));
+    if (Math.abs(swayTarget - swayLevel) < 0.002) swayLevel = swayTarget;
+    /* vento irregular: acalma, rajada, acalma — alvo e duração sorteados */
+    if (now >= gustNextAt) {
+      var r = Math.random();
+      if (r < 0.30) {          /* calmaria: folha quase para */
+        gustTarget = 0.06 + Math.random() * 0.10;
+        gustNextAt = now + 2000 + Math.random() * 2200;
+      } else if (r < 0.72) {   /* brisa */
+        gustTarget = 0.38 + Math.random() * 0.24;
+        gustNextAt = now + 2600 + Math.random() * 2600;
+      } else {                 /* rajada: ponta desloca 12-15px */
+        gustTarget = 1.00 + Math.random() * 0.30;
+        gustNextAt = now + 2200 + Math.random() * 1800;
+      }
+    }
+    var tau = gustTarget > gust ? 0.55 : 1.7; /* rajada chega logo, calma demora */
+    gust += (gustTarget - gust) * (1 - Math.exp(-dt / tau));
+    gust = Math.max(0, Math.min(1.45, gust));
+  }
+  var palmCleared = true;
+  function palmFrame(now) {
+    requestAnimationFrame(palmFrame);
+    updateWind(now);
+    if (!palmGL || !palmTexReady) return;
+    if (swayLevel <= 0.002) {
+      if (!palmCleared) {
+        palmGL.clearColor(0, 0, 0, 0);
+        palmGL.clear(palmGL.COLOR_BUFFER_BIT);
+        palmCleared = true;
+      }
+      return;
+    }
+    palmCleared = false;
+    var cfg = currentCfg(), gl = palmGL;
+    palmResize(cfg);
+    gl.viewport(0, 0, palmCanvas.width, palmCanvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1i(palmUniforms.uTex, 0);
+    gl.uniform4f(palmUniforms.uRect, cfg.palm.rect.x, cfg.palm.rect.y,
+      cfg.palm.rect.w, cfg.palm.rect.h);
+    gl.uniform2f(palmUniforms.uCrown, cfg.palm.crown.x, cfg.palm.crown.y);
+    gl.uniform4f(palmUniforms.uFeather, cfg.palm.feather[0],
+      cfg.palm.feather[1], cfg.palm.feather[2], cfg.palm.feather[3]);
+    gl.uniform1f(palmUniforms.uTime, (now % 3600000) / 1000);
+    gl.uniform1f(palmUniforms.uGust, gust);
+    gl.uniform1f(palmUniforms.uLevel, swayLevel);
+    gl.uniform1f(palmUniforms.uAspect, cfg.w / cfg.h);
+    gl.uniform1f(palmUniforms.uDisp, cfg.palm.disp);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
   function introStartScale() {
     var rect = stageEl.getBoundingClientRect();
     var vw = window.innerWidth, vh = window.innerHeight;
@@ -1145,6 +1385,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     plaquesEl.style.width = (cfg.plaques.w * 100) + "%";
     var stageW = stageEl.clientWidth || window.innerWidth;
     plaquesEl.style.fontSize = Math.max(8, stageW * cfg.plaques.font) + "px";
+    palmCanvas.style.left = (cfg.palm.rect.x * 100) + "%";
+    palmCanvas.style.top = (cfg.palm.rect.y * 100) + "%";
+    palmCanvas.style.width = (cfg.palm.rect.w * 100) + "%";
+    palmCanvas.style.height = (cfg.palm.rect.h * 100) + "%";
     panSlackX = Math.max(24, (stageEl.offsetWidth - window.innerWidth) / 2);
     panSlackY = Math.max(24, (stageEl.offsetHeight - window.innerHeight) / 2);
     maxPanX = panSlackX;
@@ -1211,6 +1455,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   function finishIntro(skipped) {
     if (introDone && !introActive) return;
     introActive = false; waiting = false; introDone = true; introFeita = true;
+    swayTarget = 1;
     document.body.classList.remove("waiting");
     clearIntroTimers();
     neon.cactus = 0; neon.entrega = 0;
