@@ -69,7 +69,7 @@ body.in-shop .scene-shade { opacity: 1; }
 main { position: fixed; inset: 0; z-index: 5; pointer-events: none; transition: opacity .5s, visibility linear; }
 main.ui-hidden { opacity: 0; visibility: hidden; transition: opacity .5s, visibility linear .5s; }
 .palm-canvas { position: absolute; pointer-events: none; will-change: transform; }
-.plaque { appearance: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; flex: 1 1 0; min-width: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; padding: .52em .12em .47em; font-family: inherit; font-size: 1em; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; text-align: center; color: #fff; background: rgba(2,9,13,.55); border: max(1.2px, .1em) solid var(--pc); border-radius: .42em; box-shadow: 0 0 .55em color-mix(in srgb, var(--pc) 75%, transparent), inset 0 0 .5em color-mix(in srgb, var(--pc) 32%, transparent); text-shadow: 0 0 .35em rgba(255,255,255,.8), 0 0 .7em color-mix(in srgb, var(--pc) 65%, transparent); opacity: 0; visibility: hidden; pointer-events: none; transition: box-shadow .18s, background .18s, filter .18s; }
+.plaque { appearance: none; cursor: pointer; white-space: nowrap; position: relative; flex: 1 1 0; min-width: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; tap-highlight-color: transparent; padding: .52em .12em .47em; font-family: inherit; font-size: 1em; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; text-align: center; color: #fff; background: rgba(2,9,13,.55); border: max(1.2px, .1em) solid var(--pc); border-radius: .42em; box-shadow: 0 0 .55em color-mix(in srgb, var(--pc) 75%, transparent), inset 0 0 .5em color-mix(in srgb, var(--pc) 32%, transparent); text-shadow: 0 0 .35em rgba(255,255,255,.8), 0 0 .7em color-mix(in srgb, var(--pc) 65%, transparent); opacity: 0; visibility: hidden; pointer-events: none; transition: box-shadow .18s, background .18s, filter .18s; }
 .plaque::after { content: ""; position: absolute; inset: -.6em -.18em; }
 .plaque-login { --pc: #35b6ff; }
 .plaque-shop { --pc: #00ff96; }
@@ -350,7 +350,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     <canvas class="palm-canvas" id="palmCanvas" aria-hidden="true" width="1024" height="1024"></canvas>
     <nav class="plaques" id="plaques" aria-label="Cabo Brisa">
       <button class="plaque plaque-login" id="btnLogin" type="button" aria-label="Entrar na conta">LOGIN</button>
-      <button class="plaque plaque-shop" id="btnLoja" type="button" aria-label="Abrir a loja">LOJA</button>
+      <button class="plaque plaque-shop" id="btnLoja" type="button" aria-label="Abrir a loja">SHOP</button>
       <button class="plaque plaque-faq" id="btnDuvidas" type="button" aria-label="Perguntas frequentes">FAQ</button>
     </nav>
   </div>
@@ -1645,28 +1645,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (id === "diario") {
       doc.innerHTML =
         '<p>O que chegou, o que saiu, o que mudou de preço.</p>' +
-        '<div id="diarioLista"><p class="vazio">Carregando...</p></div>';
-      var fallbackDiario =
         '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">ESTA SEMANA</div><p><strong>Primeira compra agora tem 1 g de amostra grátis.</strong></p></div>' +
         '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">HOJE</div><p><strong>Lote novo entrou, prensado a R$ 5 o grama.</strong></p></div>';
-      fetch(API_BASE + "/api/diario", { cache: "no-store" })
-        .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
-        .then(function (lista) {
-          var box = document.getElementById("diarioLista");
-          if (!box) return;
-          if (!Array.isArray(lista) || !lista.length) {
-            box.innerHTML = fallbackDiario;
-            return;
-          }
-          box.innerHTML = lista.map(function (entry) {
-            return '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">' +
-              escHtml(entry.quando || "HOJE") + '</div><p><strong>' + escHtml(entry.texto || "") + '</strong></p></div>';
-          }).join("");
-        })
-        .catch(function () {
-          var box = document.getElementById("diarioLista");
-          if (box) box.innerHTML = fallbackDiario;
-        });
       return;
     }
     if (id === "avaliacoes") {
@@ -1699,7 +1679,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     }
     if (id === "cesta") {
       doc.innerHTML =
-        '<div class="cesta-hero" id="cestaHeroBox"><img src="' + IMG + 'robin.jpg" alt="Ilustração da campanha de cesta básica" onerror="document.getElementById('cestaHeroBox').style.display='none';"></div>' +
+        '<div class="cesta-hero" id="cestaHeroBox"><img src="' + IMG + 'robin.jpg" alt="Ilustração da campanha de cesta básica" onerror="document.getElementById(\'cestaHeroBox\').style.display=\'none\';"></div>' +
         '<h3>Tirar de quem tem e dar a quem precisa</h3>' +
         '<p>Uma cesta com arroz, feijão, óleo, leite e farinha sai por cerca de R$90. Toda doação entra no diário e a entrega é fotografada.</p>' +
         '<h3>PIX PARA DOAÇÃO</h3><div class="pix-box"><code id="pixCestaCod">chave Pix em breve</code><button type="button" id="btnCopiarPixCesta" data-pix="chave Pix em breve">COPIAR</button></div>' +
@@ -1848,8 +1828,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       body: payload
     }).catch(function () {});
 
-    var url = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(resumo.lines.concat(["Pedido: " + codigo]).join("
-"));
+    var url = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(resumo.lines.concat(["Pedido: " + codigo]).join("\n"));
     window.location.href = url;
   });
 
