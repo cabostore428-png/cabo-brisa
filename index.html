@@ -1645,8 +1645,28 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (id === "diario") {
       doc.innerHTML =
         '<p>O que chegou, o que saiu, o que mudou de preço.</p>' +
+        '<div id="diarioLista"><p class="vazio">Carregando...</p></div>';
+      var fallbackDiario =
         '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">ESTA SEMANA</div><p><strong>Primeira compra agora tem 1 g de amostra grátis.</strong></p></div>' +
         '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">HOJE</div><p><strong>Lote novo entrou, prensado a R$ 5 o grama.</strong></p></div>';
+      fetch(API_BASE + "/api/diario", { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+        .then(function (lista) {
+          var box = document.getElementById("diarioLista");
+          if (!box) return;
+          if (!Array.isArray(lista) || !lista.length) {
+            box.innerHTML = fallbackDiario;
+            return;
+          }
+          box.innerHTML = lista.map(function (entry) {
+            return '<div class="aval" style="border-left:2px solid #ffd400"><div class="quem" style="color:#ffd400">' +
+              escHtml(entry.quando || "HOJE") + '</div><p><strong>' + escHtml(entry.texto || "") + '</strong></p></div>';
+          }).join("");
+        })
+        .catch(function () {
+          var box = document.getElementById("diarioLista");
+          if (box) box.innerHTML = fallbackDiario;
+        });
       return;
     }
     if (id === "avaliacoes") {
