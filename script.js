@@ -1131,22 +1131,42 @@ function compartilhar() {
   window.location.href = 'https://wa.me/?text=' + encodeURIComponent(t);
 }
 
-function abrirConta() { if (byId('modalConta')) byId('modalConta').classList.add('aberto'); somClique(); }
-function fecharConta() { if (byId('modalConta')) byId('modalConta').classList.remove('aberto'); }
+function aplicarModoContaUI() {
+  var criar = modoConta === 'criar';
+  if (byId('modalTitulo')) byId('modalTitulo').textContent = criar ? 'Criar conta' : 'Entrar';
+  if (byId('btnEntrar')) byId('btnEntrar').textContent = criar ? 'Criar' : 'Entrar';
+  if (byId('btnTroca')) byId('btnTroca').textContent = criar ? 'Já tenho conta' : 'Criar conta';
+  if (byId('camposExtra')) byId('camposExtra').style.display = criar ? 'block' : 'none';
+  if (byId('contaMsg')) byId('contaMsg').textContent = '';
+}
+
+function abrirConta(modoInicial) {
+  modoConta = modoInicial === 'criar' ? 'criar' : 'entrar';
+  aplicarModoContaUI();
+  if (byId('modalConta')) byId('modalConta').classList.add('aberto');
+  somClique();
+}
+
+function fecharConta() {
+  if (byId('modalConta')) byId('modalConta').classList.remove('aberto');
+  if (byId('contaMsg')) byId('contaMsg').textContent = '';
+}
 
 function trocarModo() {
   modoConta = modoConta === 'entrar' ? 'criar' : 'entrar';
-  if (byId('modalTitulo')) byId('modalTitulo').textContent = modoConta === 'criar' ? 'Criar conta' : 'Entrar';
-  if (byId('btnEntrar')) byId('btnEntrar').textContent = modoConta === 'criar' ? 'Criar' : 'Entrar';
-  if (byId('btnTroca')) byId('btnTroca').textContent = modoConta === 'criar' ? 'Já tenho conta' : 'Criar conta';
-  if (byId('camposExtra')) byId('camposExtra').style.display = modoConta === 'criar' ? 'block' : 'none';
+  aplicarModoContaUI();
+  somClique();
 }
 
 function entrar() {
   var email = ((byId('cEmail') && byId('cEmail').value) || '').trim();
   var senha = (byId('cSenha') && byId('cSenha').value) || '';
   var aviso = byId('contaMsg');
-  if (!email || senha.length < 6) { if (aviso) aviso.textContent = 'E-mail e senha de 6 dígitos no mínimo.'; return; }
+  if (!email || senha.length < 6) {
+    if (aviso) aviso.textContent = 'E-mail e senha de 6 dígitos no mínimo.';
+    somErro();
+    return;
+  }
 
   var corpo = { email: email, senha: senha };
   if (modoConta === 'criar') {
@@ -1155,18 +1175,42 @@ function entrar() {
     corpo.indicacao = ((byId('indicacao') && byId('indicacao').value) || '').trim();
   }
 
-  fetch(url('/api/' + (modoConta === 'criar' ? 'cadastro' : 'entrar')), {
+  var rota = modoConta === 'criar' ? '/api/cadastro' : '/api/entrar';
+  if (aviso) aviso.textContent = '';
+
+  fetch(url(rota), {
     method: 'POST', credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(corpo)
-  }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-    .then(function (res) {
-      if (!res.ok) { if (aviso) aviso.textContent = res.d.erro || 'Não deu.'; return; }
-      conta = res.d.usuario || null;
-      if (byId('btnConta')) byId('btnConta').textContent = conta && conta.nome ? conta.nome.split(' ')[0] : 'Conta';
-      fecharConta();
-      tocar(780, 0.12);
-    }).catch(function () { if (aviso) aviso.textContent = 'Servidor fora.'; });
+  }).then(function (r) {
+    return r.text().then(function (txt) {
+      var d = {};
+      try { d = txt ? JSON.parse(txt) : {}; } catch (e) { d = {}; }
+      return { ok: r.ok, status: r.status, d: d };
+    });
+  }).then(function (res) {
+    if (!res.ok) {
+      if (aviso) {
+        aviso.textContent = res.d.erro || res.d.message ||
+          (modoConta === 'entrar' ? 'Não deu pra entrar. Confira e-mail e senha.' : 'Não deu pra criar a conta agora.');
+      }
+      somErro();
+      return;
+    }
+    conta = res.d.usuario || res.d.user || { email: email };
+    if (byId('btnConta')) byId('btnConta').textContent = conta && conta.nome ? conta.nome.split(' ')[0] : 'Conta';
+    fecharConta();
+    tocar(780, 0.12);
+  }).catch(function () {
+    if (aviso) aviso.textContent = 'Servidor fora.';
+    somErro();
+  });
+}
+
+function sairConta() {
+  conta = null;
+  if (byId('btnConta')) byId('btnConta').textContent = 'Entrar';
+  fetch(url('/api/sair'), { method: 'POST', credentials: 'include' }).catch(function () {});
 }
 
 /* ---------- chat ---------- */
@@ -1320,6 +1364,7 @@ if (ler(CHAVE_SOM, true) === false) {
   if (byId('btnSom')) byId('btnSom').textContent = 'Mudo';
 }
 
+aplicarModoContaUI();
 carregar();
 montarCards();
 montarKits();
@@ -1356,3 +1401,101 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden) a.pause();
   else if (somLigado) a.play().catch(function () {});
 });
+
+/* Guardas de compatibilidade para o bloco de neon caso não existam no HTML/JS externo */
+var introActive = typeof introActive === 'boolean' ? introActive : false;
+var neon = (typeof neon === 'object' && neon) || {
+  cactus: 0,
+  entrega: 0,
+  letters: [0, 0, 0, 0, 0, 0, 0, 0, 0]
+};
+if (!Array.isArray(neon.letters) || neon.letters.length < 9) {
+  neon.letters = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+}
+var applyNeon = typeof applyNeon === 'function' ? applyNeon : function () {};
+
+/* ---------- Neon falhando com realismo ----------
+   Falha irregular, de vez em quando, sem ritmo certo: às vezes o
+   cacto (com o reflexo verde junto), às vezes só uma letra
+   enfraquece e volta, raramente o nome todo. O "entrega" da
+   vitrine falha separado, em outro momento — nunca junto. */
+function rand(a, b) { return a + Math.random() * (b - a); }
+var flickerBusy = false, entregaBusy = false;
+
+/* passos [esperaMs, quantoApaga]; termina sempre aceso */
+function dipSteps(maxOff, pulses) {
+  var steps = [];
+  for (var i = 0; i < pulses; i++) {
+    steps.push([i ? rand(35, 95) : 0, rand(maxOff * 0.6, maxOff)]);
+    steps.push([rand(35, 120), rand(0, 0.15)]);
+  }
+  steps.push([rand(20, 60), 0]);
+  return steps;
+}
+function playSteps(setter, steps, done) {
+  var at = 0;
+  steps.forEach(function (s) {
+    at += s[0];
+    var v = s[1], when = at;
+    /* falha de ambiente nunca briga com a introdução */
+    setTimeout(function () { if (!introActive) setter(v); }, when);
+  });
+  setTimeout(function () {
+    if (!introActive) setter(0);
+    if (done) done();
+  }, at + 60);
+}
+function pickLetter() {
+  var weights = [1, 2.2, 1, 1, 1, 1, 0.7, 1, 2.2]; /* os A's falham mais */
+  var total = 0, i;
+  for (i = 0; i < 9; i++) total += weights[i];
+  var r = Math.random() * total;
+  for (i = 0; i < 9; i++) { r -= weights[i]; if (r <= 0) return i; }
+  return 8;
+}
+function scheduleMain(delay) { setTimeout(mainFlicker, delay); }
+function mainFlicker() {
+  if (document.hidden || introActive) { scheduleMain(3000); return; }
+  if (entregaBusy) { scheduleMain(rand(700, 1400)); return; }
+  flickerBusy = true;
+  var done = function () {
+    flickerBusy = false;
+    scheduleMain(rand(4500, 11000));
+  };
+  var r = Math.random();
+  if (r < 0.42) {
+    /* cacto falha; o reflexo na rua acompanha (applyNeon) */
+    var pulses = Math.random() < 0.55 ? 1 : (Math.random() < 0.7 ? 2 : 3);
+    playSteps(function (v) { neon.cactus = v; applyNeon(); },
+      dipSteps(rand(0.55, 0.95), pulses), done);
+  } else if (r < 0.84) {
+    /* só uma letra enfraquece e volta */
+    var idx = pickLetter();
+    var steps = Math.random() < 0.45
+      ? [[0, rand(0.38, 0.68)], [rand(160, 420), rand(0.18, 0.42)], [rand(70, 160), 0]]
+      : dipSteps(rand(0.45, 0.8), Math.random() < 0.6 ? 1 : 2);
+    playSteps(function (v) { neon.letters[idx] = v; applyNeon(); }, steps, done);
+  } else {
+    /* nome todo dá um soluço curto */
+    playSteps(function (v) {
+      for (var i = 0; i < 9; i++) neon.letters[i] = v;
+      applyNeon();
+    }, dipSteps(rand(0.35, 0.62), Math.random() < 0.5 ? 1 : 2), done);
+  }
+}
+function scheduleEntrega(delay) { setTimeout(entregaFlicker, delay); }
+function entregaFlicker() {
+  if (document.hidden || introActive) { scheduleEntrega(3000); return; }
+  if (flickerBusy) { scheduleEntrega(rand(700, 1400)); return; }
+  entregaBusy = true;
+  playSteps(function (v) { neon.entrega = v; applyNeon(); },
+    dipSteps(rand(0.5, 0.9), Math.random() < 0.6 ? 2 : 3),
+    function () {
+      entregaBusy = false;
+      scheduleEntrega(rand(7000, 15000));
+    });
+}
+
+if (typeof enterWaiting === 'function') enterWaiting();
+scheduleMain(rand(3500, 6000));
+scheduleEntrega(rand(6000, 10000));
