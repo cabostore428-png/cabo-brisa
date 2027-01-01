@@ -869,36 +869,15 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     sceneEl.style.transform = "";
   }
 
-  /* Olhar máximo (px, na faixa da rua): sempre menor que a folga do
-     stage (40px dos lados, 52px em cima/embaixo), então nenhuma
-     camada mostra borda, em nenhuma tela. */
   var maxPanX = 32, maxPanY = 32;
   function clampPanX(v) { return Math.max(-maxPanX, Math.min(maxPanX, v)); }
   function clampPanY(v) { return Math.max(-maxPanY, Math.min(maxPanY, v)); }
 
   var panX = 0, panY = 0, panTargetX = 0, panTargetY = 0;
   var panEase = 0.08, rafId = null;
-  /* Deriva da câmera parada: quando ninguém está mexendo, a cena
-     desliza sozinha igual segurar o celular filmando a loja —
-     12 a 18px pra cada lado, uns 8px pra cima e pra baixo, ciclo
-     lento e irregular de 8 a 12 segundos (duas senoides de
-     períodos diferentes somadas, fases sorteadas a cada abertura,
-     então o padrão não se repete), com zoom entre 1.00 e 1.03.
-     A deriva é um translate+scale no stage inteiro, então
-     plaquinhas e palmeira acompanham pregadas na fachada.
-     O relógio da deriva só anda enquanto ela está ativa: encostou
-     pra olhar ou dar zoom, ela congela onde está e obedece o
-     dedo; soltou e ficou uns 3 segundos sem mexer, o relógio
-     volta a andar acelerando suave de onde parou, sem pulo.
-     Enquanto ninguém toca ela não pausa sozinha — o quadro é
-     reagendado sempre, e roda mesmo se o aparelho estiver com
-     animações reduzidas: é o movimento que mantém a cena viva. */
   var driftX = 0, driftY = 0, driftScale = 1;
   var driftClock = 0, driftEnv = 0;
   var driftActiveSince = null, driftClockAtStart = 0, driftEnvAtStart = 0;
-  /* fases perto do ponto de maior velocidade, com direção
-     sorteada: os primeiros 10s já mostram a deriva inteira, em
-     qualquer abertura; o zoom pode começar em qualquer ponto */
   var driftPhase = [];
   [0, 0].forEach(function () {
     var base = Math.random() < 0.5 ? 0 : Math.PI;
@@ -907,12 +886,10 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   });
   driftPhase.push(Math.random() * Math.PI * 2);
   driftPhase.push(Math.random() * Math.PI * 2);
-  var panSlackX = 40, panSlackY = 52; /* medidos em positionNeon */
+  var panSlackX = 40, panSlackY = 52;
   var lastInteraction = Date.now();
 
   function applyPan() {
-    /* olhar + deriva somados nunca passam da folga do stage:
-       nenhuma camada mostra borda, em nenhuma tela */
     var limX = Math.max(6, panSlackX - 4), limY = Math.max(6, panSlackY - 4);
     var ex = Math.max(-limX - driftX, Math.min(limX - driftX, panX));
     var ey = Math.max(-limY - driftY, Math.min(limY - driftY, panY));
@@ -1126,9 +1103,8 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
   window.addEventListener("pointerup", function (e) { endPointer(e, false); });
   window.addEventListener("pointercancel", function (e) { endPointer(e, true); });
 
-  /* ================= palm WebGL =================
-     Se WebGL não estiver disponível, fica a imagem parada de sempre. */
-  var swayLevel = 0, swayTarget = 0; /* 0 parado, 1 brisa cheia */
+  /* ================= palm WebGL ================= */
+  var swayLevel = 0, swayTarget = 0;
   var palmGL = null, palmProg = null, palmUniforms = {}, palmTex = null;
   var palmTexSrc = "", palmTexReady = false, palmFailed = false;
   var gust = 0.5, gustTarget = 0.5, gustNextAt = 0;
@@ -1168,7 +1144,6 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         "  vec2 da = vec2(d.x * uAspect, d.y);",
         "  float r = length(da);",
         "  float ang = atan(da.y, da.x);",
-        /* cada folha num ritmo: fase e frequência mudam com o ângulo */
         "  float phase = sin(ang*3.0+1.7)*1.35 + sin(ang*5.0-0.6)*0.85",
         "              + sin(ang*8.0+2.1)*0.45;",
         "  float w1 = 1.30 + 0.35*sin(ang*4.0+0.8);",
@@ -1179,25 +1154,17 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
         "            + sin(uTime*w3-phase*0.6)*0.11;",
         "  float oscY = sin(uTime*w1*0.83+phase+1.1)*0.6",
         "             + sin(uTime*w2*0.9-phase)*0.4;",
-        /* base da copa firme; cada folha gira em volta dela, então
-           a ponta desloca mais quanto mais longe do centro (r) */
         "  float base = smoothstep(0.008, 0.055, r);",
         "  float tip = smoothstep(0.02, 0.16, r);",
-        /* tronco firme: abaixo da copa só mexe longe do tronco */
         "  float below = smoothstep(0.0, 0.035, d.y);",
         "  float trunkFree = smoothstep(0.010, 0.045, abs(da.x));",
         "  float lowFade = 1.0 - smoothstep(0.09, 0.15, d.y);",
         "  float mask = mix(1.0, trunkFree * lowFade, below);",
-        /* a rajada manda na força do giro; compressão suave no pico
-           pra ponta ficar nos 12-15px. Entre rajadas uGust cai pra
-           perto de zero e a folha quase para. */
         "  float sway = osc * uGust;",
         "  sway = sway / (1.0 + abs(sway) * 0.25);",
         "  vec2 tangent = vec2(-da.y, da.x) / max(r, 0.0001);",
         "  float angle = sway * uDisp * uLevel * base * mask;",
         "  vec2 dq = tangent * (r * angle);",
-        /* rajada também empurra a copa um pouquinho pro lado, e a
-           ponta tem um tremidinho vertical próprio */
         "  dq.x += (uGust - 0.45) * 0.0052 * uLevel * base * mask * tip;",
         "  dq.y += oscY * 0.0026 * uGust * uLevel * base * mask * tip;",
         "  vec2 disp = vec2(dq.x / uAspect, dq.y);",
@@ -1241,11 +1208,11 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     if (palmFailed || palmTexSrc === url) return;
     palmTexSrc = url;
     palmTexReady = false;
-    palmCanvas.style.opacity = "0"; /* sem textura certa, não mostra nada */
+    palmCanvas.style.opacity = "0";
     var img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = function () {
-      if (palmTexSrc !== url) return; /* trocou de formato */
+      if (palmTexSrc !== url) return;
       palmInit();
       if (!palmGL) return;
       var gl = palmGL;
@@ -1270,42 +1237,31 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       palmCanvas.height = h;
     }
   }
-  /* O vento é um estado só, compartilhado: manda no balanço das
-     folhas e no som do vento nas folhas, então a rajada que se vê
-     é a mesma que se ouve. Quem chama é o quadro da palmeira e,
-     quando o som da rua está ligado, o relógio dele — o dt é
-     dividido entre os dois pelo mesmo carimbo, sem acelerar. E
-     anda mesmo sem WebGL/textura, pra rajada nunca congelar. */
   var windLastT = 0;
   function updateWind(now) {
     if (!isFinite(now)) return;
-    /* dt nunca negativo: o carimbo do quadro e o relógio do som
-       podem desencontrar um fio, e dt pra trás faria a rajada
-       divergir até virar NaN — folha e vento somem juntos */
     var dt = windLastT ?
       Math.max(0, Math.min(0.5, (now - windLastT) / 1000)) : 0.016;
     windLastT = Math.max(windLastT, now);
     if (!isFinite(gust)) gust = 0.5;
     if (!isFinite(gustTarget)) gustTarget = 0.5;
     if (!isFinite(swayLevel)) swayLevel = swayTarget;
-    /* balanço entra (e sai) suave, sem tranco */
     swayLevel += (swayTarget - swayLevel) * (1 - Math.exp(-dt / 0.75));
     if (Math.abs(swayTarget - swayLevel) < 0.002) swayLevel = swayTarget;
-    /* vento irregular: acalma, rajada, acalma — alvo e duração sorteados */
     if (now >= gustNextAt) {
       var r = Math.random();
-      if (r < 0.30) {          /* calmaria: folha quase para */
+      if (r < 0.30) {
         gustTarget = 0.06 + Math.random() * 0.10;
         gustNextAt = now + 2000 + Math.random() * 2200;
-      } else if (r < 0.72) {   /* brisa */
+      } else if (r < 0.72) {
         gustTarget = 0.38 + Math.random() * 0.24;
         gustNextAt = now + 2600 + Math.random() * 2600;
-      } else {                 /* rajada: ponta desloca 12-15px */
+      } else {
         gustTarget = 1.00 + Math.random() * 0.30;
         gustNextAt = now + 2200 + Math.random() * 1800;
       }
     }
-    var tau = gustTarget > gust ? 0.55 : 1.7; /* rajada chega logo, calma demora */
+    var tau = gustTarget > gust ? 0.55 : 1.7;
     gust += (gustTarget - gust) * (1 - Math.exp(-dt / tau));
     gust = Math.max(0, Math.min(1.45, gust));
   }
@@ -1437,7 +1393,7 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
 
   /* ================= introdução ================= */
   var introDone = false, introTimers = [], INTRO_MS = 2600;
-  var introFeita = false;
+  var introFeita = false, flickerStarted = false;
   var tapPromptBtn = document.getElementById("tapPrompt") || document.querySelector(".toque-acender");
   var plaqueEls = Array.prototype.slice.call(document.querySelectorAll(".plaque"));
   function showButtons(instant) {
@@ -1470,6 +1426,11 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
     document.body.classList.add("layers-on");
     applyPan();
     showButtons(skipped === true);
+    if (!flickerStarted) {
+      flickerStarted = true;
+      scheduleMain(rand(3500, 6000));
+      scheduleEntrega(rand(6000, 10000));
+    }
   }
   function introducao() {
     if (introFeita) return;
@@ -1552,6 +1513,89 @@ body.in-shop .chat-btn, body.waiting .chat-btn, body.intro .chat-btn { opacity: 
       }, s[0]));
     });
   }
+
+  /* ---------- Neon falhando com realismo ----------
+     Falha irregular, de vez em quando, sem ritmo certo: às vezes o
+     cacto (com o reflexo verde junto), às vezes só uma letra
+     enfraquece e volta, raramente o nome todo. O "entrega" da
+     vitrine falha separado, em outro momento — nunca junto. */
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  var flickerBusy = false, entregaBusy = false;
+
+  /* passos [esperaMs, quantoApaga]; termina sempre aceso */
+  function dipSteps(maxOff, pulses) {
+    var steps = [];
+    for (var i = 0; i < pulses; i++) {
+      steps.push([i ? rand(35, 95) : 0, rand(maxOff * 0.6, maxOff)]);
+      steps.push([rand(35, 120), rand(0, 0.15)]);
+    }
+    steps.push([rand(20, 60), 0]);
+    return steps;
+  }
+  function playSteps(setter, steps, done) {
+    var at = 0;
+    steps.forEach(function (s) {
+      at += s[0];
+      var v = s[1], when = at;
+      /* falha de ambiente nunca briga com a introdução */
+      setTimeout(function () { if (!introActive) setter(v); }, when);
+    });
+    setTimeout(function () {
+      if (!introActive) setter(0);
+      if (done) done();
+    }, at + 60);
+  }
+  function pickLetter() {
+    var weights = [1, 2.2, 1, 1, 1, 1, 0.7, 1, 2.2]; /* os A's falham mais */
+    var total = 0, i;
+    for (i = 0; i < 9; i++) total += weights[i];
+    var r = Math.random() * total;
+    for (i = 0; i < 9; i++) { r -= weights[i]; if (r <= 0) return i; }
+    return 8;
+  }
+  function scheduleMain(delay) { setTimeout(mainFlicker, delay); }
+  function mainFlicker() {
+    if (document.hidden || introActive) { scheduleMain(3000); return; }
+    if (entregaBusy) { scheduleMain(rand(700, 1400)); return; }
+    flickerBusy = true;
+    var done = function () {
+      flickerBusy = false;
+      scheduleMain(rand(4500, 11000));
+    };
+    var r = Math.random();
+    if (r < 0.42) {
+      /* cacto falha; o reflexo na rua acompanha (applyNeon) */
+      var pulses = Math.random() < 0.55 ? 1 : (Math.random() < 0.7 ? 2 : 3);
+      playSteps(function (v) { neon.cactus = v; applyNeon(); },
+        dipSteps(rand(0.55, 0.95), pulses), done);
+    } else if (r < 0.84) {
+      /* só uma letra enfraquece e volta */
+      var idx = pickLetter();
+      var steps = Math.random() < 0.45
+        ? [[0, rand(0.38, 0.68)], [rand(160, 420), rand(0.18, 0.42)], [rand(70, 160), 0]]
+        : dipSteps(rand(0.45, 0.8), Math.random() < 0.6 ? 1 : 2);
+      playSteps(function (v) { neon.letters[idx] = v; applyNeon(); }, steps, done);
+    } else {
+      /* nome todo dá um soluço curto */
+      playSteps(function (v) {
+        for (var i = 0; i < 9; i++) neon.letters[i] = v;
+        applyNeon();
+      }, dipSteps(rand(0.35, 0.62), Math.random() < 0.5 ? 1 : 2), done);
+    }
+  }
+  function scheduleEntrega(delay) { setTimeout(entregaFlicker, delay); }
+  function entregaFlicker() {
+    if (document.hidden || introActive) { scheduleEntrega(3000); return; }
+    if (flickerBusy) { scheduleEntrega(rand(700, 1400)); return; }
+    entregaBusy = true;
+    playSteps(function (v) { neon.entrega = v; applyNeon(); },
+      dipSteps(rand(0.5, 0.9), Math.random() < 0.6 ? 2 : 3),
+      function () {
+        entregaBusy = false;
+        scheduleEntrega(rand(7000, 15000));
+      });
+  }
+
   window.addEventListener("click", function (e) {
     if (waiting || introActive || inShop || modalOpen) return;
     if (performance.now() < suppressClickUntil) return;
